@@ -26,7 +26,7 @@ export async function runSmoke(app, origin) {
   });
   assert.ok(registration.ok, 'Could not register disposable administrator: ' + registration.status);
   const { data: { token } } = await registration.json();
-  const viewer = await checkAccess(app, origin, token);
+  const accounts = await checkAccess(app, origin, token);
 
   const works = app.documents('api::work.work');
   const alias = index.replace(/-smoke$/, '-works');
@@ -74,10 +74,10 @@ export async function runSmoke(app, origin) {
       const { body } = await client.search({ index, body: { query: { match: { [field]: word } } } });
       assert.deepEqual(body.hits.hits.map(hit => hit._source), [fixture]);
     }
-    if (process.argv[2] === 'browser') await testPreview(app, origin, index, token, viewer);
+    if (process.argv[2] === 'browser') await testPreview(app, origin, index, token, accounts.get('view'));
     else {
       await testLexical(app, client, index);
-      await testApi(app, origin, client, token);
+      await testApi(app, origin, client, token, accounts);
     }
   } finally {
     await client.close();

@@ -13,8 +13,9 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [locales, profiles, limits, facets]
+                required: [release, locales, profiles, limits, facets]
                 properties:
+                  release: { type: string, pattern: '^r[1-9][0-9]*$' }
                   locales: { type: array, items: { $ref: '#/components/schemas/Language' } }
                   profiles: { type: array, items: { const: lexical } }
                   limits:
@@ -35,6 +36,7 @@ paths:
                         ar: { type: string }
         '404': { $ref: '#/components/responses/Error' }
         '429': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
   /api/discovery/search:
     post:
       operationId: searchWorks

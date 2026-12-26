@@ -86,7 +86,8 @@ export function catalogSearch({ strapi }: { strapi: Core.Strapi }) {
     const projection = plugin().service<ReturnType<typeof workProjection>>('workProjection');
     const run = (query: Types.Common_QueryDsl.QueryContainer) => collect(client, target, query, projection);
     const exact = identifier ? await run(identifier) : [];
-    return { matches: exact.length ? exact : await run(fallback), release, local: !!local };
+    return { matches: exact.length ? exact : await run(fallback), release, local: !!local,
+      snippetLength: 'config' in target ? target.config.snippetLength : 200 };
   }
   return { search, loadSnapshot };
 }

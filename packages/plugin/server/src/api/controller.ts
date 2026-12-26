@@ -64,7 +64,7 @@ export function discovery({ strapi }: { strapi: Core.Strapi }) {
         if (sessions.size >= 2000) sessions.delete(sessions.keys().next().value!);
         sessions.set(snapshot, { digest, expires: now + 120000 });
       }
-      const { items, facets, total, hasMore } = results(matches, request);
+      const { items, facets, total, hasMore } = results(matches, request, data.snippetLength);
       const meta = { release, effectiveMode: query ? 'lexical' : 'browse', scope: 'all',
         total, page, pageSize, hasMore, snapshot };
       if (!admin) {
@@ -86,7 +86,15 @@ export function discovery({ strapi }: { strapi: Core.Strapi }) {
   }
 
   return {
-    config(ctx: Context) { if (available(ctx, false)) ctx.body = configuration; },
+    async config(ctx: Context) {
+      if (!available(ctx, false)) return;
+      try {
+        const active = await plugin().service('publicationSync').release();
+        ctx.body = { ...configuration, facets: active.config.facets, release: 'r' + active.epoch };
+      } catch {
+        fail(ctx, 503, 'search_unavailable');
+      }
+    },
     search: (ctx: Context) => execute(ctx, false),
     preview: (ctx: Context) => execute(ctx, true),
   };

@@ -24,8 +24,10 @@ export async function release(db: Sql, catalog: Catalog, lock?: 'share' | 'updat
   const row = z.object({
     prefix: z.literal(catalog.prefix), mapping_hash: z.literal(catalog.mappingHash),
     active: tag, previous: tag.nullable(), epoch: z.int32().positive(),
+    revision_id: z.uuid(), previous_revision_id: z.uuid().nullable(),
   }).parse(await query);
-  return Object.freeze({ ...destination(catalog, row.active), previous: row.previous, epoch: row.epoch });
+  return Object.freeze({ ...destination(catalog, row.active), previous: row.previous, epoch: row.epoch,
+    revisionId: row.revision_id, previousRevisionId: row.previous_revision_id });
 }
 
 export async function writeTargets(trx: Sql, catalog: Catalog) {

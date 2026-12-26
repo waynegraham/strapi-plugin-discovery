@@ -20,7 +20,7 @@ function buckets(matches: Match[], key: Facet, locale: Input['locale']) {
   return [...counts.values()].sort((a, b) => b.count - a.count || (a.id < b.id ? -1 : 1));
 }
 
-export function results(matches: Match[], input: Input) {
+export function results(matches: Match[], input: Input, length = 200) {
   const { locale, page, pageSize } = input;
   const offset = (page - 1) * pageSize;
   const facets: Preview['facets'] = {};
@@ -30,8 +30,8 @@ export function results(matches: Match[], input: Input) {
     const language = title[locale] ? locale : title.en ? 'en' : 'ar';
     const text = description?.[language] ?? '';
     const position = input.query ? text.toLowerCase().indexOf(input.query.toLowerCase()) : 0;
-    const start = Math.max(0, position - 55);
-    const snippet = (start ? '…' : '') + text.slice(start, start + 200) + (text.length > start + 200 ? '…' : '');
+    const start = Math.max(0, position - Math.min(55, Math.floor(length / 3)));
+    const snippet = (start ? '…' : '') + text.slice(start, start + length) + (text.length > start + length ? '…' : '');
     return {
       documentId, identifier, title: title[language]!, locale: language, snippet,
       ...(dateStart != null && dateEnd != null && { year: [dateStart, dateEnd] }),

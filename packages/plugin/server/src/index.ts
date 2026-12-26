@@ -6,6 +6,7 @@ import { publicationSync } from './sync/publication';
 import { workSearch } from './work-search';
 import { catalogSearch } from './api/search';
 import { discovery } from './api/controller';
+import { releases } from './api/releases';
 
 type Context = { strapi: Core.Strapi };
 const actions = {
@@ -16,9 +17,9 @@ const actions = {
   operate: 'Operate search indexing',
 };
 
-function adminRoute(action: keyof typeof actions, path: string, handler: string) {
+function adminRoute(action: keyof typeof actions, path: string, handler: string, method = 'GET') {
   return {
-    method: 'GET', path, handler,
+    method, path, handler,
     config: {
       policies: [
         'admin::isAuthenticatedAdmin',
@@ -48,6 +49,7 @@ export default {
   services: { connection, workProjection, publicationSync, workSearch, catalogSearch, workMapping: () => ({ template: workTemplate }) },
   controllers: {
     discovery,
+    releases,
     overview: ({ strapi }: Context) => ({
       async read(ctx: { body: unknown }) {
         ctx.body = { status: await strapi.plugin('discovery').service('connection').status() };
@@ -72,7 +74,15 @@ export default {
       type: 'admin',
       routes: [
         adminRoute('view', '/status', 'overview.read'),
-        { ...adminRoute('view', '/preview', 'discovery.preview'), method: 'POST' },
+        adminRoute('view', '/preview', 'discovery.preview', 'POST'),
+        adminRoute('view', '/releases', 'releases.active'),
+        adminRoute('view', '/revisions', 'releases.read'),
+        adminRoute('edit', '/revisions', 'releases.save', 'POST'),
+        adminRoute('edit', '/revisions/submit', 'releases.submit', 'POST'),
+        adminRoute('operate', '/releases/stage', 'releases.stage', 'POST'),
+        adminRoute('operate', '/releases/step', 'releases.step', 'POST'),
+        adminRoute('publish', '/releases/publish', 'releases.publish', 'POST'),
+        adminRoute('publish', '/releases/rollback', 'releases.rollback', 'POST'),
         adminRoute('operate', '/operations/status', 'overview.indexing'),
         // Capability checks only. Future writes must enforce the same policy independently.
         adminRoute('judge', '/access/judge', 'overview.access'),

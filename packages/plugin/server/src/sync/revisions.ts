@@ -1,0 +1,106 @@
+import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
+import { configuration } from '../api/contract';
+import { facets, lexicalProfile } from '../search-core/lexical';
+import { hash, type Sql } from './state';
+import { release, type Catalog } from './release';
+
+const table = 'discovery_sync.revisions';
+const label = z.string().trim().min(1).max(80).regex(/^[\p{L}\p{M}\p{N} '’،&()-]+$/u);
+const facet = z.strictObject({ key: z.enum(facets), ar: label, en: label });
+export const codec = z.enum(['default', 'best_compression']);
+
+// Only the installed lexical provider, schema and planner can be imported.
+// Query-only changes never alter the D05 mapping or D09 ranking.
+export const settings = z.strictObject({
+  schemaVersion: z.literal(1),
+  provider: z.literal('opensearch'),
+  profile: z.literal(lexicalProfile.id),
+  mappingHash: z.string().regex(/^[a-f0-9]{64}$/),
+  codec,
+  snippetLength: z.int().min(40).max(500),
+  facets: z.array(facet).length(facets.length).refine(list => new Set(list.map(f => f.key)).size === facets.length),
+});
+
+export function baseline(mappingHash: string) {
+  return settings.parse({
+    schemaVersion: 1, mappingHash, provider: 'opensearch', profile: lexicalProfile.id,
+    codec: 'default', snippetLength: 200, facets: configuration.facets,
+  });
+}
+
+export class Conflict extends Error {}
+export const parent = z.strictObject({ parent: z.uuid(), epoch: z.int32().positive() });
+export const draft = parent.extend({ config: settings });
+export const revisionKey = z.strictObject({ revision: z.uuid() });
+export const reason = z.string().trim().min(1).max(512);
+export const actor = z.string().trim().min(1).max(128);
+const stored = z.object({
+  id: z.uuid(), parent: z.uuid().nullable(), base_epoch: z.int32().nonnegative(),
+  author: actor, created_at: z.date(), submitted_at: z.date().nullable(),
+  digest: z.string().regex(/^[a-f0-9]{64}$/),
+  // Strapi configures pg to return JSONB as text. Other Knex hosts decode it.
+  config: z.preprocess(value => typeof value === 'string' ? JSON.parse(value) : value, settings),
+});
+
+export async function revision(db: Sql, catalog: Catalog, id: string, submitted = true) {
+  const row = await db(table).where({ stream: catalog.stream, id }).first();
+  if (!row) throw new Conflict('Unknown revision');
+  const value = stored.parse(row);
+  if (hash(value.config) !== value.digest || value.config.mappingHash !== catalog.mappingHash)
+    throw new Error('Invalid stored configuration');
+  if (submitted && !value.submitted_at) throw new Conflict('Draft is not submitted');
+  return value;
+}
+
+export function checkParent(current: { revisionId: string; epoch: number }, expected: z.infer<typeof parent>) {
+  if (current.revisionId !== expected.parent || current.epoch !== expected.epoch)
+    throw new Conflict('Stale release');
+}
+
+export async function candidate(db: Sql, catalog: Catalog, id: string,
+  current: { revisionId: string; epoch: number }, submitted = true) {
+  const next = await revision(db, catalog, id, submitted);
+  if (next.parent !== current.revisionId || next.base_epoch !== current.epoch)
+    throw new Conflict('Stale release');
+  return next;
+}
+
+export function revisions(db: Sql, configured: () => Catalog) {
+  async function read(id: string) {
+    return revision(db, configured(), z.uuid().parse(id), false);
+  }
+
+  async function save(value: unknown, user: string) {
+    const request = draft.parse(value);
+    const catalog = configured();
+    if (request.config.mappingHash !== catalog.mappingHash) throw new Conflict('Unsupported mapping');
+    return db.transaction(async trx => {
+      const current = await release(trx, catalog, 'share');
+      checkParent(current, request);
+      const id = randomUUID();
+      await trx(table).insert({
+        stream: catalog.stream, id, author: actor.parse(user), parent: current.revisionId,
+        base_epoch: current.epoch, config: request.config, digest: hash(request.config),
+      });
+      return revision(trx, catalog, id, false);
+    });
+  }
+
+  async function submit(value: unknown, user: string) {
+    const { revision: id } = revisionKey.parse(value);
+    const catalog = configured();
+    return db.transaction(async trx => {
+      const current = await release(trx, catalog, 'share');
+      const next = await candidate(trx, catalog, id, current, false);
+      if (next.author !== user || next.submitted_at) throw new Conflict('Draft unavailable');
+      const changed = await trx(table).where({ stream: catalog.stream, id }).whereNull('submitted_at')
+        .update({ submitted_at: trx.fn.now() });
+      if (!changed) throw new Conflict('Draft already submitted');
+      const active = await revision(trx, catalog, current.revisionId);
+      return { revision: id, impact: active.config.codec === next.config.codec ? 'query' : 'rebuild' };
+    });
+  }
+
+  return { read, save, submit };
+}

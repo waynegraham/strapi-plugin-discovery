@@ -4,6 +4,8 @@ Strapi Discovery is a Strapi 5 plugin for searching published Works in Arabic an
 
 The [D10 public API](docs/D10.md) and authenticated playground share [D09 identifier and bilingual BM25 search](docs/D09.md). The [D06 worker](docs/D06.md) synchronizes published Works and [D07](docs/D07.md) propagates authority changes and repairs drift. [D08](docs/D08.md) supports resumable rebuilds and rollback. The [roadmap](docs/Roadmap.md) reserves comparisons and grading for D16.
 
+[D11 drafts and releases](docs/D11.md) adds authenticated admin endpoints to save, submit, stage, publish and reverse configuration changes. Use the disposable host on port 1337 to try the workflow. The snapshot viewers remain read-only for releases.
+
 ## Browse and index a restored platform catalog
 
 After the [D01b restore](docs/D01b.md), run `npm run platform:start` and open [Strapi admin on 1339](http://127.0.0.1:1339/admin). Register a local administrator on first use. Select **Content Manager → Work** or browse the related collections. The first start imports published Works and their eligible links into a persistent viewer database. Later starts reuse it. To import without starting the web server, run `npm run platform:import`.

@@ -210,11 +210,11 @@ Persist snapshots, validate configuration imports and bind revisions to compatib
 
 ### Acceptance criteria
 
-- [ ] Stale publish returns 409 and unauthorized activation fails.
-- [ ] Test query-only release, staged rebuild and audited rollback with concurrent reads.
-- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+- [x] Stale publish returns 409 and unauthorized activation fails.
+- [x] Test query-only release, staged rebuild and audited rollback with concurrent reads.
+- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
-See Technical-Specification.md and Roadmap.md for contracts and release gates.
+See the [D11 contract, migration and evidence](docs/D11.md), [release tests](tests/releases.mjs) and [admin permission matrix](tests/access.mjs).
 
 ## [D12] Build field and facet editor
 

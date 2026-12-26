@@ -1,4 +1,6 @@
 import type { Core } from '@strapi/strapi';
+import { baseline } from './revisions';
+import { hash as digest } from './state';
 
 // Private PostgreSQL schema, separate from Strapi's schema diff and pg-boss.
 // Serialize installation when the web process and worker start together.
@@ -60,11 +62,44 @@ export async function migrate(db: Core.Strapi['db'], stream: string, prefix: str
         activated_at timestamptz not null default clock_timestamp(), primary key (stream, epoch),
         foreign key (stream, active) references discovery_sync.generations
       );
+      create table if not exists discovery_sync.revisions (
+        stream text references discovery_sync.releases, id uuid not null default gen_random_uuid(),
+        parent uuid, base_epoch integer not null, author text not null,
+        config jsonb not null, digest text not null, created_at timestamptz not null default now(),
+        submitted_at timestamptz, primary key (stream, id),
+        foreign key (stream, parent) references discovery_sync.revisions
+      );
+      create unique index if not exists discovery_baseline on discovery_sync.revisions (stream) where parent is null;
+      alter table discovery_sync.releases add column if not exists revision_id uuid,
+        add column if not exists previous_revision_id uuid;
+      alter table discovery_sync.generations add column if not exists revision_id uuid,
+        add column if not exists codec text not null default 'default';
+      alter table discovery_sync.activations add column if not exists revision_id uuid,
+        add column if not exists previous_revision_id uuid;
     `);
     // The original queue key survives every switch, including server restarts.
     await trx.raw(`insert into discovery_sync.releases (stream, prefix, active, mapping_hash)
       values (?, ?, ?, ?) on conflict (stream) do nothing`, [stream, prefix, initial, hash]);
     await trx.raw(`insert into discovery_sync.generations (stream, tag, base_epoch, watermark, prepared)
       values (?, ?, 0, 0, true) on conflict (stream, tag) do nothing`, [stream, initial]);
+
+    // Every pre-D11 activation used the same fixed configuration. Preserve
+    // its epoch and rollback target, including builds already in progress.
+    const config = baseline(hash);
+    await trx.raw(`insert into discovery_sync.revisions
+      (stream, base_epoch, author, config, digest, submitted_at)
+      select stream, 0, 'bootstrap', ?::jsonb, ?, now() from discovery_sync.releases
+      where stream = ? and mapping_hash = ? on conflict do nothing`,
+    [JSON.stringify(config), digest(config), stream, hash]);
+    await trx.raw(`update discovery_sync.releases r set revision_id = v.id,
+      previous_revision_id = case when r.previous is not null then v.id end
+      from discovery_sync.revisions v where v.stream = r.stream and v.parent is null
+      and r.stream = ? and r.revision_id is null`, [stream]);
+    await trx.raw(`update discovery_sync.generations g set revision_id = v.id
+      from discovery_sync.revisions v where v.stream = g.stream and v.parent is null
+      and g.stream = ? and g.revision_id is null`, [stream]);
+    await trx.raw(`update discovery_sync.activations a set revision_id = v.id, previous_revision_id = v.id
+      from discovery_sync.revisions v where v.stream = a.stream and v.parent is null
+      and a.stream = ? and a.revision_id is null`, [stream]);
   });
 }

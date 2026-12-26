@@ -11,6 +11,7 @@ import { captureAuthority } from './authority';
 import { hash, invalidate, links, replaceLinks, state, storedLinks, type Reader } from './state';
 import { reconcile } from './reconcile';
 import { rebuilds } from './rebuild';
+import { revisions } from './revisions';
 import { release, writeTargets, type Catalog } from './release';
 
 const authorities = new Set<string>(Object.values(authorityUids));
@@ -143,6 +144,7 @@ export function publicationSync({ strapi }: { strapi: Core.Strapi }) {
 
   return { enable, enabled: () => !!catalog, target, parse, apply, failed, retry, quarantine,
     ...rebuilds(strapi, readers, configured),
+    revisions: revisions(db?.connection, configured),
     reconcile: () => reconcile(strapi, configured(), readers, false),
     nightly: () => reconcile(strapi, configured(), readers, true),
   };

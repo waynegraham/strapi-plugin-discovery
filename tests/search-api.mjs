@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { testReleases } from './releases.mjs';
 
 const post = (origin, token) => async (body, status = 200) => {
   const res = await fetch(origin + (token ? '/discovery/preview' : '/api/discovery/search'), {
@@ -11,7 +12,7 @@ const post = (origin, token) => async (body, status = 200) => {
   return data;
 };
 
-export async function testApi(app, origin, client, admin) {
+export async function testApi(app, origin, client, admin, accounts) {
   const plugin = app.plugin('discovery');
   const index = plugin.service('publicationSync').target();
   const works = app.documents('api::work.work');
@@ -75,6 +76,7 @@ export async function testApi(app, origin, client, admin) {
   read.search = async () => { throw new Error('PRIVATE'); };
   try { assert.ok((await search({}, 503)).error.requestId); }
   finally { read.search = original; }
+  await testReleases(app, origin, accounts, search);
   let limited = false;
   for (let i = 0; i < 61 && !limited; i++) limited = (await fetch(origin + '/api/discovery/config')).status === 429;
   assert.ok(limited);

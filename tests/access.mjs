@@ -33,6 +33,19 @@ export async function checkAccess(app, origin, admin) {
   }
 
   for (const [grant, token] of accounts) {
+    for (const [action, method, path] of [
+      ['view', 'GET', '/releases'], ['view', 'GET', '/revisions'],
+      ['edit', 'POST', '/revisions'], ['edit', 'POST', '/revisions/submit'],
+      ['operate', 'POST', '/releases/stage'], ['operate', 'POST', '/releases/step'],
+      ['publish', 'POST', '/releases/publish'], ['publish', 'POST', '/releases/rollback'],
+    ]) {
+      const response = await fetch(origin + '/discovery' + path, {
+        method, headers: token ? { Authorization: 'Bearer ' + token } : {},
+      });
+      const expected = !token ? 401 : grant === 'all' || grant === action ? 404 : 403;
+      assert.equal(response.status, expected, grant + ' accessing ' + method + ' ' + path);
+      if (expected === 404) assert.equal((await response.json()).error.code, 'unavailable');
+    }
     const response = await fetch(origin + '/discovery/preview', {
       method: 'POST', headers: { 'Content-Type': 'application/json',
         ...(token && { Authorization: 'Bearer ' + token }) }, body: JSON.stringify({ query: '' }),
@@ -53,6 +66,6 @@ export async function checkAccess(app, origin, admin) {
       else assert.doesNotMatch(await response.text(), /127\.0\.0\.1|authorization:|password/i);
     }
   }
-  console.log('Passed 48 direct route checks across five independent Discovery actions.');
-  return accounts.get('view');
+  console.log('Passed 112 direct route checks across five independent Discovery actions.');
+  return accounts;
 }
