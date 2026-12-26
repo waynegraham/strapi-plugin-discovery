@@ -6,6 +6,8 @@ The [D10 public API](docs/D10.md) and authenticated playground share [D09 identi
 
 [D11 drafts and releases](docs/D11.md) adds authenticated admin endpoints to save, submit, stage, publish and reverse configuration changes. Use the disposable host on port 1337 to try the workflow. The snapshot viewers remain read-only for releases.
 
+Open [Fields & facets on port 1339](http://127.0.0.1:1339/admin/plugins/discovery?view=fields) to preview filter order, English and Arabic labels, visibility, term limits and year bounds on the restored catalog. For **Save draft** and **Submit for review**, use [the editor on port 1337](http://127.0.0.1:1337/admin/plugins/discovery?view=fields) after `npm start`. See the [D12 guide](docs/D12.md).
+
 ## Browse and index a restored platform catalog
 
 After the [D01b restore](docs/D01b.md), run `npm run platform:start` and open [Strapi admin on 1339](http://127.0.0.1:1339/admin). Register a local administrator on first use. Select **Content Manager → Work** or browse the related collections. The first start imports published Works and their eligible links into a persistent viewer database. Later starts reuse it. To import without starting the web server, run `npm run platform:import`.
@@ -32,7 +34,7 @@ npm run build
 npm start
 ```
 
-Open [Strapi admin](http://127.0.0.1:1337/admin), register a **disposable** first administrator and choose **Discovery**. Switch the interface language to Arabic in your profile to view **الاكتشاف**. Use Tab and Enter to check the connection again. Stop with Ctrl+C. The example uses a new database on each start. Local uploads under examples/strapi/public/uploads persist, so use synthetic material only.
+Open [Strapi admin](http://127.0.0.1:1337/admin), register a **disposable** first administrator and choose **Discovery**. Switch the interface language to Arabic in your profile to view **الاكتشاف**. Use Tab and Enter to check the connection again. Stop with Ctrl+C. The example uses a new database on each start. It runs from an isolated `.tmp/example-*` directory with Work, Institution and Theme schemas. Local uploads can remain in that directory, so use synthetic material only.
 
 The disposable example also starts a separate worker and prints its local OpenSearch endpoint and release alias. In **Content Manager → Work**, publish a synthetic bilingual Work, clear the Arabic title and republish, then unpublish. The worker updates a single search document and finally removes it. Run `npm run worker` for an automated demonstration in its own fresh stack. Synchronization is disabled for the private viewers on ports 1338 and 1339.
 

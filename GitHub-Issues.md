@@ -224,11 +224,11 @@ Expose approved paths, term and range settings, localized labels and ordering.
 
 ### Acceptance criteria
 
-- [ ] Schema drift blocks unsafe changes and explains the path.
-- [ ] Draft preview updates facet order while public config stays unchanged.
-- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+- [x] Schema drift blocks unsafe changes and explains the path.
+- [x] Draft preview updates facet order while public config stays unchanged.
+- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
-See Technical-Specification.md and Roadmap.md for contracts and release gates.
+See the [D12 editor, API, screenshots and results](docs/D12.md), [schema and publication checks](tests/fields.mjs) and [browser tests](tests/browser.mjs).
 
 ## [D13] Build analyzer inspection and language settings
 

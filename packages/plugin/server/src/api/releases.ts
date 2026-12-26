@@ -6,6 +6,7 @@ import { tag } from '../sync/contract';
 import type { publicationSync } from '../sync/publication';
 import { publication, reversal } from '../sync/rebuild';
 import { Conflict, draft, revisionKey } from '../sync/revisions';
+import { Drift } from '../projection/fields';
 
 function fail(ctx: Context, status: number, code: string) {
   ctx.status = status;
@@ -26,6 +27,11 @@ export function releases({ strapi }: { strapi: Core.Strapi }) {
       try {
         ctx.body = await run(service, input.data, 'admin:' + ctx.state.user.id);
       } catch (error) {
+        if (error instanceof Drift) {
+          ctx.status = 409;
+          ctx.body = { error: { code: 'schema_drift', field: error.path, requestId: randomUUID() } };
+          return;
+        }
         if (error instanceof Conflict) return fail(ctx, 409, 'release_conflict');
         fail(ctx, 503, 'release_unavailable');
       }

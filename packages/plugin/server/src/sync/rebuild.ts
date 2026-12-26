@@ -10,7 +10,7 @@ import { destination, generations, release, releases, type Catalog } from './rel
 import { state, type Reader, type Sql } from './state';
 import { validate } from './validate';
 import { write } from './write';
-import { actor, candidate, checkParent, codec, Conflict, parent, reason, revision } from './revisions';
+import { actor, candidate, checkParent, codec, Conflict, parent, reason, revision, validateFields } from './revisions';
 
 const pending = 'discovery_sync.backfill';
 const events = 'discovery_sync.events';
@@ -162,6 +162,7 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
         throw new Conflict('A publisher is required');
       const selected = change.operation === 'publish'
         ? await candidate(trx, catalog, revisionId, current) : await revision(trx, catalog, revisionId);
+      validateFields(strapi, selected.config);
       const ctx = context(generation);
       const { target, key, client } = ctx;
       const saved = await trx(generations).where(key).first();

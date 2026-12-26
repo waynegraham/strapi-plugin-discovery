@@ -5,7 +5,10 @@ import { workUid } from '../projection/almadar';
 import { hash } from '../sync/state';
 import { configuration, input, output, preview } from './contract';
 import { results } from './results';
-import type { catalogSearch } from './search';
+import { InvalidFilters, type catalogSearch } from './search';
+import { checkFields, Drift, paths } from '../projection/fields';
+import { Conflict, validateFields } from '../sync/revisions';
+import { inspect, previewFields, proposed } from './fields';
 
 function fail(ctx: Context, status: number, code: string) {
   ctx.status = status;
@@ -53,6 +56,12 @@ export function discovery({ strapi }: { strapi: Core.Strapi }) {
       if (!data) return fail(ctx, 503, 'missing_index');
       const { release, matches, local } = data;
       const { query, filters, locale, pageSize, page } = request;
+      if (!data.layout && admin && !request.facets.length) request.facets = ['institutionIds', 'themeIds'];
+      if (data.layout) {
+        checkFields(paths(strapi), data.layout);
+        if (admin && !request.facets.length)
+          request.facets = data.layout.flatMap(f => f.visible && f.kind === 'term' ? [f.key] : []);
+      }
       const digest = hash([admin, release, query, filters, locale, pageSize, request.facets,
         matches.map(m => [m.source.documentId, m.score])])!;
       const now = Date.now();
@@ -64,7 +73,7 @@ export function discovery({ strapi }: { strapi: Core.Strapi }) {
         if (sessions.size >= 2000) sessions.delete(sessions.keys().next().value!);
         sessions.set(snapshot, { digest, expires: now + 120000 });
       }
-      const { items, facets, total, hasMore } = results(matches, request, data.snippetLength);
+      const { items, facets, total, hasMore } = results(matches, request, data.snippetLength, data.layout);
       const meta = { release, effectiveMode: query ? 'lexical' : 'browse', scope: 'all',
         total, page, pageSize, hasMore, snapshot };
       if (!admin) {
@@ -77,20 +86,48 @@ export function discovery({ strapi }: { strapi: Core.Strapi }) {
       });
       const canOpen = checker.can.read() && !checker.requiresEntity.read();
       ctx.body = preview.parse({
+        layout: data.layout?.filter(f => f.visible),
         items: items.map(item => ({ ...item, canOpen })), facets,
         meta: { ...meta, elapsedMs: Math.round(performance.now() - started), source: local ? 'snapshot' : 'live' },
       });
-    } catch {
+    } catch (error) {
+      if (error instanceof InvalidFilters) return fail(ctx, 400, 'invalid_search');
       fail(ctx, 503, 'search_unavailable');
     }
   }
 
   return {
+    async fields(ctx: Context) {
+      if (!available(ctx, true)) return;
+      if (Object.keys(ctx.query).length) return fail(ctx, 400, 'invalid_configuration');
+      try {
+        const data = await inspect(strapi);
+        if (!data) return fail(ctx, 404, 'unavailable');
+        ctx.body = data;
+      } catch { fail(ctx, 503, 'search_unavailable'); }
+    },
+    async previewFields(ctx: Context) {
+      if (!available(ctx, true)) return;
+      const parsed = proposed.safeParse(ctx.request.body);
+      if (!parsed.success || Object.keys(ctx.query).length) return fail(ctx, 400, 'invalid_configuration');
+      try {
+        ctx.body = await previewFields(strapi, parsed.data);
+      } catch (error) {
+        if (error instanceof Drift) {
+          ctx.status = 409;
+          ctx.body = { error: { code: 'schema_drift', field: error.path, requestId: randomUUID() } };
+        } else if (error instanceof Conflict) fail(ctx, 409, 'release_conflict');
+        else fail(ctx, 503, 'search_unavailable');
+      }
+    },
     async config(ctx: Context) {
       if (!available(ctx, false)) return;
       try {
         const active = await plugin().service('publicationSync').release();
-        ctx.body = { ...configuration, facets: active.config.facets, release: 'r' + active.epoch };
+        validateFields(strapi, active.config);
+        const facets = active.config.schemaVersion === 2
+          ? active.config.facets.filter((f: { visible: boolean }) => f.visible) : active.config.facets;
+        ctx.body = { ...configuration, facets, release: 'r' + active.epoch };
       } catch {
         fail(ctx, 503, 'search_unavailable');
       }

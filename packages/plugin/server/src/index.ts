@@ -17,13 +17,14 @@ const actions = {
   operate: 'Operate search indexing',
 };
 
-function adminRoute(action: keyof typeof actions, path: string, handler: string, method = 'GET') {
+function adminRoute(action: keyof typeof actions, path: string, handler: string, method = 'GET', needsView = false) {
   return {
     method, path, handler,
     config: {
       policies: [
         'admin::isAuthenticatedAdmin',
         { name: 'admin::hasPermissions', config: { actions: ['plugin::discovery.' + action] } },
+        ...(needsView ? [{ name: 'admin::hasPermissions', config: { actions: ['plugin::discovery.view'] } }] : []),
       ],
     },
   };
@@ -75,6 +76,8 @@ export default {
       routes: [
         adminRoute('view', '/status', 'overview.read'),
         adminRoute('view', '/preview', 'discovery.preview', 'POST'),
+        adminRoute('edit', '/fields', 'discovery.fields'),
+        adminRoute('edit', '/fields/preview', 'discovery.previewFields', 'POST', true),
         adminRoute('view', '/releases', 'releases.active'),
         adminRoute('view', '/revisions', 'releases.read'),
         adminRoute('edit', '/revisions', 'releases.save', 'POST'),

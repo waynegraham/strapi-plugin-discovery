@@ -33,7 +33,12 @@ export async function checkAccess(app, origin, admin) {
   }
 
   for (const [grant, token] of accounts) {
+    const fieldPreview = await fetch(origin + '/discovery/fields/preview', {
+      method: 'POST', headers: token ? { Authorization: 'Bearer ' + token } : {},
+    });
+    assert.equal(fieldPreview.status, !token ? 401 : grant === 'all' ? 400 : 403, grant + ' previewing fields');
     for (const [action, method, path] of [
+      ['edit', 'GET', '/fields'],
       ['view', 'GET', '/releases'], ['view', 'GET', '/revisions'],
       ['edit', 'POST', '/revisions'], ['edit', 'POST', '/revisions/submit'],
       ['operate', 'POST', '/releases/stage'], ['operate', 'POST', '/releases/step'],
@@ -66,6 +71,6 @@ export async function checkAccess(app, origin, admin) {
       else assert.doesNotMatch(await response.text(), /127\.0\.0\.1|authorization:|password/i);
     }
   }
-  console.log('Passed 112 direct route checks across five independent Discovery actions.');
+  console.log('Passed 128 direct route checks across five independent Discovery actions.');
   return accounts;
 }

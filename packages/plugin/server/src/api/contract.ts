@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { documentId } from '../projection/document';
 import { facets, request } from '../search-core/lexical';
+import { field } from '../search-core/facets';
 
 const language = z.enum(['ar', 'en']);
 const facet = z.enum(facets);
@@ -30,6 +31,7 @@ export const output = z.strictObject({
   items: z.array(item), facets: z.partialRecord(facet, z.array(bucket)), meta,
 });
 export const preview = output.extend({
+  layout: z.array(field).optional(),
   items: z.array(previewItem),
   meta: meta.extend({ elapsedMs: count, source: z.enum(['live', 'snapshot']) }),
 });

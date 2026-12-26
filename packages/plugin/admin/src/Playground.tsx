@@ -4,11 +4,12 @@ import { Search } from '@strapi/icons';
 import type { Preview } from '../../server/src/api/contract';
 import type { Label } from './Overview';
 
-const facets = ['institutionIds', 'themeIds'] as const;
+const facets = ['institutionIds', 'themeIds', 'galleryIds', 'editionIds', 'workTypeIds', 'materialIds'] as const;
 type Field = typeof facets[number];
 type Language = 'en' | 'ar';
 type Draft = Record<Field, string[]> & { query: string; from: string; to: string; language: Language };
-const blank = (language: Language): Draft => ({ language, query: '', from: '', to: '', institutionIds: [], themeIds: [] });
+const blank = (language: Language): Draft => ({ language, query: '', from: '', to: '', institutionIds: [], themeIds: [],
+  galleryIds: [], editionIds: [], workTypeIds: [], materialIds: [] });
 const normalize = (text: string) => text.normalize('NFKD').toLowerCase()
   .replace(/[\p{M}ـ’'ʾʼ]/gu, '').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
   .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632));
@@ -21,7 +22,7 @@ function highlight(text: string, query: string) {
     ? <mark key={i}>{part}</mark> : part);
 }
 
-function Ornament() {
+export function Ornament() {
   return <svg className="ornament" aria-hidden="true" width="100%" height="100%">
     <defs>
       <pattern id="discovery-weave" width="96" height="96" patternUnits="userSpaceOnUse">
@@ -73,7 +74,7 @@ export function Playground({ label, locale }: { label: Label; locale: Language }
     setProblem(undefined);
     try {
       const response = await post<Preview>('/discovery/preview', {
-        query, locale: language, filters: { ...filters, year }, facets, page, pageSize: 10, snapshot,
+        query, locale: language, filters: { ...filters, year }, page, pageSize: 10, snapshot,
       });
       if (request.current !== id) return;
       setData(response.data);
@@ -132,11 +133,28 @@ export function Playground({ label, locale }: { label: Label; locale: Language }
             {label('discovery.clear')}
           </button>
         </div>
-        {facets.map(key => {
+        {(data?.layout ?? [
+          { key: 'institutionIds' as const }, { key: 'themeIds' as const }, { key: 'year' as const },
+        ]).map(field => {
+          const title = 'kind' in field ? field[locale] : label(('discovery.' + field.key) as Parameters<Label>[0]);
+          if (field.key === 'year') return <fieldset key={field.key}>
+            <legend>{title}</legend>
+            <div className="years">
+              {(['from', 'to'] as const).map(end => {
+                const caption = label(end === 'from' ? 'discovery.from' : 'discovery.to');
+                const value = 'kind' in field ? (end === 'from' ? field.min : field.max) : null;
+                return <input key={end} type="number" aria-label={caption} placeholder={value?.toString() ?? caption}
+                  min={'kind' in field ? field.min ?? undefined : undefined}
+                  max={'kind' in field ? field.max ?? undefined : undefined} value={draft[end]}
+                  onChange={e => update({ ...draft, [end]: e.target.value })} />;
+              })}
+            </div>
+          </fieldset>;
+          const key = field.key;
           const choices = options[key] ?? data?.facets[key] ?? [];
           const counts = new Map(data?.facets[key]?.map(b => [b.id, b.count]));
           return <fieldset key={key}>
-            <legend>{label(('discovery.' + key) as 'discovery.institutionIds' | 'discovery.themeIds')}</legend>
+            <legend>{title}</legend>
             <div className="options">
               {!choices.length && <small>{label('discovery.none')}</small>}
               {choices.map(bucket => {
@@ -152,16 +170,6 @@ export function Playground({ label, locale }: { label: Label; locale: Language }
             </div>
           </fieldset>;
         })}
-        <fieldset>
-          <legend>{label('discovery.year')}</legend>
-          <div className="years">
-            {(['from', 'to'] as const).map(key => {
-              const caption = label(key === 'from' ? 'discovery.from' : 'discovery.to');
-              return <input key={key} type="number" aria-label={caption} placeholder={caption} value={draft[key]}
-                onChange={e => update({ ...draft, [key]: e.target.value })} />;
-            })}
-          </div>
-        </fieldset>
         <button type="submit" className="apply">{label('discovery.apply')}</button>
       </form>
       <section className="matches" aria-busy={loading}>

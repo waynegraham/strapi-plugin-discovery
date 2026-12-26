@@ -2,14 +2,38 @@ import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { resolve } from 'node:path';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 
 const mode = process.argv[2];
-if (!['test', 'browser', 'start', 'worker', 'compat'].includes(mode)) throw new Error('Unknown harness mode');
+if (!['test', 'browser', 'editor', 'start', 'worker', 'compat'].includes(mode)) throw new Error('Unknown harness mode');
 const compat = mode === 'compat';
 let cwd = 'examples/strapi';
 if (compat) {
   const { compatibilityHost } = await import('../tests/compat/host.mjs');
   cwd = compatibilityHost(...process.argv.slice(3));
+} else {
+  // Give the disposable example real term relations without migrating the
+  // persistent D01a database, which also uses examples/strapi.
+  mkdirSync('.tmp', { recursive: true });
+  const root = mkdtempSync('.tmp/example-');
+  for (const path of ['src', 'config', 'package.json', 'favicon.png', ...(['start', 'browser', 'editor'].includes(mode) ? ['build'] : [])])
+    cpSync(resolve(cwd, path), resolve(root, path), { recursive: true });
+  mkdirSync(resolve(root, 'public/uploads'), { recursive: true });
+  const file = resolve(root, 'src/api/work/content-types/work/schema.json');
+  const work = JSON.parse(readFileSync(file, 'utf8'));
+  for (const [kind, link, label] of [['institution', 'institution', 'name'], ['theme', 'themes', 'label']]) {
+    const directory = resolve(root, 'src/api', kind, 'content-types', kind);
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(resolve(directory, 'schema.json'), JSON.stringify({
+      kind: 'collectionType', collectionName: kind + 's', options: { draftAndPublish: true },
+      info: { singularName: kind, pluralName: kind + 's', displayName: kind === 'theme' ? 'Theme' : 'Institution' },
+      attributes: { [label + 'En']: { type: 'string' }, [label + 'Ar']: { type: 'string' } },
+    }));
+    work.attributes[link] = { type: 'relation', relation: kind === 'theme' ? 'manyToMany' : 'manyToOne',
+      target: 'api::' + kind + '.' + kind };
+  }
+  writeFileSync(file, JSON.stringify(work));
+  cwd = root;
 }
 if (mode === 'start') console.log('This example starts empty. Use npm run platform:start for the restored catalog on port 1339.');
 const secret = () => randomBytes(32).toString('hex');

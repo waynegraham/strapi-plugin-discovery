@@ -8,7 +8,7 @@ paths:
       operationId: discoveryConfig
       responses:
         '200':
-          description: Public options in display order
+          description: Public options in display order. Version 2 lists visible terms and an optional year range. Only term keys can request buckets.
           content:
             application/json:
               schema:
@@ -31,7 +31,16 @@ paths:
                       type: object
                       required: [key, en, ar]
                       properties:
-                        key: { $ref: '#/components/schemas/Facet' }
+                        key:
+                          oneOf:
+                            - $ref: '#/components/schemas/Facet'
+                            - const: year
+                        kind: { type: string, enum: [term, range] }
+                        visible: { const: true }
+                        limit: { type: integer, minimum: 1, maximum: 100 }
+                        fallback: { type: string, enum: [sibling, id] }
+                        min: { type: [integer, 'null'], format: int32 }
+                        max: { type: [integer, 'null'], format: int32 }
                         en: { type: string }
                         ar: { type: string }
         '404': { $ref: '#/components/responses/Error' }

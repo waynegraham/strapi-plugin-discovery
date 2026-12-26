@@ -57,7 +57,7 @@
   },
   {
     "title": "[D12] Build field and facet editor",
-    "body": "Milestone M3 · Depends on D11\n\nExpose approved paths, term and range settings, localized labels and ordering.\n\n### Acceptance criteria\n\n- [ ] Schema drift blocks unsafe changes and explains the path.\n- [ ] Draft preview updates facet order while public config stays unchanged.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
+    "body": "Milestone M3 · Depends on D11\n\nExpose approved paths, term and range settings, localized labels and ordering.\n\n### Acceptance criteria\n\n- [x] Schema drift blocks unsafe changes and explains the path.\n- [x] Draft preview updates facet order while public config stays unchanged.\n- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee the [D12 editor, API, screenshots and results](docs/D12.md), [schema and publication checks](tests/fields.mjs) and [browser tests](tests/browser.mjs)."
   },
   {
     "title": "[D13] Build analyzer inspection and language settings",

@@ -3,6 +3,43 @@ import { chromium } from 'playwright';
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
+export async function verifyEditor(origin, token) {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 830 } });
+    page.setDefaultTimeout(15000);
+    await page.route('**/*', route => new URL(route.request().url()).origin === origin
+      ? route.continue() : route.abort());
+    await page.addInitScript(token => {
+      localStorage.setItem('jwtToken', JSON.stringify(token));
+      localStorage.setItem('isLoggedIn', 'true');
+      localStorage.setItem('strapi-admin-language', 'en');
+    }, token);
+    const config = async () => (await fetch(origin + '/api/discovery/config')).json();
+    const original = await config();
+    await page.goto(origin + '/admin/plugins/discovery?view=fields');
+    const editor = page.locator('.editor');
+    await editor.locator('.exampleGroup').first().waitFor();
+    const commit = editor.locator('.persist');
+    assert.equal(await commit.isDisabled(), true);
+    await editor.locator('input[lang=en]').fill('Museum');
+    await editor.locator('.sort button').last().press('Enter');
+    await editor.locator('.exampleGroup strong').filter({ hasText: 'Museum' }).waitFor();
+    await commit.click();
+    const link = editor.locator('.notice a');
+    await link.waitFor();
+    const id = await link.textContent();
+    assert.match(id, /^[0-9a-f-]{36}$/);
+    await link.click();
+    await page.waitForURL('**&draft=' + id);
+    await editor.locator('.exampleGroup strong').filter({ hasText: 'Museum' }).waitFor();
+    await editor.getByRole('button', { name: 'Submit for review' }).click();
+    await editor.getByRole('button', { name: 'Submitted for review' }).waitFor();
+    assert.deepEqual(await config(), original);
+    console.log('D12 live save, reopen, submit and public configuration isolation passed');
+  } finally { await browser.close(); }
+}
+
 export async function verifyOverview(origin, token) {
   const output = new URL('../test-results/', import.meta.url);
   await mkdir(output, { recursive: true });
@@ -80,6 +117,49 @@ export async function verifyOverview(origin, token) {
         assert.match(await main.getByRole('alert').innerText(), /platform:start/);
         await main.locator('.empty button').click();
         await main.locator('.record').first().waitFor();
+        await main.locator('.sections button').last().focus();
+        await page.keyboard.press('Enter');
+        const editor = main.locator('.editor');
+        await editor.locator('.exampleGroup').first().waitFor();
+        assert.equal(await editor.locator('.persist').count(), 0);
+        assert.equal(await editor.locator('.binding bdi').first().getAttribute('dir'), 'ltr');
+        const displayed = editor.locator('.exampleGroup strong');
+        const labels = await displayed.allTextContents();
+        assert.equal(labels.length, 5);
+        const picks = editor.locator('.pick');
+        assert.equal(await picks.count(), 7);
+        await picks.first().focus();
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Enter');
+        assert.equal(await picks.nth(1).getAttribute('aria-pressed'), 'true');
+        await editor.locator('.sort button').first().press('Enter');
+        await displayed.first().waitFor();
+        assert.deepEqual((await displayed.allTextContents()).slice(0, 2), [labels[1], labels[0]]);
+        const caption = locale === 'ar' ? 'موضوع العمل' : 'Work theme';
+        await editor.locator('input[lang=' + locale + ']').fill(caption);
+        await editor.locator('input[type=number]').fill('2');
+        await displayed.filter({ hasText: caption }).first().waitFor();
+        assert.equal(await editor.locator('.choices').first().locator('div').count(), 2);
+        await page.mouse.move(10, 760);
+        await page.locator('[role=tooltip]').first().waitFor({ state: 'hidden' });
+        await page.screenshot({ path: fileURLToPath(new URL('fields-' + locale + '.png', output)), animations: 'disabled' });
+        await editor.getByRole('switch').press('Space');
+        await displayed.first().waitFor();
+        assert.equal(await displayed.count(), 4);
+        await picks.last().click();
+        await editor.locator('.years input').first().fill('1490');
+        await editor.locator('.years input').last().fill('1450');
+        await editor.getByRole('alert').waitFor();
+        await editor.locator('.years input').last().fill('1550');
+        await editor.locator('.extent').waitFor();
+        assert.deepEqual(await editor.locator('.extent bdi').allTextContents(), ['1490', '1550']);
+        await editor.locator('.reset').click();
+        await displayed.first().waitFor();
+        assert.deepEqual(await displayed.allTextContents(), labels);
+        console.log(locale, 'D12 keyboard order, labels, visibility, limits, range validation and reset passed');
+        await main.locator('.sections button').first().click();
+        await main.locator('.record').first().waitFor();
+        await submit('MS-1200');
         await main.locator('h4 a').first().click();
         await page.waitForURL('**/content-manager/collection-types/api::work.work/sample00**');
         await page.waitForFunction(() => Array.from(document.querySelectorAll('input')).some(el => el.value === 'MS-1200'));

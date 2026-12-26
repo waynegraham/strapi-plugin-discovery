@@ -1,18 +1,20 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import type { Core } from '@strapi/strapi';
+import { label, layout } from '../search-core/facets';
+import { paths, checkFields } from '../projection/fields';
 import { configuration } from '../api/contract';
 import { facets, lexicalProfile } from '../search-core/lexical';
 import { hash, type Sql } from './state';
 import { release, type Catalog } from './release';
 
 const table = 'discovery_sync.revisions';
-const label = z.string().trim().min(1).max(80).regex(/^[\p{L}\p{M}\p{N} '’،&()-]+$/u);
 const facet = z.strictObject({ key: z.enum(facets), ar: label, en: label });
 export const codec = z.enum(['default', 'best_compression']);
 
 // Only the installed lexical provider, schema and planner can be imported.
 // Query-only changes never alter the D05 mapping or D09 ranking.
-export const settings = z.strictObject({
+const legacy = z.strictObject({
   schemaVersion: z.literal(1),
   provider: z.literal('opensearch'),
   profile: z.literal(lexicalProfile.id),
@@ -22,8 +24,16 @@ export const settings = z.strictObject({
   facets: z.array(facet).length(facets.length).refine(list => new Set(list.map(f => f.key)).size === facets.length),
 });
 
+const editable = legacy.extend({ schemaVersion: z.literal(2), facets: layout });
+export const settings = z.discriminatedUnion('schemaVersion', [legacy, editable]);
+export type Editable = z.infer<typeof editable>;
+
+export function validateFields(strapi: Core.Strapi, config: z.infer<typeof settings>) {
+  if (config.schemaVersion === 2) checkFields(paths(strapi), config.facets);
+}
+
 export function baseline(mappingHash: string) {
-  return settings.parse({
+  return legacy.parse({
     schemaVersion: 1, mappingHash, provider: 'opensearch', profile: lexicalProfile.id,
     codec: 'default', snippetLength: 200, facets: configuration.facets,
   });
@@ -66,7 +76,8 @@ export async function candidate(db: Sql, catalog: Catalog, id: string,
   return next;
 }
 
-export function revisions(db: Sql, configured: () => Catalog) {
+export function revisions(strapi: Core.Strapi, configured: () => Catalog) {
+  const db = strapi.db?.connection;
   async function read(id: string) {
     return revision(db, configured(), z.uuid().parse(id), false);
   }
@@ -78,6 +89,9 @@ export function revisions(db: Sql, configured: () => Catalog) {
     return db.transaction(async trx => {
       const current = await release(trx, catalog, 'share');
       checkParent(current, request);
+      const active = await revision(trx, catalog, current.revisionId);
+      if (request.config.schemaVersion < active.config.schemaVersion) throw new Conflict('Legacy layout');
+      validateFields(strapi, request.config);
       const id = randomUUID();
       await trx(table).insert({
         stream: catalog.stream, id, author: actor.parse(user), parent: current.revisionId,
@@ -94,6 +108,7 @@ export function revisions(db: Sql, configured: () => Catalog) {
       const current = await release(trx, catalog, 'share');
       const next = await candidate(trx, catalog, id, current, false);
       if (next.author !== user || next.submitted_at) throw new Conflict('Draft unavailable');
+      validateFields(strapi, next.config);
       const changed = await trx(table).where({ stream: catalog.stream, id }).whereNull('submitted_at')
         .update({ submitted_at: trx.fn.now() });
       if (!changed) throw new Conflict('Draft already submitted');

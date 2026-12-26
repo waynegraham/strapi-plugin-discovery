@@ -144,7 +144,7 @@ export function publicationSync({ strapi }: { strapi: Core.Strapi }) {
 
   return { enable, enabled: () => !!catalog, target, parse, apply, failed, retry, quarantine,
     ...rebuilds(strapi, readers, configured),
-    revisions: revisions(db?.connection, configured),
+    revisions: revisions(strapi, configured),
     reconcile: () => reconcile(strapi, configured(), readers, false),
     nightly: () => reconcile(strapi, configured(), readers, true),
   };

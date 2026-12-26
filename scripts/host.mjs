@@ -24,6 +24,10 @@ if (mode === 'start' || mode === 'worker') {
       const { verifyOverview } = await import('../tests/browser.mjs');
       await verifyOverview(origin, token);
     }
+    if (mode === 'editor') {
+      const { verifyEditor } = await import('../tests/browser.mjs');
+      await verifyEditor(origin, token);
+    }
   } finally {
     await app.destroy();
   }

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Main, Button } from '@strapi/design-system';
-import { ArrowClockwise } from '@strapi/icons';
-import { useFetchClient } from '@strapi/strapi/admin';
+import { ArrowClockwise, Search, SlidersHorizontal } from '@strapi/icons';
+import { useFetchClient, useRBAC } from '@strapi/strapi/admin';
+import { useSearchParams } from 'react-router-dom';
+import { Fields } from './Fields';
 import { useIntl } from 'react-intl';
 import en from './translations/en.json';
 import { Playground } from './Playground';
@@ -14,6 +16,9 @@ export default function Overview() {
   const { locale, formatMessage } = useIntl();
   const label: Label = key => formatMessage({ id: key, defaultMessage: en[key] });
   const { get } = useFetchClient();
+  const { allowedActions } = useRBAC([{ action: 'plugin::discovery.edit', subject: null }]);
+  const [params, navigate] = useSearchParams();
+  const editing = allowedActions.canEdit && params.get('view') === 'fields';
   const [status, setStatus] = useState<Status>('checking');
   const check = useCallback(async () => {
     setStatus('checking');
@@ -28,7 +33,14 @@ export default function Overview() {
   return <Main>
     <Screen dir={locale === 'ar' ? 'rtl' : 'ltr'} lang={locale}>
       <header>
-        <h1>{label('discovery.heading')}</h1>
+        <div className="intro">
+          <h1>{label('discovery.heading')}</h1>
+          {allowedActions.canEdit && <div className="languages sections" role="group" aria-label={label('discovery.heading')}>
+            <button aria-pressed={!editing} onClick={() => navigate({})}><Search />{label('discovery.play')}</button>
+            <button aria-pressed={!!editing} onClick={() => navigate({ view: 'fields' })}>
+              <SlidersHorizontal />{label('discovery.fields')}</button>
+          </div>}
+        </div>
         <div className="connection" title={label('discovery.detail')}>
           <bdi dir="ltr">OpenSearch</bdi>
           <span role="status" className={status}>{label(`discovery.${status}`)}</span>
@@ -37,7 +49,8 @@ export default function Overview() {
           </Button>
         </div>
       </header>
-      <Playground label={label} locale={locale === 'ar' ? 'ar' : 'en'} />
+      {editing ? <Fields label={label} locale={locale === 'ar' ? 'ar' : 'en'} />
+        : <Playground label={label} locale={locale === 'ar' ? 'ar' : 'en'} />}
     </Screen>
   </Main>;
 }

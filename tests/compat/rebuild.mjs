@@ -18,6 +18,13 @@ async function waitForBarrier(db) {
 
 export async function testRebuild(app, worker, client, prefix) {
   const plugin = app.plugin('discovery');
+  const ctx = { query: {}, state: { user: { id: 1 } }, set() {} };
+  await plugin.controller('discovery').fields(ctx);
+  const approved = ctx.body.paths.filter(p => !p.issue).map(p => p.key);
+  if (app.contentType(uid).attributes.identifiers) {
+    assert.equal(approved.length, 7, JSON.stringify(ctx.body.paths));
+  } else assert.deepEqual(approved, ['institutionIds', 'year']);
+  console.log('D12 verified approved facet paths', approved.join(', '));
   const sync = plugin.service('publicationSync');
   const writer = plugin.service('connection').indexingClient();
   const db = app.db.connection;

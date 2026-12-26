@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { testReleases } from './releases.mjs';
+import { testFields } from './fields.mjs';
 
 const post = (origin, token) => async (body, status = 200) => {
   const res = await fetch(origin + (token ? '/discovery/preview' : '/api/discovery/search'), {
@@ -77,6 +78,7 @@ export async function testApi(app, origin, client, admin, accounts) {
   try { assert.ok((await search({}, 503)).error.requestId); }
   finally { read.search = original; }
   await testReleases(app, origin, accounts, search);
+  await testFields(app, origin, client, admin, search);
   let limited = false;
   for (let i = 0; i < 61 && !limited; i++) limited = (await fetch(origin + '/api/discovery/config')).status === 429;
   assert.ok(limited);

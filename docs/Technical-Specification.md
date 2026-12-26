@@ -94,7 +94,7 @@ Allow only published profiles and configured fields. Limit input to 256 characte
 
 Use OR within a facet and AND across facets. Inclusive interval overlap requires dateStart ≤ requested end and dateEnd ≥ requested start. Exclude unknown dates from constrained searches. Count each work once per bucket under all active filters. Empty queries use filtered browse. Browse and lexical totals cover all matching records. For future semantic and hybrid modes, counts describe the entire deduplicated candidate window before pagination. Label this limit in both languages. Keep K fixed across pages, flag exhaustion and reset pagination on revision changes. Use a short-lived opaque snapshot token bound to query, filters and release for continued ranked pages. Recheck visibility on every page.
 
-GET /api/discovery/config returns public labels, facet order, modes and limits. Keep suggestions and related works behind separate opt-in routes after v1. See the [OpenAPI contract](discovery.openapi.yaml) and [typed Next.js example](../examples/next/discovery.ts).
+GET /api/discovery/config returns public labels, facet order, modes and limits. For [schema version 2](D12.md), expose only visible filters in order. Request buckets for term keys only. Apply inclusive year bounds through `filters.year`. Reject hidden and out-of-bounds selections before retrieval. Keep suggestions and related works behind separate opt-in routes after v1. See the [OpenAPI contract](discovery.openapi.yaml) and [typed Next.js example](../examples/next/discovery.ts).
 
 ## 6. Administrative workflows
 
@@ -102,7 +102,7 @@ GET /api/discovery/config returns public labels, facet order, modes and limits. 
 |---|---|
 | Health | Compare source, locale and embedding coverage. Show queue age, drift, quarantined jobs and rebuild progress. |
 | [Basic Search Playground (D10a)](D10a.md) | Try identifiers and bilingual queries, browse, filter by institution, theme and year, and page through the active release. Show elapsed time, total hits, rank, score when applicable, code, localized title, language and safe highlights. Link to Content Manager subject to Work read permission. |
-| Fields and facets | Inspect schema, choose public fields, stable IDs, term or year range, label fallback, order, bucket limit and visibility. Flag missing paths. |
+| [Fields and facets (D12)](D12.md) | Inspect schema, choose public fields, stable IDs, term or year range, label fallback, order, bucket limit and visibility. Flag missing paths. |
 | Languages and vocabulary | Compare analyzer tokens, manage exclusions and scoped rules, preview expansions, detect cycles and duplicate conflicts. |
 | Profiles | Edit boosts, language preference, K and fusion weights. Validate totals and preview against an immutable draft ID. |
 | Search Lab (D16) | Extend the playground to compare active and draft top ten side by side. Show rank changes, matched terms, rule IDs, branch ranks, timing and degradations. Record grades 0–3. |

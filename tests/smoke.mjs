@@ -77,7 +77,7 @@ export async function runSmoke(app, origin) {
     if (process.argv[2] === 'browser') await testPreview(app, origin, index, token, accounts.get('view'));
     else {
       await testLexical(app, client, index);
-      await testApi(app, origin, client, token, accounts);
+      if (process.argv[2] !== 'editor') await testApi(app, origin, client, token, accounts);
     }
   } finally {
     await client.close();

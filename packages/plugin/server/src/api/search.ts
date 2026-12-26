@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { workUid, type workProjection } from '../projection/almadar';
 import { source, type PublicDocument } from '../projection/document';
 import { plan } from '../search-core/lexical';
+import { allowed } from '../search-core/facets';
 import { hash } from '../sync/state';
 import type { publicationSync } from '../sync/publication';
 import { prepareSnapshot } from './snapshot';
@@ -18,6 +19,7 @@ const response = z.object({
   }),
 });
 type Target = { index: string; alias: string; records?: Map<string, PublicDocument> };
+export class InvalidFilters extends Error {}
 
 // D09's candidate window is deliberately bounded. For exact lexical totals we
 // instead traverse one ordered engine snapshot and validate every matched ID.
@@ -79,6 +81,8 @@ export function catalogSearch({ strapi }: { strapi: Core.Strapi }) {
     const local = admin ? snapshot : undefined;
     if (!local && !sync().enabled()) return null;
     const target = local ?? await sync().release();
+    const layout = 'config' in target && target.config.schemaVersion === 2 ? target.config.facets : undefined;
+    if (layout && !allowed(layout, input.filters, input.facets)) throw new InvalidFilters();
     const release = 'epoch' in target ? 'r' + target.epoch : target.release;
     const client = plugin().service('connection').readClient();
     if (!client) throw new Error('No read connection');
@@ -87,7 +91,8 @@ export function catalogSearch({ strapi }: { strapi: Core.Strapi }) {
     const run = (query: Types.Common_QueryDsl.QueryContainer) => collect(client, target, query, projection);
     const exact = identifier ? await run(identifier) : [];
     return { matches: exact.length ? exact : await run(fallback), release, local: !!local,
-      snippetLength: 'config' in target ? target.config.snippetLength : 200 };
+      snippetLength: 'config' in target ? target.config.snippetLength : 200,
+      layout };
   }
-  return { search, loadSnapshot };
+  return { search, loadSnapshot, snapshotRelease: () => snapshot?.release };
 }
