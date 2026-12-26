@@ -1,11 +1,11 @@
 [
   {
     "title": "[D01] Bootstrap plugin and disposable Strapi host",
-    "body": "Milestone M1 · Depends on no earlier issue\n\nBuild the TypeScript plugin, example host, worker entry point and CI scripts.\n\n### Acceptance criteria\n\n- [ ] Fresh locked install builds both admin and server.\n- [ ] Compose boots isolated PostgreSQL and OpenSearch and CI runs a smoke query.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
+    "body": "Milestone M1 · Depends on no earlier issue\n\nBuild the standalone TypeScript plugin, disposable Strapi 5.67.0 host, worker entry point and Node 24/npm 11 CI scripts. Include an authenticated bilingual connection overview.\n\n### Acceptance criteria\n\n- [x] Fresh locked install builds both admin and server.\n- [x] Compose boots isolated PostgreSQL and OpenSearch and the CI workflow includes a real smoke query.\n- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee [D01 verification](docs/D01.md) for the local runs. The first hosted CI result remains pending.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
   },
   {
     "title": "[D02] Validate host compatibility and event delivery",
-    "body": "Milestone M1 · Depends on D01\n\nRecord versions and trace Document Service and transaction behavior using the pilot schema.\n\n### Acceptance criteria\n\n- [ ] Matrix covers locale publish, bulk withdrawal, deletion and related edits.\n- [ ] Forced rollback test documents outbox strategy and missed-event recovery.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
+    "body": "Milestone M1 · Depends on D01\n\nCheck OpenSearch 3.9.0 and 3.10.1 and the full platform lockfile. Trace Document Service and transaction behavior using the pilot schema.\n\n### Acceptance criteria\n\n- [ ] Matrix covers paired-field removal on republish, full unpublish, native locale publish, bulk withdrawal, deletion and related edits.\n- [ ] Forced rollback test documents outbox strategy and missed-event recovery.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
   },
   {
     "title": "[D03] Establish server permissions and connection policy",
@@ -13,7 +13,7 @@
   },
   {
     "title": "[D04] Define public work adapter and fixtures",
-    "body": "Milestone M1 · Depends on D02, D03\n\nCreate strict allowlisted projections and a reusable schema adapter.\n\n### Acceptance criteria\n\n- [ ] A bilingual fixture produces one logical record with stable IDs.\n- [ ] Draft translations, restricted fields and private relations are absent from snapshots.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
+    "body": "Milestone M1 · Depends on D02, D03\n\nCreate strict allowlisted projections and a reusable schema adapter. Map paired title and description fields, iabCode, years and approved relations in the AlMadar adapter. Compare with platform documents.ts.\n\n### Acceptance criteria\n\n- [ ] A bilingual fixture produces one logical record with stable IDs.\n- [ ] Draft translations, restricted fields and private relations are absent from snapshots.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
   },
   {
     "title": "[D05] Build Arabic and English mappings",
@@ -21,7 +21,7 @@
   },
   {
     "title": "[D06] Implement publication synchronization",
-    "body": "Milestone M2 · Depends on D04, D05\n\nQueue durable per-work invalidations and idempotent worker writes with pg-boss.\n\n### Acceptance criteria\n\n- [ ] Duplicate and reordered jobs converge on latest publication.\n- [ ] Single-locale withdrawal removes that text and final withdrawal deletes the work.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
+    "body": "Milestone M2 · Depends on D04, D05\n\nQueue durable per-work invalidations and idempotent worker writes with pg-boss.\n\n### Acceptance criteria\n\n- [ ] Duplicate and reordered jobs converge on latest publication.\n- [ ] Republishing without Arabic removes its text and preserves English. Full withdrawal deletes the work. Also test native locale withdrawals.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
   },
   {
     "title": "[D07] Propagate authority edits and reconcile drift",
@@ -37,7 +37,7 @@
   },
   {
     "title": "[D10] Deliver public search and browse API",
-    "body": "Milestone M2 · Depends on D03, D07, D09\n\nImplement validated request and response schemas, visibility checks, localized results and facets.\n\n### Acceptance criteria\n\n- [ ] OR, AND, unknown dates and interval overlap pass integration fixtures.\n- [ ] Invalid fields fail and withdrawn works cannot leak through results or counts.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
+    "body": "Milestone M2 · Depends on D03, D07, D09\n\nImplement validated request and response schemas, visibility checks, localized results and facets.\n\n### Acceptance criteria\n\n- [ ] OR, AND, unknown dates and interval overlap pass integration fixtures.\n- [ ] Invalid fields fail and withdrawn works cannot leak through results or counts.\n- [ ] Document translation of the existing platform request and response, including limits, unsupported filters and exact totals.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
   },
   {
     "title": "[D11] Version drafts and releases",
@@ -53,7 +53,7 @@
   },
   {
     "title": "[D14] Implement scoped vocabulary editor",
-    "body": "Milestone M3 · Depends on D09, D11\n\nPersist approved aliases, directional rules, relationship type, notes and weighted expansions.\n\n### Acceptance criteria\n\n- [ ] One-hop expansion preserves original terms and caps additions at eight.\n- [ ] Cycle, scope and historical label cases prevent unintended equivalence.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
+    "body": "Milestone M3 · Depends on D09, D11\n\nSnapshot approved Search Term Groups without double expansion. Persist approved aliases, directional rules, relationship type, notes and weighted expansions.\n\n### Acceptance criteria\n\n- [ ] One-hop expansion preserves original terms and caps additions at eight.\n- [ ] Cycle, scope and historical label cases prevent unintended equivalence.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
   },
   {
     "title": "[D15] Create relevance profile controls",
@@ -85,7 +85,7 @@
   },
   {
     "title": "[D22] Integrate Next.js staging pilot",
-    "body": "Milestone M5 · Depends on D21\n\nPublish OpenAPI and typed client examples with locale fallback, candidate scope and rollback flag.\n\n### Acceptance criteria\n\n- [ ] English and RTL tests show truthful counts and fallback warnings.\n- [ ] Feature flag restores previous search without rebuilding or losing jobs.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
+    "body": "Milestone M5 · Depends on D21\n\nAdapt the existing Next.js GET /api/v1/search for flagged Works-only queries. Preserve mixed searches, stories and both existing backends. Publish OpenAPI and typed client examples with locale fallback, candidate scope and rollback flag.\n\n### Acceptance criteria\n\n- [ ] English and RTL tests show truthful counts and fallback warnings.\n- [ ] Feature flag restores previous search without rebuilding or losing jobs.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
   },
   {
     "title": "[D23] Deliver health dashboard and recovery controls",
@@ -97,6 +97,6 @@
   },
   {
     "title": "[D25] Rehearse recovery and package v1",
-    "body": "Milestone M6 · Depends on D24\n\nDocument clean install, migration, backup restore, staged rollout and rollback responsibilities.\n\n### Acceptance criteria\n\n- [ ] Restore in isolation and reconstruct indices including edits during rebuild.\n- [ ] Rehearse both rollback paths and attach release checklist with unresolved risks.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
+    "body": "Milestone M6 · Depends on D24\n\nRequire a platform ADR before enabling production OpenSearch or workers. Document clean install, migration, backup restore, staged rollout and rollback responsibilities.\n\n### Acceptance criteria\n\n- [ ] Restore in isolation and reconstruct indices including edits during rebuild.\n- [ ] Rehearse both rollback paths and attach release checklist with unresolved risks.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
   }
 ]

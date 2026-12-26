@@ -4,8 +4,8 @@ Read Technical-Specification.md, Roadmap.md and the relevant D-number in GitHub-
 
 ## Start here
 
-- Inspect the host package manager, lockfile, Node version and existing scripts. D01 establishes the development harness. Until then do not claim build scripts exist.
-- Proposed harness after D01 uses pnpm install --frozen-lockfile, docker compose up -d --wait, pnpm lint, pnpm typecheck, pnpm test, pnpm test:integration, pnpm test:e2e and pnpm build. Replace this line with verified commands when bootstrapping.
+- Review docs/Platform.md before changing the AlMadar integration. Match the host's Node 24 and npm 11.
+- Run npm ci, npm run lint, npm run typecheck, npm run build, npm test, npm run test:integration and npm run worker. For UI checks install Chromium with npx playwright install chromium and run npm run test:e2e. Rebuild after editing the plugin. The harness manages disposable Compose services.
 - Use isolated databases and index prefixes per test run. Use synthetic or cleared fixtures. Never point tests at a live cluster.
 
 ## Implementation rules

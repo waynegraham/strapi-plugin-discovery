@@ -1,0 +1,50 @@
+# AlMadar integration baseline
+
+Reference checkout [AlMadar-Digital/platform at 8cdf8710](https://github.com/AlMadar-Digital/platform/tree/8cdf8710), branch dev, inspected 26 December 2026. Paths below are relative to that checkout. Discovery must build from its own lockfile without a sibling checkout, production data or secrets.
+
+## Compatibility targets
+
+| Evidence | Decision |
+|---|---|
+| AGENTS.md, Decision 021, apps/strapi/Dockerfile | Use Node 24, npm 11 and npm ci. Replace the proposed pnpm harness. |
+| apps/strapi/package.json and package-lock.json | Strapi 5.67.0, SDK plugin 5.4.0, React 18.3.1, pg 8.20.0, OpenSearch JS 3.10.0. Test the independently packaged plugin before changing the host. |
+| docker-compose.yml | Match local PostgreSQL 17 and OpenSearch 3.9.0 in disposable services. Never reuse platform volumes, ports, credentials or the almadar-search alias. |
+| deploy/compose.prod.yml and docs/adr/018-opensearch-on-staging-in-compose.md | ADR-018 describes 3.9 while the staging profile specifies 3.10.1. Exercise both images in CI. Confirm actual staging compatibility in D02. Production keeps OpenSearch off. |
+
+## Publication contract
+
+The Work schema at apps/strapi/src/api/work/content-types/work/schema.json enables Draft & Publish without native i18n. A single documentId owns both languages. The adapter reads only the published version. The disposable host models a subset, substituting plain strings for custom editor fields.
+
+| Host input | Proposed projection |
+|---|---|
+| iabCode | identifier, preserving punctuation |
+| titleEn (required), titleAr (optional) | title.en, title.ar |
+| descriptionEn, descriptionAr | approved plain text by language after stripping markup |
+| earliestDate, latestDate | dateStart, dateEnd |
+| institution, gallery, materials, themes, workType | review published identifiers, labels and existing filter semantics in D04 |
+| reviewStatus, reviewNotes, reviewedAt, importProvenance | private, always excluded |
+
+Example published input and minimal projection after the editor clears Arabic fields and republishes, with no approved relations attached:
+
+```json
+{"documentId":"w1","iabCode":"TEST-001","titleEn":"Sample manuscript","titleAr":null}
+```
+
+```json
+{"documentId":"w1","identifier":"TEST-001","availableLocales":["en"],"title":{"en":"Sample manuscript"}}
+```
+
+For the pilot, require a nonblank published title for each language. Suppress all associated text, snippets, facet labels derived from that translation and vectors when its title is cleared. A draft edit alone must leave published search unchanged. Republishing with Arabic removed retains English. Unpublishing the Work removes both languages. Validate these proposed rules with editors in D02–04. Retain independent locale withdrawal tests for native i18n hosts.
+
+## Reuse and rollout
+
+- Compare apps/strapi/src/search/documents.ts, index-definition.ts, reindex.ts and tests/opensearch-documents.test.ts with D04–08. The platform indexes Works and listed stories and prunes older indices. Discovery starts with Works only, owns separate generations and retains rollback targets. Never run the platform reindexer against Discovery indices.
+- apps/strapi/src/search/synonyms.ts reads published Search Term Groups during rebuild and src/index.ts registers term-group reindexing. This is ahead of the warning in docs/search-term-groups.md. Keep existing curation authoritative. In D14 import approved groups into a versioned snapshot, distinguish analyzer changes requiring rebuilds from query rules and avoid expanding a synonym twice.
+- apps/frontend/app/api/v1/search/route.ts serves GET /api/v1/search?q=…&locale=ar. PostgreSQL is the default. An explicit backend=opensearch selects the configured comparison backend. Preserve both paths, the existing Next.js interface, filters and listed stories. Use apps/frontend/lib/search/{params,postgres,opensearch-query}.ts as compatibility references. In D10 and D22 build a server-side translation to POST /api/discovery/search behind a separate feature flag for Works-only searches. Keep mixed results on the existing path until parity is designed.
+- D01 changes no platform services. Before production use, require a platform ADR covering cost, ownership, private connectivity, TLS, recovery and worker deployment. The local and staging comparison profiles do not authorize a production rollout.
+
+## Compatibility checks for D10 and D22
+
+The platform accepts up to 500 UTF-16 code units and 100 results per page, defaulting to 20. Discovery proposes 256 characters and at most 48 hits. Route out-of-contract requests through the existing backend before issuing a Discovery request. Do the same for unsupported filters, including Hijri ranges until a mapping is approved. Never truncate a query or drop a filter. A failed visibility check must still fail closed.
+
+Preserve the platform's repeated facet parameters and map its institution labels to verified IDs. Compare type, date, hijriDate, place, theme, institution, edition, gallery and medium against the baseline. The current response expects results, an array of facets, total and totalPages. Translate lexical responses only with exact totals. The hybrid pilot needs explicit candidate scope in the UI before offering ranked pagination. Test language fallback, Work URLs and thumbnails as well as result IDs.

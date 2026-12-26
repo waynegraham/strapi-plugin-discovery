@@ -2,6 +2,8 @@
 
 Proposed v1 • 26 December 2026 • Pilot collection — AlMadar works
 
+See the [verified platform baseline](Platform.md) for existing code, version differences, publication examples, and the integration boundary. This specification describes the target. D01 provides the isolated harness only.
+
 ## 1. Release contract
 
 A visitor can find one public work by code, Arabic or English wording, transliteration, a controlled concept or a cross-language description. A curator can compare ranks, change a draft and measure its effect. A publisher can release or revert a tested configuration without redeploying Next.js. An operator can rebuild the entire index from Strapi and PostgreSQL.
@@ -21,7 +23,7 @@ First release covers works and linked authorities. Defer passage retrieval, IIIF
 | worker | Separate process bootstrapping the same application services. Coalesce jobs by collection and documentId. |
 | model service | Private, approved endpoint in the deployment region. No automatic external fallback. |
 
-Pin exact compatible versions after a clean Compose smoke test with the host lockfile, PostgreSQL and OpenSearch 3.x. Record actual Strapi publish events, TLS setup, vector filtering support and tokenizer versions. Do not assume any production schema paths, installed search extensions or model availability.
+Match the platform baseline in the disposable host and verify the packaged plugin against the full host lockfile in D02. Record actual Strapi publish events, TLS setup, vector filtering support and tokenizer versions. Do not assume any production schema paths, installed search extensions or model availability.
 
 PostgreSQL migrations own these logical records. Use UUIDs, UTC timestamps and unique constraints.
 
@@ -33,7 +35,7 @@ PostgreSQL migrations own these logical records. Use UUIDs, UTC timestamps and u
 
 ## 3. Projection and publication
 
-Use one document per (content type UID, documentId) with a stable composite _id. Locale is an attribute. An example fixture follows.
+Use one document per (content type UID, documentId) with a stable composite _id. For AlMadar, derive availableLocales from the published Work’s paired title fields. Map iabCode, titleAr/titleEn and earliestDate/latestDate through the adapter. Subject IDs are illustrative pending mapping review. An example fixture follows.
 
 ```json
 {
@@ -47,8 +49,8 @@ Use one document per (content type UID, documentId) with a stable composite _id.
 
 Use strict mappings. IDs, codes and locales are keyword fields, years are integers and each localized text field has its own analyzer. Keep separate vector fields per locale, excluded from returned source. Derive vectors only from allowlisted published text. Store labels by authority ID and locale. Never infer historical equivalence from shared labels. Map only approved relations, strip markup and exclude staff notes, private media and drafts.
 
-1. Document middleware captures old and new relationships and schedules durable invalidation on publication, locale withdrawal, deletion and linked authority changes. Prove transaction behavior in M1. Use a transactional outbox if supported, otherwise record the gap and reconcile independently.
-2. Serialize per work. Read current published locales again, update dependency edges, remove withdrawn text and vectors, delete if no public locale remains. Ignore superseded jobs. Write lexical data before inference. Attach vectors only if content hash, locale and generation still match.
+1. Document middleware captures old and new relationships and schedules durable invalidation on publication (including removal of a language’s fields), whole-record unpublish, native locale withdrawal, deletion and linked authority changes. Prove transaction behavior in M1. Use a transactional outbox if supported, otherwise record the gap and reconcile independently.
+2. Serialize per work. Read the current published document and derive eligible languages again, update dependency edges, remove withdrawn text and vectors, delete if no public locale remains. Ignore superseded jobs. Write lexical data before inference. Attach vectors only if content hash, locale and generation still match.
 3. Retry transient faults with jitter up to five attempts, then quarantine with sanitized diagnostics. Reconcile IDs and hashes nightly and on demand. Alert on persistent drift.
 4. Before serving results, verify current public visibility and locale against Strapi in batches. Suppress stale hits when published dependencies or projection hashes differ. Fail closed on verification failure. For withdrawals, invalidate caches and suspend affected counts and suggestions until removals are verified. Exercise bulk actions and missed events before launch.
 
@@ -66,7 +68,7 @@ Rebuild into a new physical index from a recorded watermark. Replay changes thro
 
 ## 5. API and facet semantics
 
-POST /api/discovery/search accepts this example payload.
+The existing Next.js GET /api/v1/search contract stays in place. A future Works-only adapter will translate eligible requests behind a flag. The proposed Strapi endpoint POST /api/discovery/search accepts this example payload.
 
 ```json
 {"query":"Ottoman مصحف","locale":"ar","profile":"balanced","filters":{"institutionIds":["i1"],"year":[1500,1600]},"facets":["subjectIds"],"page":1,"pageSize":24}
@@ -97,7 +99,7 @@ GET /api/discovery/config returns public labels, facet order, modes and limits. 
 
 Register server-enforced actions for view, judge, edit, publish and operate. Editors cannot activate releases. Operators cannot change relevance through retry routes. Admin preview uses published corpus only. Support keyboard operation, focus management, translated errors, RTL layout and bidi isolation for identifiers. Never mirror codes.
 
-Profile, expansion and label edits are query-only. Changing indexed fields or analysis requires a new generation. Semantic input changes require re-embedding affected text. Model changes require a complete vector generation. A draft requiring a rebuild may only be previewed on its compatible staged generation. Validate imports against schema and environment provider allowlists. Exclude secrets and host addresses from exports.
+Profile, query-time expansion and label edits are query-only. Changes to index-bound Search Term Group synonyms require a rebuild. Changing indexed fields or analysis requires a new generation. Semantic input changes require re-embedding affected text. Model changes require a complete vector generation. A draft requiring a rebuild may only be previewed on its compatible staged generation. Validate imports against schema and environment provider allowlists. Exclude secrets and host addresses from exports.
 
 ## 7. Verification and operations
 

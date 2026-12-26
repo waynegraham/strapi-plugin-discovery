@@ -1,0 +1,46 @@
+{
+  "name": "strapi-plugin-discovery",
+  "version": "0.1.0",
+  "description": "Discovery for Strapi",
+  "type": "commonjs",
+  "exports": {
+    "./strapi-admin": {
+      "source": "./admin/src/index.ts",
+      "import": "./dist/admin/index.mjs",
+      "require": "./dist/admin/index.js",
+      "default": "./dist/admin/index.js"
+    },
+    "./strapi-server": {
+      "source": "./server/src/index.ts",
+      "import": "./dist/server/index.mjs",
+      "require": "./dist/server/index.js",
+      "default": "./dist/server/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "strapi-plugin build"
+  },
+  "dependencies": {
+    "@opensearch-project/opensearch": "3.10.0",
+    "@strapi/design-system": "2.6.0",
+    "@strapi/icons": "2.6.0",
+    "react-intl": "6.6.2"
+  },
+  "peerDependencies": {
+    "@strapi/strapi": "^5.67.0",
+    "react": "^18.0.0",
+    "react-dom": "^18.0.0",
+    "react-router-dom": "^6.0.0",
+    "styled-components": "^6.0.0"
+  },
+  "strapi": {
+    "name": "discovery",
+    "displayName": "Discovery",
+    "description": "Search connection overview",
+    "kind": "plugin"
+  }
+}

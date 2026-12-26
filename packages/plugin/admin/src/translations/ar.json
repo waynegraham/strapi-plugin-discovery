@@ -1,0 +1,14 @@
+{
+  "discovery.name": "الاكتشاف",
+  "discovery.eyebrow": "إعدادات البحث",
+  "discovery.heading": "الاكتشاف",
+  "discovery.intro": "تحقّق من اتصال نظام إدارة المحتوى بمحرك البحث.",
+  "discovery.service": "محرك البحث",
+  "discovery.connected": "متصل",
+  "discovery.unavailable": "غير متاح",
+  "discovery.unconfigured": "غير مُعدّ",
+  "discovery.checking": "جارٍ التحقق من الاتصال…",
+  "discovery.error": "تعذّر التحقق من الاتصال.",
+  "discovery.refresh": "إعادة التحقق",
+  "discovery.detail": "يتحقق هذا الفحص من الاتصال فقط، ولا يختبر المحتوى المفهرس."
+}

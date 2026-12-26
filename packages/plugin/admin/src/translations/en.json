@@ -1,0 +1,14 @@
+{
+  "discovery.name": "Discovery",
+  "discovery.eyebrow": "Search settings",
+  "discovery.heading": "Discovery",
+  "discovery.intro": "Check whether Strapi can reach the search engine.",
+  "discovery.service": "Search engine",
+  "discovery.connected": "Connected",
+  "discovery.unavailable": "Unavailable",
+  "discovery.unconfigured": "Not configured",
+  "discovery.checking": "Checking connection…",
+  "discovery.error": "Could not check the connection.",
+  "discovery.refresh": "Check again",
+  "discovery.detail": "This check verifies connectivity only. It does not test indexed content."
+}

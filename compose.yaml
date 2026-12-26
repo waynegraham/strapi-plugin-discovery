@@ -1,0 +1,28 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: discovery
+      POSTGRES_DB: discovery
+      POSTGRES_PASSWORD: ${DISCOVERY_TEST_PASSWORD:?Run through the discovery harness}
+    ports:
+      - "127.0.0.1::5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "discovery", "-d", "discovery"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+  opensearch:
+    image: opensearchproject/opensearch:${DISCOVERY_ENGINE_VERSION:-3.9.0}
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: "true"
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+    ports:
+      - "127.0.0.1::9200"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=3s' | grep -Eq '\"status\" *: *\"(green|yellow)\"'"]
+      interval: 4s
+      timeout: 5s
+      retries: 40

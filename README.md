@@ -1,0 +1,42 @@
+# Strapi Discovery
+
+D01 provides an installable Strapi 5 plugin and an isolated example app. Its bilingual admin page checks the OpenSearch connection. Public search, production indexing, configuration releases and queue processing are later milestones in the [roadmap](docs/Roadmap.md).
+
+## Run the example
+
+Use Node 24 with npm 11, Docker Engine with Linux containers, and Docker Compose with health checks and `--wait`. Run these commands from the repository root.
+
+The platform's build dependency `@strapi/sdk-plugin@5.4.0` declares support through Node 22. npm 11 warns about this on Node 24. D01 uses the platform pin and tests the generated plugin in Strapi. Revisit the SDK with the full host in D02.
+
+```sh
+npm ci
+npm run build
+npm start
+```
+
+Open [Strapi admin](http://127.0.0.1:1337/admin), register a **disposable** first administrator and choose **Discovery**. Switch the interface language to Arabic in your profile to view **الاكتشاف**. Use Tab and Enter to check the connection again. Stop with Ctrl+C. The example uses a new database on each start. Local uploads under examples/strapi/public/uploads persist, so use synthetic material only.
+
+The harness creates its own Compose project with a fresh password, isolated PostgreSQL 17 and OpenSearch data, and automatically assigned loopback ports. It never needs a platform checkout or an .env file. Use a local Docker context. The local OpenSearch security plugin is off for disposable tests only. The harness removes just its own project and temporary volumes on exit. An interrupted Docker startup or forced process exit may leave a project behind. Check the exact discovery project name printed at startup before any manual cleanup.
+
+## Verify
+
+After the build, run these checks independently. Rebuild after changes to plugin or admin code.
+
+| Command | What it checks |
+|---|---|
+| `npm run lint` | Workspace ESLint rules |
+| `npm run typecheck` | Plugin and worker TypeScript |
+| `npm test` | Compiled plugin settings, repeated service calls and both catalogs |
+| `npm run test:integration` | Real Strapi, PostgreSQL and OpenSearch, anonymous denial, admin access and exact fixture results in both languages |
+| `npm run worker` | One-shot bootstrap of the same Strapi services and a read-only engine probe, without an HTTP listener |
+| `npx playwright install chromium` then `npm run test:e2e` | Integration checks plus keyboard navigation, direction and screenshots in test-results/ |
+
+Set `DISCOVERY_ENGINE_VERSION=3.10.1` to test the staging image locally. The default is 3.9.0. Both versions run in CI. If the engine fails its health check, check Docker memory and the engine’s vm.max_map_count requirement. Stop any process using port 1337 before interactive startup. Tests use ephemeral HTTP ports.
+
+## Plugin boundary
+
+The example consumes the npm workspace package `strapi-plugin-discovery` through its compiled strapi-admin and strapi-server exports. Inspect the distributable with `npm pack --dry-run -w strapi-plugin-discovery`. The host supplies server-only `discovery.config.endpoint` in config/plugins.js. Leave it unset to show an unconfigured state. The plugin accepts an HTTPS origin without user information, query or path, or an HTTP origin on 127.0.0.1 for local tests.
+
+The authenticated admin route `GET /discovery/status` requires `plugin::discovery.view`. It returns only `{"status":"connected"}`, `{"status":"unavailable"}`, or `{"status":"unconfigured"}`. A successful ping says nothing about document freshness. The smoke test writes an explicit allowlist of three fields to its own synthetic index. It does not synchronize host content.
+
+See the [platform baseline](docs/Platform.md), [technical specification](docs/Technical-Specification.md) and [issue checklist](GitHub-Issues.md). No production deployment, platform migration or live index operation is part of this setup.

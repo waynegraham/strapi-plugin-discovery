@@ -5,7 +5,7 @@ Plan for one full-time engineer with an Arabic reviewer, English reviewer and pl
 | Milestone | Effort | Issues | Demonstration and exit decision |
 |---|---|---|---|
 | M1 Foundation | 2 weeks | D01–04 | Boot clean environment, verify actual host events and dependency matrix, approve projection and permissions. |
-| M2 Lexical pilot | 3–4 weeks | D05–10 | Find one bilingual work, withdraw a locale, edit an authority, replay a failed job and rebuild under writes. Freeze BM25 baseline. |
+| M2 Lexical pilot | 3–4 weeks | D05–10 | Find one bilingual work, republish without Arabic and retain English, edit an authority, replay a failed job and rebuild under writes. Freeze BM25 baseline. |
 | M3 Editorial control | 3–4 weeks | D11–16 | Curator tunes a draft, sees changed results and grades them. Publisher activates and rolls back. Sign off Arabic RTL experience. |
 | M4 Semantic comparison | 2–3 weeks | D17–19 | Compare two models on fixed hardware and held-out judgments. Choose a model or retain lexical only. |
 | M5 Hybrid pilot | 1–2 weeks | D20–22 | Demonstrate unique ranked works, truthful counts, stable pages and inference outage behavior in Next.js staging. |
@@ -13,10 +13,12 @@ Plan for one full-time engineer with an Arabic reviewer, English reviewer and pl
 
 ## First five working days
 
-1. Verify host lockfile and localized work schema. Identify the editor responsible for Arabic review.
-2. Boot disposable stack and capture publish, unpublish and relation events.
+Use the [platform baseline](Platform.md) and keep the public Next.js search and existing index unchanged during plugin development.
+
+1. Reproduce the verified npm versions and paired-language Work schema in the disposable host. Identify the editor responsible for Arabic review.
+2. Boot disposable stack and capture publish, paired-field removal, unpublish and relation events.
 3. Validate private field exclusions and create rights-cleared bilingual fixtures.
-4. Exercise alias activation and filtered vector queries on pinned OpenSearch.
+4. Exercise alias activation and filtered vector queries on local and staging-compatible OpenSearch versions in isolation.
 5. Record compatibility decisions, resource needs and remaining risks. Start gathering judged queries now.
 
 ## Evaluation plan
@@ -32,6 +34,6 @@ Proposed pilot gates, subject to agreement before tuning:
 
 ## Rollout and ownership
 
-Platform operator verifies backups, private connectivity, capacity and alerts. Engineering backfills, compares source hashes and enables staff preview. Editorial leads sign off on language results. Release manager enables a limited pilot, then reviews errors, stale results, fallback and latency after 24 hours before broadening access. Immediately disable affected search on a visibility breach. Revert a ranking regression to a verified previous release. Route back to PostgreSQL on engine failure. Keep ingestion running during fallback and reconcile before reactivation.
+Keep production on PostgreSQL pending a separate platform ADR for OpenSearch and worker operations. Gate the staging pilot to Works-only searches. Platform operator verifies backups, private connectivity, capacity and alerts. Engineering backfills, compares source hashes and enables staff preview. Editorial leads sign off on language results. Release manager enables a limited pilot, then reviews errors, stale results, fallback and latency after 24 hours before broadening access. Immediately disable affected search on a visibility breach. Revert a ranking regression to a verified previous release. Route back to PostgreSQL on engine failure. Keep ingestion running during fallback and reconcile before reactivation.
 
 After v1, prioritize stories, entity browse, autocomplete and related works using observed demand. Passage search requires a separate rights and parent-document aggregation design.

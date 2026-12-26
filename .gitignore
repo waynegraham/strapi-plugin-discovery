@@ -1,0 +1,15 @@
+node_modules/
+.tools/
+.env
+.tmp/
+.cache/
+.strapi/
+.strapi-updater.json
+build/
+dist/
+coverage/
+test-results/
+*.tsbuildinfo
+*.log
+examples/strapi/public/uploads/*
+!examples/strapi/public/uploads/.gitkeep

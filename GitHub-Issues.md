@@ -1,18 +1,20 @@
 # Strapi Discovery | GitHub backlog
 
-D-numbers are stable planning references. Each heading is a separate issue.
+D-numbers are stable planning references. Each heading is a separate issue. Apply the [platform baseline](docs/Platform.md) to AlMadar tasks.
 
 ## [D01] Bootstrap plugin and disposable Strapi host
 
 Milestone M1 · Depends on no earlier issue
 
-Build the TypeScript plugin, example host, worker entry point and CI scripts.
+Build the standalone TypeScript plugin, disposable Strapi 5.67.0 host, worker entry point and Node 24/npm 11 CI scripts. Include an authenticated bilingual connection overview.
 
 ### Acceptance criteria
 
-- [ ] Fresh locked install builds both admin and server.
-- [ ] Compose boots isolated PostgreSQL and OpenSearch and CI runs a smoke query.
-- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+- [x] Fresh locked install builds both admin and server.
+- [x] Compose boots isolated PostgreSQL and OpenSearch and the CI workflow includes a real smoke query.
+- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See [D01 verification](docs/D01.md) for the local runs. The first hosted CI result remains pending.
 
 See Technical-Specification.md and Roadmap.md for contracts and release gates.
 
@@ -20,11 +22,11 @@ See Technical-Specification.md and Roadmap.md for contracts and release gates.
 
 Milestone M1 · Depends on D01
 
-Record versions and trace Document Service and transaction behavior using the pilot schema.
+Check OpenSearch 3.9.0 and 3.10.1 and the full platform lockfile. Trace Document Service and transaction behavior using the pilot schema.
 
 ### Acceptance criteria
 
-- [ ] Matrix covers locale publish, bulk withdrawal, deletion and related edits.
+- [ ] Matrix covers paired-field removal on republish, full unpublish, native locale publish, bulk withdrawal, deletion and related edits.
 - [ ] Forced rollback test documents outbox strategy and missed-event recovery.
 - [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
@@ -48,7 +50,7 @@ See Technical-Specification.md and Roadmap.md for contracts and release gates.
 
 Milestone M1 · Depends on D02, D03
 
-Create strict allowlisted projections and a reusable schema adapter.
+Create strict allowlisted projections and a reusable schema adapter. Map paired title and description fields, iabCode, years and approved relations in the AlMadar adapter. Compare with platform documents.ts.
 
 ### Acceptance criteria
 
@@ -81,7 +83,7 @@ Queue durable per-work invalidations and idempotent worker writes with pg-boss.
 ### Acceptance criteria
 
 - [ ] Duplicate and reordered jobs converge on latest publication.
-- [ ] Single-locale withdrawal removes that text and final withdrawal deletes the work.
+- [ ] Republishing without Arabic removes its text and preserves English. Full withdrawal deletes the work. Also test native locale withdrawals.
 - [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
 See Technical-Specification.md and Roadmap.md for contracts and release gates.
@@ -138,6 +140,7 @@ Implement validated request and response schemas, visibility checks, localized r
 
 - [ ] OR, AND, unknown dates and interval overlap pass integration fixtures.
 - [ ] Invalid fields fail and withdrawn works cannot leak through results or counts.
+- [ ] Document translation of the existing platform request and response, including limits, unsupported filters and exact totals.
 - [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
 See Technical-Specification.md and Roadmap.md for contracts and release gates.
@@ -188,7 +191,7 @@ See Technical-Specification.md and Roadmap.md for contracts and release gates.
 
 Milestone M3 · Depends on D09, D11
 
-Persist approved aliases, directional rules, relationship type, notes and weighted expansions.
+Snapshot approved Search Term Groups without double expansion. Persist approved aliases, directional rules, relationship type, notes and weighted expansions.
 
 ### Acceptance criteria
 
@@ -300,7 +303,7 @@ See Technical-Specification.md and Roadmap.md for contracts and release gates.
 
 Milestone M5 · Depends on D21
 
-Publish OpenAPI and typed client examples with locale fallback, candidate scope and rollback flag.
+Adapt the existing Next.js GET /api/v1/search for flagged Works-only queries. Preserve mixed searches, stories and both existing backends. Publish OpenAPI and typed client examples with locale fallback, candidate scope and rollback flag.
 
 ### Acceptance criteria
 
@@ -342,7 +345,7 @@ See Technical-Specification.md and Roadmap.md for contracts and release gates.
 
 Milestone M6 · Depends on D24
 
-Document clean install, migration, backup restore, staged rollout and rollback responsibilities.
+Require a platform ADR before enabling production OpenSearch or workers. Document clean install, migration, backup restore, staged rollout and rollback responsibilities.
 
 ### Acceptance criteria
 

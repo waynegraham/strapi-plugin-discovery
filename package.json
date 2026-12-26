@@ -1,0 +1,35 @@
+{
+  "name": "discovery-development",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/plugin",
+    "examples/strapi"
+  ],
+  "engines": {
+    "node": "24.x",
+    "npm": "11.x"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.check.json",
+    "test": "node --test tests/*.test.mjs",
+    "build:plugin": "npm run build -w strapi-plugin-discovery",
+    "build": "npm run build:plugin && npm run build -w discovery-host",
+    "worker": "node scripts/harness.mjs worker",
+    "test:integration": "node scripts/harness.mjs test",
+    "test:e2e": "node scripts/harness.mjs browser",
+    "start": "node scripts/harness.mjs start"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "@types/react": "18.3.31",
+    "@types/react-dom": "18.3.7",
+    "@strapi/sdk-plugin": "5.4.0",
+    "typescript": "5.9.3",
+    "eslint": "9.39.2",
+    "typescript-eslint": "8.54.0",
+    "playwright": "1.58.2",
+    "@opensearch-project/opensearch": "3.10.0"
+  }
+}
