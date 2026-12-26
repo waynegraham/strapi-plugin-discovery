@@ -53,11 +53,11 @@ Check OpenSearch 3.9.0 and 3.10.1 and the full platform lockfile. Trace Document
 
 ### Acceptance criteria
 
-- [ ] Matrix covers paired-field removal on republish, full unpublish, native locale publish, bulk withdrawal, deletion and related edits.
-- [ ] Forced rollback test documents outbox strategy and missed-event recovery.
-- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+- [x] Matrix covers paired-field removal on republish, full unpublish, native locale publish, bulk withdrawal, deletion and related edits.
+- [x] Forced rollback test documents outbox strategy and missed-event recovery.
+- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
-See Technical-Specification.md and Roadmap.md for contracts and release gates.
+See [D02 results and reproduction steps](docs/D02.md) for the event matrix, forced failures, platform dependency check and D06 outbox decision.
 
 ## [D03] Establish server permissions and connection policy
 

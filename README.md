@@ -18,7 +18,7 @@ For a new checkout, build the plugin and follow the [snapshot preparation instru
 
 Use Node 24 with npm 11, Docker Engine with Linux containers, and Docker Compose with health checks and `--wait`. Run these commands from the repository root.
 
-The platform's build dependency `@strapi/sdk-plugin@5.4.0` declares support through Node 22. npm 11 warns about this on Node 24. D01 uses the platform pin and tests the generated plugin in Strapi. Revisit the SDK with the full host in D02.
+The platform's build dependency `@strapi/sdk-plugin@5.4.0` declares support through Node 22. npm 11 warns about this on Node 24. D01 uses the platform pin and tests the generated plugin in Strapi. See [D02](docs/D02.md) for the results with the platform lockfile.
 
 ```sh
 npm ci
@@ -40,6 +40,7 @@ After the build, run these checks independently. Rebuild after changes to plugin
 | `npm run typecheck` | Plugin and worker TypeScript |
 | `npm test` | Compiled plugin settings, repeated service calls and both catalogs |
 | `npm run test:integration` | Real Strapi, PostgreSQL and OpenSearch, anonymous denial, admin access and exact fixture results in both languages |
+| `npm run test:compat` | [D02 publication and rollback matrix](docs/D02.md), ID/hash recovery, alias and filtered vector checks. The linked instructions also cover the packaged plugin with the platform lockfile. |
 | `npm run worker` | One-shot bootstrap of the same Strapi services and a read-only engine probe, without an HTTP listener |
 | `npx playwright install chromium` then `npm run test:e2e` | Integration checks plus keyboard navigation, direction and screenshots in test-results/ |
 

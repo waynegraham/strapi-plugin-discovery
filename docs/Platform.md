@@ -7,9 +7,9 @@ Reference checkout [AlMadar-Digital/platform at 8cdf8710](https://github.com/AlM
 | Evidence | Decision |
 |---|---|
 | AGENTS.md, Decision 021, apps/strapi/Dockerfile | Use Node 24, npm 11 and npm ci. Replace the proposed pnpm harness. |
-| apps/strapi/package.json and package-lock.json | Strapi 5.67.0, SDK plugin 5.4.0, React 18.3.1, pg 8.20.0, OpenSearch JS 3.10.0. Test the independently packaged plugin before changing the host. |
+| apps/strapi/package.json and package-lock.json | Strapi 5.67.0, SDK plugin 5.4.0, React 18.3.1, pg 8.20.0, OpenSearch JS 3.10.0. Repeat the [D02 packaged test](D02.md) when dependencies or the pilot schema change. |
 | docker-compose.yml | Match local PostgreSQL 17 and OpenSearch 3.9.0 in disposable services. Never reuse platform volumes, ports, credentials or the almadar-search alias. |
-| deploy/compose.prod.yml and docs/adr/018-opensearch-on-staging-in-compose.md | ADR-018 describes 3.9 while the staging profile specifies 3.10.1. Exercise both images in CI. Confirm actual staging compatibility in D02. Production keeps OpenSearch off. |
+| deploy/compose.prod.yml and docs/adr/018-opensearch-on-staging-in-compose.md | ADR-018 describes 3.9 while the staging profile specifies 3.10.1. Exercise both images in CI. Confirm the deployed version and TLS settings with the operator before rollout. Production keeps OpenSearch off. |
 
 ## Publication contract
 

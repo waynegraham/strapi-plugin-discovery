@@ -11,6 +11,8 @@ Plan for one full-time engineer with an Arabic reviewer, English reviewer and pl
 | M5 Hybrid pilot | 1–2 weeks | D20–22 | Demonstrate unique ranked works, truthful counts, stable pages and inference outage behavior in Next.js staging. |
 | M6 Release | 2–3 weeks | D23–25 | Restore from backup, test load, complete reviewer sign-off and rehearse both rollback paths. |
 
+[D02 compatibility evidence](D02.md) records the publication matrix and the transactional outbox decision for D06. D03 covers permissions and connection policy before the D04 projection is integrated.
+
 ## First five working days
 
 Use the [platform baseline](Platform.md) and keep the public Next.js search and existing index unchanged during plugin development.

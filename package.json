@@ -18,6 +18,8 @@
     "build": "npm run build:plugin && npm run build -w discovery-host",
     "worker": "node scripts/harness.mjs worker",
     "test:integration": "node scripts/harness.mjs test",
+    "test:compat": "node scripts/harness.mjs compat",
+    "prepare:platform": "node scripts/prepare-platform.mjs",
     "test:e2e": "node scripts/harness.mjs browser",
     "start": "node scripts/harness.mjs start",
     "platform:restore": "node scripts/platform.mjs restore",

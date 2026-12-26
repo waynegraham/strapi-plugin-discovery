@@ -4,7 +4,13 @@ import { once } from 'node:events';
 import { resolve } from 'node:path';
 
 const mode = process.argv[2];
-if (!['test', 'browser', 'start', 'worker'].includes(mode)) throw new Error('Unknown harness mode');
+if (!['test', 'browser', 'start', 'worker', 'compat'].includes(mode)) throw new Error('Unknown harness mode');
+const compat = mode === 'compat';
+let cwd = 'examples/strapi';
+if (compat) {
+  const { compatibilityHost } = await import('../tests/compat/host.mjs');
+  cwd = compatibilityHost(...process.argv.slice(3));
+}
 if (mode === 'start') console.log('This example starts empty. Use npm run platform:start for the restored catalog on port 1339.');
 const secret = () => randomBytes(32).toString('hex');
 const project = 'discovery-' + secret().slice(0, 16);
@@ -38,10 +44,11 @@ try {
     DISCOVERY_PORT: mode === 'start' ? '1337' : '0',
     DISCOVERY_TEST_ENDPOINT: 'http://127.0.0.1:' + port('opensearch', '9200'),
     DISCOVERY_TEST_INDEX: project + '-smoke',
+    DISCOVERY_ENGINE_VERSION: version,
   };
-  const entry = mode === 'worker' ? 'worker/index.mts' : 'scripts/host.mjs';
+  const entry = mode === 'worker' ? 'worker/index.mts' : compat ? 'tests/compat/run.mjs' : 'scripts/host.mjs';
   const child = spawn(process.execPath, [resolve(entry), mode], {
-    env, cwd: 'examples/strapi', stdio: 'inherit',
+    env, cwd, stdio: 'inherit',
   });
   for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => child.kill(signal));
   const [code] = await once(child, 'exit');

@@ -13,7 +13,7 @@
   },
   {
     "title": "[D02] Validate host compatibility and event delivery",
-    "body": "Milestone M1 · Depends on D01\n\nCheck OpenSearch 3.9.0 and 3.10.1 and the full platform lockfile. Trace Document Service and transaction behavior using the pilot schema.\n\n### Acceptance criteria\n\n- [ ] Matrix covers paired-field removal on republish, full unpublish, native locale publish, bulk withdrawal, deletion and related edits.\n- [ ] Forced rollback test documents outbox strategy and missed-event recovery.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
+    "body": "Milestone M1 · Depends on D01\n\nCheck OpenSearch 3.9.0 and 3.10.1 and the full platform lockfile. Trace Document Service and transaction behavior using the pilot schema.\n\n### Acceptance criteria\n\n- [x] Matrix covers paired-field removal on republish, full unpublish, native locale publish, bulk withdrawal, deletion and related edits.\n- [x] Forced rollback test documents outbox strategy and missed-event recovery.\n- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee [D02 results and reproduction steps](docs/D02.md) for the event matrix, forced failures, platform dependency check and D06 outbox decision."
   },
   {
     "title": "[D03] Establish server permissions and connection policy",

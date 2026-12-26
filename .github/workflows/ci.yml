@@ -26,6 +26,7 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: npm run test:integration
+      - run: npm run test:compat
       - run: npm run worker
       - if: matrix.engine == '3.9.0'
         run: |
