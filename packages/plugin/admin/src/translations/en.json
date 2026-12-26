@@ -10,5 +10,5 @@
   "discovery.checking": "Checking connection…",
   "discovery.error": "Could not check the connection.",
   "discovery.refresh": "Check again",
-  "discovery.detail": "This check verifies connectivity only. It does not test indexed content."
+  "discovery.detail": "This checks the search read connection. It does not verify indexed content or indexing permissions."
 }

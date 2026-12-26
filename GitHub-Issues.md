@@ -67,9 +67,11 @@ Implement typed deployment settings, private clients and five admin actions.
 
 ### Acceptance criteria
 
-- [ ] Tests deny each unauthorized operation directly at its route.
-- [ ] Invalid certificates fail and credentials never reach admin bundles or logs.
-- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+- [x] Tests deny each unauthorized operation directly at its route.
+- [x] Invalid certificates fail and credentials never reach admin bundles or logs.
+- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See [D03 access matrix and connection tests](docs/D03.md). Judge, edit and publish have read-only capability checks. Their future write handlers require independent authorization tests.
 
 See Technical-Specification.md and Roadmap.md for contracts and release gates.
 

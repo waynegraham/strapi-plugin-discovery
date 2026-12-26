@@ -1,6 +1,12 @@
-module.exports = ({ env }) => ({
-  discovery: {
-    enabled: true,
-    config: { endpoint: env('DISCOVERY_TEST_ENDPOINT') },
-  },
-});
+module.exports = ({ env }) => {
+  const local = env('DISCOVERY_TEST_ENDPOINT');
+  if (local !== undefined && !/^http:\/\/127\.0\.0\.1:\d+$/.test(local))
+    throw new Error('Discovery test connections require a loopback port');
+  const endpoint = local ?? env('DISCOVERY_ENDPOINT');
+  if (!local && endpoint !== undefined && !endpoint.startsWith('https://'))
+    throw new Error('Discovery deployment connections require HTTPS');
+  const config = local ? { endpoint } : {
+    endpoint, requestTimeoutMs: Number(env('DISCOVERY_REQUEST_TIMEOUT_MS', '2500')),
+  };
+  return { discovery: { enabled: true, config } };
+};

@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+
+// Explicit expectations independent of the plugin's action-to-route mapping.
+const paths = {
+  view: '/status',
+  judge: '/access/judge',
+  edit: '/access/edit',
+  publish: '/access/publish',
+  operate: '/operations/status',
+};
+
+async function login(app, origin, role) {
+  const credentials = { email: randomUUID() + '@example.invalid', password: 'Test1!' + randomUUID() };
+  await app.admin.services.user.create({
+    ...credentials, firstname: 'Test', lastname: 'Member', roles: [role.id], isActive: true,
+  });
+  const response = await fetch(origin + '/admin/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(credentials),
+  });
+  assert.equal(response.status, 200);
+  return (await response.json()).data.token;
+}
+
+export async function checkAccess(app, origin, admin) {
+  const author = await app.db.query('admin::role').findOne({ where: { code: 'strapi-author' } });
+  const accounts = new Map([['anonymous', null], ['none', await login(app, origin, author)], ['all', admin]]);
+  for (const action of Object.keys(paths)) {
+    const role = await app.admin.services.role.create({ name: 'Discovery ' + action });
+    await app.admin.services.role.assignPermissions(role.id, [{ action: 'plugin::discovery.' + action }]);
+    accounts.set(action, await login(app, origin, role));
+  }
+
+  for (const [grant, token] of accounts) {
+    for (const [action, path] of Object.entries(paths)) {
+      const response = await fetch(origin + '/discovery' + path, {
+        headers: token ? { Authorization: 'Bearer ' + token } : {},
+      });
+      const allow = grant === 'all' || grant === action;
+      const status = action === 'view' || action === 'operate';
+      const expected = !token ? 401 : !allow ? 403 : status ? 200 : 204;
+      assert.equal(response.status, expected, grant + ' accessing ' + path);
+      if (expected === 200) assert.deepEqual(await response.json(), { status: 'connected' });
+      else if (expected === 204) assert.equal(await response.text(), '');
+      else assert.doesNotMatch(await response.text(), /127\.0\.0\.1|authorization:|password/i);
+    }
+  }
+  console.log('Passed 40 direct route checks across five independent Discovery actions.');
+}

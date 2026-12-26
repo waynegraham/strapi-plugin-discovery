@@ -4,6 +4,7 @@ import { Client } from '@opensearch-project/opensearch';
 import { importWorks } from '../scripts/library.mjs';
 import { reindex } from '../scripts/reindex.mjs';
 import { testPlatformProjection } from './platform-smoke.mjs';
+import { checkAccess } from './access.mjs';
 
 export async function runSmoke(app, origin) {
   const index = process.env.DISCOVERY_TEST_INDEX;
@@ -11,10 +12,8 @@ export async function runSmoke(app, origin) {
   assert.match(index, /^discovery-[0-9a-f]{16}-smoke$/);
   assert.match(node, /^http:\/\/127\.0\.0\.1:\d+$/);
 
-  const statusUrl = origin + '/discovery/status';
   assert.equal((await fetch(origin + '/favicon.ico')).status, 200);
   assert.equal((await fetch(origin + '/admin/init')).status, 200);
-  assert.equal((await fetch(statusUrl)).status, 401);
   const registration = await fetch(origin + '/admin/register-admin', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -24,22 +23,7 @@ export async function runSmoke(app, origin) {
   });
   assert.ok(registration.ok, 'Could not register disposable administrator: ' + registration.status);
   const { data: { token } } = await registration.json();
-  const response = await fetch(statusUrl, { headers: { Authorization: 'Bearer ' + token } });
-  assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { status: 'connected' });
-
-  const role = await app.db.query('admin::role').findOne({ where: { code: 'strapi-author' } });
-  const credentials = { email: 'author@example.invalid', password: 'Test1!' + randomUUID() };
-  await app.admin.services.user.create({
-    ...credentials, firstname: 'Test', lastname: 'Author', roles: [role.id], isActive: true,
-  });
-  const login = await fetch(origin + '/admin/login', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(credentials),
-  });
-  assert.equal(login.status, 200);
-  const author = (await login.json()).data.token;
-  assert.equal((await fetch(statusUrl, { headers: { Authorization: 'Bearer ' + author } })).status, 403);
+  await checkAccess(app, origin, token);
 
   const works = app.documents('api::work.work');
   const alias = index.replace(/-smoke$/, '-works');

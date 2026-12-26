@@ -6,7 +6,7 @@ const { createStrapi }: typeof import('@strapi/strapi') = createRequire(import.m
 const app = createStrapi();
 try {
   await app.load();
-  const status = await app.plugin('discovery').service('connection').status();
+  const status = await app.plugin('discovery').service('connection').indexingStatus();
   console.log('Discovery worker connection:', status);
   if (status !== 'connected') process.exitCode = 1;
 } finally {

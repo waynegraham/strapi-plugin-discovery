@@ -1,44 +1,38 @@
-import { Client } from '@opensearch-project/opensearch';
 import type { Core } from '@strapi/strapi';
+import { connection, validate } from './connection';
 
 type Context = { strapi: Core.Strapi };
-type Settings = { endpoint?: string };
-type Status = 'connected' | 'unavailable' | 'unconfigured';
+const actions = {
+  view: 'View Discovery',
+  judge: 'Judge search results',
+  edit: 'Edit search drafts',
+  publish: 'Publish and roll back search releases',
+  operate: 'Operate search indexing',
+};
 
-function validate(settings: Settings) {
-  if (settings.endpoint === undefined) return;
-  try {
-    if (typeof settings.endpoint !== 'string') throw new Error();
-    const url = new URL(settings.endpoint);
-    const local = url.protocol === 'http:' && url.hostname === '127.0.0.1';
-    if ((!local && url.protocol !== 'https:') || url.username || url.password ||
-        url.search || url.hash || url.pathname !== '/') throw new Error();
-  } catch {
-    throw new Error('Discovery requires an HTTPS origin or a loopback test endpoint.');
-  }
+function adminRoute(action: keyof typeof actions, path: string, handler: string) {
+  return {
+    method: 'GET', path, handler,
+    config: {
+      policies: [
+        'admin::isAuthenticatedAdmin',
+        { name: 'admin::hasPermissions', config: { actions: ['plugin::discovery.' + action] } },
+      ],
+    },
+  };
 }
-
-const connection = ({ strapi }: Context) => ({
-  async status(): Promise<Status> {
-    const endpoint = strapi.plugin('discovery').config('endpoint') as string | undefined;
-    if (!endpoint) return 'unconfigured';
-    const client = new Client({ node: endpoint, requestTimeout: 2500, maxRetries: 0 });
-    try {
-      return (await client.ping()).body ? 'connected' : 'unavailable';
-    } catch {
-      return 'unavailable';
-    } finally {
-      await client.close();
-    }
-  },
-});
 
 export default {
   config: { default: {}, validator: validate },
   async register({ strapi }: Context) {
-    await strapi.admin.services.permission.actionProvider.registerMany([{
-      section: 'plugins', displayName: 'View Discovery', uid: 'view', pluginName: 'discovery',
-    }]);
+    await strapi.admin.services.permission.actionProvider.registerMany(
+      Object.entries(actions).map(([uid, displayName]) => ({
+        section: 'plugins' as const, displayName, uid, pluginName: 'discovery',
+      }))
+    );
+  },
+  async destroy({ strapi }: Context) {
+    await strapi.plugin('discovery').service('connection').close();
   },
   services: { connection },
   controllers: {
@@ -46,20 +40,25 @@ export default {
       async read(ctx: { body: unknown }) {
         ctx.body = { status: await strapi.plugin('discovery').service('connection').status() };
       },
+      async indexing(ctx: { body: unknown }) {
+        ctx.body = { status: await strapi.plugin('discovery').service('connection').indexingStatus() };
+      },
+      access(ctx: { status: number }) {
+        ctx.status = 204;
+      },
     }),
   },
   routes: {
     admin: {
       type: 'admin',
-      routes: [{
-        method: 'GET', path: '/status', handler: 'overview.read',
-        config: {
-          policies: [
-            'admin::isAuthenticatedAdmin',
-            { name: 'admin::hasPermissions', config: { actions: ['plugin::discovery.view'] } },
-          ],
-        },
-      }],
+      routes: [
+        adminRoute('view', '/status', 'overview.read'),
+        adminRoute('operate', '/operations/status', 'overview.indexing'),
+        // Capability checks only. Future writes must enforce the same policy independently.
+        adminRoute('judge', '/access/judge', 'overview.access'),
+        adminRoute('edit', '/access/edit', 'overview.access'),
+        adminRoute('publish', '/access/publish', 'overview.access'),
+      ],
     },
   },
 };

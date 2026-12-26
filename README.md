@@ -38,10 +38,11 @@ After the build, run these checks independently. Rebuild after changes to plugin
 |---|---|
 | `npm run lint` | Workspace ESLint rules |
 | `npm run typecheck` | Plugin and worker TypeScript |
-| `npm test` | Compiled plugin settings, repeated service calls and both catalogs |
-| `npm run test:integration` | Real Strapi, PostgreSQL and OpenSearch, anonymous denial, admin access and exact fixture results in both languages |
+| `npm run test:bundle` | Rebuild the plugin and example, then scan admin code and build logs for synthetic credentials |
+| `npm test` | Compiled plugin settings, TLS and credential isolation, both catalogs and import boundaries. Requires the OpenSSL CLI on PATH. |
+| `npm run test:integration` | Real Strapi, PostgreSQL and OpenSearch, all five admin permissions and exact fixture results in both languages |
 | `npm run test:compat` | [D02 publication and rollback matrix](docs/D02.md), ID/hash recovery, alias and filtered vector checks. The linked instructions also cover the packaged plugin with the platform lockfile. |
-| `npm run worker` | One-shot bootstrap of the same Strapi services and a read-only engine probe, without an HTTP listener |
+| `npm run worker` | One-shot probe using the indexing identity, without writing documents or opening an HTTP listener |
 | `npx playwright install chromium` then `npm run test:e2e` | Integration checks plus keyboard navigation, direction and screenshots in test-results/ |
 
 Set `DISCOVERY_ENGINE_VERSION=3.10.1` to test the staging image locally. The default is 3.9.0. Both versions run in CI. If the engine fails its health check, check Docker memory and the engine’s vm.max_map_count requirement. Stop any process using port 1337 before interactive startup. Tests use ephemeral HTTP ports.
@@ -50,6 +51,6 @@ Set `DISCOVERY_ENGINE_VERSION=3.10.1` to test the staging image locally. The def
 
 The example consumes the npm workspace package `strapi-plugin-discovery` through its compiled strapi-admin and strapi-server exports. Inspect the distributable with `npm pack --dry-run -w strapi-plugin-discovery`. The host supplies server-only `discovery.config.endpoint` in config/plugins.js. Leave it unset to show an unconfigured state. The plugin accepts an HTTPS origin without user information, query or path, or an HTTP origin on 127.0.0.1 for local tests.
 
-The authenticated admin route `GET /discovery/status` requires `plugin::discovery.view`. It returns only `{"status":"connected"}`, `{"status":"unavailable"}`, or `{"status":"unconfigured"}`. A successful ping says nothing about document freshness. The smoke test writes an explicit allowlist of three fields to its own synthetic index. It does not synchronize host content.
+The authenticated admin route `GET /discovery/status` requires `plugin::discovery.view` and checks the read connection. `GET /discovery/operations/status` requires `operate` and checks the indexing connection. Both return only `{"status":"connected"}`, `{"status":"unavailable"}`, or `{"status":"unconfigured"}`. See [D03](docs/D03.md) for the five permissions, HTTPS configuration, separate identities and verification steps. A successful ping says nothing about document freshness. The smoke test writes an explicit allowlist of three fields to its own synthetic index. It does not synchronize host content.
 
 See the [platform baseline](docs/Platform.md), [technical specification](docs/Technical-Specification.md) and [issue checklist](GitHub-Issues.md). No production deployment, platform migration or live index operation is part of this setup.

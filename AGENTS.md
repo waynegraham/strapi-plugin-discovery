@@ -10,6 +10,7 @@ Read Technical-Specification.md, Roadmap.md and the relevant D-number in GitHub-
 - D01a uses a separate private local library. Keep data/, .local/, snapshots and collection-derived artifacts out of Git and CI. Use only the disposable harness for automated checks.
 - D01b restores a private platform archive for offline indexing. Never point the minimal Strapi host at that database. Use npm run platform:check for aggregate verification and npm run platform:start for the separate published catalog viewer. Keep all dumps and connection state private.
 - D02 uses npm run test:compat for the standalone publication and transaction matrix. Follow docs/D02.md for the optional packed test against a disposable copy of the platform lockfile and schemas.
+- D03 uses npm run test:bundle to build and check credential isolation. Keep the OpenSSL CLI on PATH for npm test. Apply the server policies in docs/D03.md to each new handler and extend tests/access.mjs.
 
 ## Implementation rules
 

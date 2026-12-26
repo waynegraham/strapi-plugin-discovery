@@ -99,7 +99,7 @@ GET /api/discovery/config returns public labels, facet order, modes and limits. 
 | Search Lab | Compare active and draft top ten side by side. Show rank changes, matched terms, rule IDs, branch ranks, timing and degradations. Record grades 0–3. |
 | Releases | Show semantic diff, rebuild cost category, test results, approvals, job state and rollback target. |
 
-Register server-enforced actions for view, judge, edit, publish and operate. Editors cannot activate releases. Operators cannot change relevance through retry routes. Admin preview uses published corpus only. Support keyboard operation, focus management, translated errors, RTL layout and bidi isolation for identifiers. Never mirror codes.
+[D03](D03.md) registers server-enforced actions for view, judge, edit, publish and operate. The overview uses the read identity and the operations check uses the indexing identity. Apply the corresponding permission directly to every future handler. Editors cannot activate releases. Operators cannot change relevance through retry routes. Admin preview uses published corpus only. Support keyboard operation, focus management, translated errors, RTL layout and bidi isolation for identifiers. Never mirror codes.
 
 Profile, query-time expansion and label edits are query-only. Changes to index-bound Search Term Group synonyms require a rebuild. Changing indexed fields or analysis requires a new generation. Semantic input changes require re-embedding affected text. Model changes require a complete vector generation. A draft requiring a rebuild may only be previewed on its compatible staged generation. Validate imports against schema and environment provider allowlists. Exclude secrets and host addresses from exports.
 

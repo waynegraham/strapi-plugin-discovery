@@ -17,7 +17,7 @@
   },
   {
     "title": "[D03] Establish server permissions and connection policy",
-    "body": "Milestone M1 · Depends on D01\n\nImplement typed deployment settings, private clients and five admin actions.\n\n### Acceptance criteria\n\n- [ ] Tests deny each unauthorized operation directly at its route.\n- [ ] Invalid certificates fail and credentials never reach admin bundles or logs.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
+    "body": "Milestone M1 · Depends on D01\n\nImplement typed deployment settings, private clients and five admin actions.\n\n### Acceptance criteria\n\n- [x] Tests deny each unauthorized operation directly at its route.\n- [x] Invalid certificates fail and credentials never reach admin bundles or logs.\n- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee [D03 access matrix and connection tests](docs/D03.md). Judge, edit and publish have read-only capability checks. Their future write handlers require independent authorization tests.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
   },
   {
     "title": "[D04] Define public work adapter and fixtures",
