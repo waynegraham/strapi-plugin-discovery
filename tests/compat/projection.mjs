@@ -1,23 +1,10 @@
 import assert from 'node:assert/strict';
+import { createWorkIndex } from '../work-index.mjs';
 
 const work = 'api::work.work';
-const keyword = { type: 'keyword' };
-const text = { type: 'text' };
-const localized = { properties: { ar: text, en: text } };
-
-// Only the fields populated by this experiment. D05 owns release mappings.
-const mappings = { dynamic: 'strict', properties: {
-  documentId: keyword, identifier: keyword, availableLocales: keyword,
-  title: localized, description: localized, institutionIds: keyword,
-  authorities: { type: 'nested', properties: {
-    kind: keyword, documentId: keyword, label: { properties: { ar: keyword, en: keyword } },
-  } },
-} };
 
 export async function testProjection(app, Client, node, prefix) {
   const client = new Client({ node });
-  const index = prefix + '-projection-v1';
-  const alias = prefix + '-projection-release';
   const works = app.documents(work);
   const institutions = app.documents('api::institution.institution');
   const projection = app.plugin('discovery').service('workProjection');
@@ -34,7 +21,7 @@ export async function testProjection(app, Client, node, prefix) {
   assert.equal(await projection.read(documentId), null);
   await works.publish({ documentId });
 
-  async function verify(record, arabic, linked) {
+  async function verify({ index, alias }, record, arabic, linked) {
     assert.equal(record._id, work + ':' + documentId);
     assert.deepEqual(record._source, {
       documentId, identifier: data.iabCode, availableLocales: arabic ? ['ar', 'en'] : ['en'],
@@ -49,8 +36,8 @@ export async function testProjection(app, Client, node, prefix) {
     const { body } = await client.search({ index: alias, body: {
       query: { match: { 'title.en': 'Manuscript' } },
       aggs: { links: { nested: { path: 'authorities' }, aggs: {
-        ar: { terms: { field: 'authorities.label.ar' } },
-        en: { terms: { field: 'authorities.label.en' } },
+        ar: { terms: { field: 'authorities.label.ar.exact' } },
+        en: { terms: { field: 'authorities.label.en.exact' } },
       } } },
     } });
     assert.equal(body.hits.total.value, 1);
@@ -66,18 +53,16 @@ export async function testProjection(app, Client, node, prefix) {
   }
 
   try {
-    await client.indices.create({ index, body: {
-      aliases: { [alias]: {} }, mappings, settings: { number_of_shards: 1, number_of_replicas: 0 },
-    } });
+    const release = await createWorkIndex(app, client, prefix);
     const first = await projection.read(documentId);
-    await verify(first, true, true);
+    await verify(release, first, true, true);
     await works.update({ documentId, data: { titleAr: null } });
     await institutions.update({ documentId: institution, data: { nameEn: 'DRAFT' } });
     assert.deepEqual(await projection.read(documentId), first);
     await works.publish({ documentId });
-    await verify(await projection.read(documentId), false, true);
+    await verify(release, await projection.read(documentId), false, true);
     await institutions.unpublish({ documentId: institution });
-    await verify(await projection.read(documentId), false, false);
+    await verify(release, await projection.read(documentId), false, false);
     if (app.contentType(work).attributes.gallery) await platformLinks(app, projection, documentId);
     await works.unpublish({ documentId });
     assert.equal(await projection.read(documentId), null);

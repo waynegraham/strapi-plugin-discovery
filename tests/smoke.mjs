@@ -5,6 +5,7 @@ import { importWorks } from '../scripts/library.mjs';
 import { reindex } from '../scripts/reindex.mjs';
 import { testPlatformProjection } from './platform-smoke.mjs';
 import { checkAccess } from './access.mjs';
+import { testAnalysis } from './analysis.mjs';
 
 export async function runSmoke(app, origin) {
   const index = process.env.DISCOVERY_TEST_INDEX;
@@ -51,6 +52,7 @@ export async function runSmoke(app, origin) {
     assert.equal((await reindex(app, node, alias)).count, 0);
     assert.equal((await reader.count({ index: alias })).body.count, 0);
     await testPlatformProjection(app, reader, node, alias);
+    await testAnalysis(app, reader, index);
   } finally {
     await reader.close();
   }

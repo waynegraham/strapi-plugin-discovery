@@ -25,7 +25,7 @@
   },
   {
     "title": "[D05] Build Arabic and English mappings",
-    "body": "Milestone M2 · Depends on D04\n\nGenerate versioned templates for exact, normalized and stemmed text, codes, IDs and years.\n\n### Acceptance criteria\n\n- [ ] Real analyzer tests cover أوقاف, اوقاف, ١٢٣, Qurʾān and Quran.\n- [ ] Reviewer records a collision case and verifies original text survives.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
+    "body": "Milestone M2 · Depends on D04\n\nGenerate versioned templates for exact, normalized and stemmed text, codes, IDs and years.\n\n### Acceptance criteria\n\n- [x] Real analyzer tests cover أوقاف, اوقاف, ١٢٣, Qurʾān and Quran.\n- [x] Reviewer records a collision case and verifies original text survives.\n- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee [D05 engineering review and verification](docs/D05.md#collision-review) and the [analyzer fixtures](tests/fixtures/analysis.json). Arabic editorial review of the recorded collisions remains open before ranking sign-off.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
   },
   {
     "title": "[D06] Implement publication synchronization",

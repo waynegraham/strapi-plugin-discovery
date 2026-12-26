@@ -1,6 +1,7 @@
 import type { Core } from '@strapi/strapi';
 import { connection, validate } from './connection';
 import { workProjection } from './projection/almadar';
+import { workTemplate } from './search-core/work-template';
 
 type Context = { strapi: Core.Strapi };
 const actions = {
@@ -35,7 +36,7 @@ export default {
   async destroy({ strapi }: Context) {
     await strapi.plugin('discovery').service('connection').close();
   },
-  services: { connection, workProjection },
+  services: { connection, workProjection, workMapping: () => ({ template: workTemplate }) },
   controllers: {
     overview: ({ strapi }: Context) => ({
       async read(ctx: { body: unknown }) {

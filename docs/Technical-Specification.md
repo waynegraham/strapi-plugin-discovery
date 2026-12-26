@@ -64,6 +64,8 @@ Rebuild into a new physical index from a recorded watermark. Replay changes thro
 
 ## 4. Retrieval
 
+[D05 Work template v1](D05.md) indexes unstemmed text at each localized path. Use `.exact` for original whole values, English `.folded` for transliteration, and `.stemmed` only for titles and descriptions. `identifier.normalized` is a single keyword with case and decimal digits normalized, preserving separators. Ranking and field weights belong to D09.
+
 **Analysis.** Preserve original text. Index exact, normalized unstemmed and lower-weight stemmed variants. Arabic normalization tests cover أ/إ/ا, tashkil, tatweel and ١٢٣/123. Inspect ى/ي and ة/ه collisions explicitly. Protect names from stemming. English uses lowercase, a separate folded variant and curated apostrophe mappings for Qurʾān, Qur’an and Quran. Use actual _analyze output for previews. Test both beneficial matches and false positives with Arabic reviewers.
 
 **Planning.** Check normalized full identifiers first and respect all filters. Otherwise search both scripts, favor the detected script, and weight mixed queries equally. Display locale is independent. Start boosts at exact title 10, title 8, creator 7, subjects 5, institution 4 and description 2. Treat these as hypotheses. Preserve original query terms. Add at most eight approved expansions per query, one hop only. Each rule carries language, scope, direction, type, weight, reviewer and note. Use authority IDs for aliases. Related concepts and historical labels require explicit scope and approval. Never equate calligraphy with illumination by default.
@@ -77,13 +79,13 @@ Rebuild into a new physical index from a recorded watermark. Replay changes thro
 The existing Next.js GET /api/v1/search contract stays in place. A future Works-only adapter will translate eligible requests behind a flag. The proposed Strapi endpoint POST /api/discovery/search accepts this example payload.
 
 ```json
-{"query":"Ottoman مصحف","locale":"ar","profile":"balanced","filters":{"institutionIds":["i1"],"year":[1500,1600]},"facets":["subjectIds"],"page":1,"pageSize":24}
+{"query":"Ottoman مصحف","locale":"ar","profile":"balanced","filters":{"institutionIds":["i1"],"year":[1500,1600]},"facets":["themeIds"],"page":1,"pageSize":24}
 ```
 
 Example response with one candidate.
 
 ```json
-{"items":[{"documentId":"w1","title":"مصحف مذهب","locale":"ar"}],"facets":{"subjectIds":[{"id":"s1","label":"التذهيب","count":1}]},"meta":{"release":"r12","effectiveMode":"hybrid","scope":"candidates","candidateCount":1,"hasMore":false,"warnings":[]}}
+{"items":[{"documentId":"w1","title":"مصحف مذهب","locale":"ar"}],"facets":{"themeIds":[{"id":"t1","label":"فن","count":1}]},"meta":{"release":"r12","effectiveMode":"hybrid","scope":"candidates","candidateCount":1,"hasMore":false,"warnings":[]}}
 ```
 
 Allow only published profiles and configured fields. Limit input to 256 characters, 12 facets, 20 values per filter and 48 hits per page. Reject invalid ranges and unknown keys with 400, rate limits with 429 and backend failures with sanitized 503 plus request ID. Do not expose vectors, index names or raw errors. Return selected locale then published fallback with actual language. Never use raw HTML highlights.

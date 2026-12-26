@@ -99,9 +99,11 @@ Generate versioned templates for exact, normalized and stemmed text, codes, IDs 
 
 ### Acceptance criteria
 
-- [ ] Real analyzer tests cover أوقاف, اوقاف, ١٢٣, Qurʾān and Quran.
-- [ ] Reviewer records a collision case and verifies original text survives.
-- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+- [x] Real analyzer tests cover أوقاف, اوقاف, ١٢٣, Qurʾān and Quran.
+- [x] Reviewer records a collision case and verifies original text survives.
+- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See [D05 engineering review and verification](docs/D05.md#collision-review) and the [analyzer fixtures](tests/fixtures/analysis.json). Arabic editorial review of the recorded collisions remains open before ranking sign-off.
 
 See Technical-Specification.md and Roadmap.md for contracts and release gates.
 

@@ -1,0 +1,18 @@
+[
+  ["title.ar", "أوقاف اوقاف إوقاف أَوْقَــاف", ["اوقاف", "اوقاف", "اوقاف", "اوقاف"]],
+  ["description.ar", "١٢٣ 123", ["123", "123"]],
+  ["title.ar.exact", "أَوْقَــاف ١٢٣", ["أَوْقَــاف ١٢٣"]],
+  ["title.ar", "الكتب", ["الكتب"]],
+  ["title.ar.stemmed", "الكتب", ["كتب"]],
+  ["authorities.label.ar", "الكتب", ["الكتب"]],
+  ["title.ar", "على علي مدرسة مدرسه", ["علي", "علي", "مدرسه", "مدرسه"]],
+  ["title.en", "BOOKS Musée", ["books", "musée"]],
+  ["title.en.exact", "Illuminated Qurʾān", ["Illuminated Qurʾān"]],
+  ["title.en.folded", "Qurʾān Qur’an Qur'an Quran Musée", ["quran", "quran", "quran", "quran", "musee"]],
+  ["description.en.stemmed", "Books", ["book"]],
+  ["authorities.label.en", "Books", ["books"]],
+  ["title.ar", "Ottoman مُصْحَف ١٢٣", ["ottoman", "مصحف", "123"]],
+  ["description.en.folded", "Qurʾān أوقاف ١٢٣", ["quran", "اوقاف", "123"]],
+  ["identifier", "TEST_OS-٠١/5", ["TEST_OS-٠١/5"]],
+  ["identifier.normalized", "TEST_OS-٠١/5", ["test_os-01/5"]]
+]
