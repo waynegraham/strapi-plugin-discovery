@@ -1,16 +1,17 @@
-import { createHash } from 'node:crypto';
 import type { Core, UID } from '@strapi/strapi';
 import { z } from 'zod';
-import { documentId, publicDocument, type PublicDocument } from '../projection/document';
+import { documentId, publicDocument } from '../projection/document';
+import { authorityUids, workUid as work } from '../projection/almadar';
 import { publishedReader } from '../projection/reader';
 import { workTemplate } from '../search-core/work-template';
 import { invalidation, syncTarget } from './contract';
 import { migrate } from './migration';
 import { write } from './write';
+import { captureAuthority } from './authority';
+import { hash, invalidate, links, replaceLinks, state, storedLinks, type Reader } from './state';
+import { reconcile } from './reconcile';
 
-const work = 'api::work.work';
-const state = 'discovery_sync.state';
-const events = 'discovery_sync.events';
+const authorities = new Set<string>(Object.values(authorityUids));
 const actions = new Set(['create', 'update', 'publish', 'unpublish', 'delete']);
 
 // Opt-in native i18n adapter for a localized, plain string title. Fetch each
@@ -36,7 +37,7 @@ function nativeReader(strapi: Core.Strapi, uid: UID.ContentType) {
 
 export function publicationSync({ strapi }: { strapi: Core.Strapi }) {
   const { db } = strapi;
-  const readers = new Map<string, (id: string) => Promise<PublicDocument | null>>();
+  const readers = new Map<string, Reader>();
   let generation: string | undefined;
   let mappingHash: string;
 
@@ -55,6 +56,7 @@ export function publicationSync({ strapi }: { strapi: Core.Strapi }) {
   async function enable(input: unknown) {
     if (generation) throw new Error('Discovery sync already configured');
     const config = syncTarget.parse(input);
+    if (config.nativeUid && authorities.has(config.nativeUid)) throw new Error('Expected a separate collection');
     const template = workTemplate(config.prefix);
     mappingHash = template.body._meta.mappingHash;
     readers.set(work, strapi.plugin('discovery').service('workProjection').read);
@@ -63,27 +65,22 @@ export function publicationSync({ strapi }: { strapi: Core.Strapi }) {
     generation = template.name + '-' + config.generation;
 
     strapi.documents.use(async ({ uid, params, action }, next) => {
-      if (!readers.has(uid) || !actions.has(action)) return next();
+      if ((!readers.has(uid) && !authorities.has(uid)) || !actions.has(action)) return next();
       if ((action === 'create' || action === 'update') && (!('status' in params) || params.status !== 'published'))
         return next();
       const prior = 'documentId' in params ? params.documentId : undefined;
-      async function dependencies(id?: string) {
-        if (!id || uid !== work) return [];
-        const row = await readers.get(work)!(id);
-        return (row?._source.authorities ?? []).map(({ kind, documentId }) => ({ kind, documentId }));
-      }
+      const identity = (result: unknown) => prior ? documentId.parse(prior) : z.object({ documentId }).parse(result).documentId;
       const capture = () => db.transaction(async ({ trx }) => {
-        const before = await dependencies(prior);
+        const read = readers.get(work)!;
+        if (authorities.has(uid))
+          return captureAuthority<Awaited<ReturnType<typeof next>>>(
+            strapi, trx, target(), uid, prior, read, next, identity);
+        const before = uid === work && prior ? links(await read(prior)) : [];
         const result = await next();
-        const id = prior ? documentId.parse(prior) : z.object({ documentId }).parse(result).documentId;
-        const after = await dependencies(id);
+        const id = identity(result);
+        const after = uid === work ? links(await read(id)) : [];
         const key = { generation: target(), uid, document_id: id };
-        const [row] = await trx(state).insert(key).onConflict(['generation', 'uid', 'document_id'])
-          .merge({ desired: trx.raw('state.desired + 1'), updated_at: trx.fn.now(), last_error: null })
-          .returning('desired');
-        await trx(events).insert({
-          ...key, version: row.desired, action, dependencies: JSON.stringify({ before, after }),
-        });
+        await invalidate(trx, key, action, before, after);
         return result;
       });
       return db.inTransaction() ? db.savepoint(capture) : capture();
@@ -103,9 +100,10 @@ export function publicationSync({ strapi }: { strapi: Core.Strapi }) {
       const client = strapi.plugin('discovery').service('connection').indexingClient();
       if (!client) throw new Error('Indexing unavailable');
       await write(client, job, record, mappingHash);
+      await replaceLinks(trx, key, links(record));
       await trx(state).where(key).update({
         applied: job.version, last_error: null, updated_at: trx.fn.now(),
-        content_hash: record ? createHash('sha256').update(JSON.stringify(record._source)).digest('hex') : null,
+        content_hash: hash(record?._source),
       });
       return record ? 'indexed' : 'removed';
     });
@@ -118,5 +116,26 @@ export function publicationSync({ strapi }: { strapi: Core.Strapi }) {
     }).update({ last_error: final ? 'quarantined' : 'retrying' });
   }
 
-  return { enable, target, parse, apply, failed };
+  async function retry(value: unknown) {
+    const job = parse(value);
+    const key = { generation: job.generation, uid: job.uid, document_id: job.documentId };
+    return db.connection.transaction(async trx => {
+      const row = await trx(state).where({ ...key, dirty: true, desired: job.version, last_error: 'quarantined' })
+        .forUpdate().first();
+      if (!row) throw new Error('Quarantined version no longer current');
+      const prior = await storedLinks(trx, key);
+      return invalidate(trx, key, 'retry', prior, prior);
+    });
+  }
+
+  async function quarantine() {
+    const rows = await db.connection(state).where({ generation: target(), dirty: true, last_error: 'quarantined' })
+      .select('generation', 'uid', 'document_id as documentId', 'desired as version').orderBy(['uid', 'document_id']);
+    return rows.map(parse);
+  }
+
+  return { enable, target, parse, apply, failed, retry, quarantine,
+    reconcile: () => reconcile(strapi, target(), readers, mappingHash, false),
+    nightly: () => reconcile(strapi, target(), readers, mappingHash, true),
+  };
 }

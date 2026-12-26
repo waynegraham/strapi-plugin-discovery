@@ -26,6 +26,19 @@ export async function migrate(db: Core.Strapi['db']) {
         created_at timestamptz not null default now(),
         unique (generation, uid, document_id, version)
       );
+      create table if not exists discovery_sync.edges (
+        generation text not null, uid text not null, document_id text not null,
+        authority_uid text not null, authority_id text not null,
+        primary key (generation, uid, document_id, authority_uid, authority_id),
+        foreign key (generation, uid, document_id)
+          references discovery_sync.state (generation, uid, document_id)
+      );
+      create index if not exists discovery_reverse on discovery_sync.edges
+        (generation, authority_uid, authority_id, document_id);
+      create table if not exists discovery_sync.scans (
+        generation text primary key, completed_at timestamptz not null, drift integer not null,
+        queued integer not null, quarantined integer not null
+      );
     `);
   });
 }

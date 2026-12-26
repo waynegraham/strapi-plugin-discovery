@@ -10,7 +10,7 @@ type Query = { fields: string[]; populate: Record<string, Query> };
 
 // A private attribute or an unexpected target must never become searchable
 // just because the adapter still knows its old name.
-function queryFor(strapi: Core.Strapi, uid: UID.ContentType, selection: Selection): Query {
+export function queryFor(strapi: Core.Strapi, uid: UID.ContentType, selection: Selection): Query {
   const model = strapi.contentType(uid);
   if (!model?.options?.draftAndPublish) throw new Error('Expected a publishable content type');
   const privateAttributes = 'privateAttributes' in model.options ? model.options.privateAttributes : [];

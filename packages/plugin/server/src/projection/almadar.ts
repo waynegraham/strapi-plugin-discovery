@@ -2,9 +2,9 @@ import type { Core } from '@strapi/strapi';
 import { Parser } from 'htmlparser2';
 import { z } from 'zod';
 import { documentId, publicDocument, type Authority } from './document';
-import { publishedReader } from './reader';
+import { publishedReader, queryFor } from './reader';
 
-const uid = 'api::work.work';
+export const workUid = 'api::work.work';
 const text = z.string().nullish();
 const entity = z.object({
   documentId, publishedAt: z.union([z.iso.datetime({ offset: true }), z.date()]).nullish(),
@@ -94,13 +94,40 @@ function project(value: unknown) {
   if (workType?.slug?.trim() && !['object', 'story'].includes(workType.slug.trim()))
     add('workType', workType, pair(workType.labelAr, workType.labelEn));
 
-  return publicDocument(uid, {
+  return publicDocument(workUid, {
     documentId: w.documentId, identifier: w.iabCode, title: pair(w.titleAr, w.titleEn),
     description: pair(w.descriptionAr, w.descriptionEn),
     dateStart: w.earliestDate, dateEnd: w.latestDate, authorities,
   });
 }
 
+const { institution, gallery: galleryLink, materials, themes, workType } = selection.relations;
+export const authorityUids = {
+  institution: institution.target, gallery: galleryLink.target,
+  edition: galleryLink.relations.biennale_edition.target,
+  material: materials.target, theme: themes.target, workType: workType.target,
+} satisfies Record<Authority['kind'], string>;
+
+// Use the same privacy and target checks as the projection. In particular, a
+// gallery may be linked directly or through the immediate parent of a section.
+export async function linkedWorks(strapi: Core.Strapi, uid: string, id: string) {
+  const { populate } = queryFor(strapi, workUid, selection);
+  const filters = [];
+  const key = { documentId: id };
+  for (const [field, relation] of Object.entries(selection.relations)) {
+    if (populate[field] && relation.target === uid) filters.push({ [field]: key });
+  }
+  for (const [field, relation] of Object.entries(galleryLink.relations)) {
+    if (populate.gallery?.populate[field] && relation.target === uid)
+      filters.push({ gallery: { [field]: key } });
+  }
+  if (!filters.length) return [];
+  const rows = await strapi.documents(workUid).findMany({
+    status: 'published', fields: ['documentId'], filters: { $or: filters },
+  });
+  return rows.map(row => documentId.parse(row.documentId));
+}
+
 export function workProjection({ strapi }: { strapi: Core.Strapi }) {
-  return { project, read: publishedReader(strapi, uid, selection, project) };
+  return { project, read: publishedReader(strapi, workUid, selection, project) };
 }

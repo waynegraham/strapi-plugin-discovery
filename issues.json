@@ -33,7 +33,7 @@
   },
   {
     "title": "[D07] Propagate authority edits and reconcile drift",
-    "body": "Milestone M2 · Depends on D06\n\nTrack reverse edges, retry failures and compare source hashes nightly.\n\n### Acceptance criteria\n\n- [ ] Rename and unlink fixtures refresh all affected works only.\n- [ ] Missed deletion is repaired and poison job can be quarantined and retried.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
+    "body": "Milestone M2 · Depends on D06\n\nTrack reverse edges, retry failures and compare source hashes nightly.\n\n### Acceptance criteria\n\n- [x] Rename and unlink fixtures refresh all affected works only.\n- [x] Missed deletion is repaired and poison job can be quarantined and retried.\n- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee [D07 verification and operator commands](docs/D07.md), the [authority and drift tests](tests/compat/repair.mjs) and [quarantine replay](tests/compat/sync.mjs). D08 covers switching generations under concurrent writes.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
   },
   {
     "title": "[D08] Rebuild generations under concurrent edits",

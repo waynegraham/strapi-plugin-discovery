@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { openQueue } from '../../worker/queue.mts';
+import { operate } from '../../worker/operations.mts';
+import { testRepair } from './repair.mjs';
 
 const uid = 'api::work.work';
 const nativeUid = 'api::localized-item.localized-item';
@@ -141,6 +143,7 @@ export async function testSync(app, Client, node, prefix) {
     assert.equal(await worker.consume(), 'removed');
     assert.equal((await client.exists({ index: alias, id: nativeId })).body, false);
     console.log('D06 full withdrawal, repeated deletion and native Arabic withdrawal passed');
+    await testRepair(app, worker, client, index, alias);
 
     // A write succeeded but the worker lost the response before acknowledging it.
     const retry = await items.create({ ...published, data: { title: 'Retry' }, locale: 'en' });
@@ -185,11 +188,24 @@ export async function testSync(app, Client, node, prefix) {
     const failures = await db('discovery_jobs.job').where({ state: 'failed' });
     assert.equal(failures.length, 1);
     assert.ok(!JSON.stringify(failures).includes('PRIVATE'));
+    const [quarantined] = await operate(sync, ['quarantine']);
+    assert.deepEqual(quarantined, { generation: index, uid: nativeUid, documentId: retry.documentId, version: 2 });
+    assert.equal((await sync.reconcile()).quarantined, 1);
+    assert.equal((await sync.reconcile()).persistent, true);
+    assert.equal(await worker.dispatch(), false);
+    const args = ['retry', index, nativeUid, retry.documentId, '2'];
+    assert.deepEqual(await operate(sync, args), { queuedVersion: 3 });
+    await assert.rejects(sync.retry(quarantined), /no longer current/);
+    assert.ok(await worker.dispatch());
+    assert.equal(await worker.consume(), 'indexed');
+    assert.equal((await read(nativeUid + ':' + retry.documentId)).title.en, 'Poison');
+    assert.deepEqual(await sync.quarantine(), []);
+    assert.equal((await operate(sync, ['reconcile'])).drift, 0);
     await items.unpublish({ documentId: retry.documentId, locale: 'en' });
     assert.ok(await worker.dispatch());
     assert.equal(await worker.consume(), 'removed');
     assert.equal((await retryState()).dirty, false);
-    console.log('D06 five failed attempts quarantined with sanitized output. Later removal passed');
+    console.log('D07 five failures, sanitized quarantine, guarded replay and later removal passed');
   } finally {
     await worker?.close();
     await client.close();

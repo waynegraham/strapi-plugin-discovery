@@ -131,9 +131,11 @@ Track reverse edges, retry failures and compare source hashes nightly.
 
 ### Acceptance criteria
 
-- [ ] Rename and unlink fixtures refresh all affected works only.
-- [ ] Missed deletion is repaired and poison job can be quarantined and retried.
-- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+- [x] Rename and unlink fixtures refresh all affected works only.
+- [x] Missed deletion is repaired and poison job can be quarantined and retried.
+- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See [D07 verification and operator commands](docs/D07.md), the [authority and drift tests](tests/compat/repair.mjs) and [quarantine replay](tests/compat/sync.mjs). D08 covers switching generations under concurrent writes.
 
 See Technical-Specification.md and Roadmap.md for contracts and release gates.
 
