@@ -70,6 +70,8 @@ await withServer(trusted, async ({ server, headers, service, endpoint }) => {
   assert.equal(await client.indexingStatus(), 'connected');
   assert.equal(await client.status(), 'connected');
   assert.ok(headers[0] === read && headers[1] === indexing && headers[2] === read);
+  await client.readClient().ping();
+  assert.ok(headers.at(-1) === read);
   assert.equal(JSON.stringify(client), '{}');
   for (const code of [302, 401, 403, 500]) {
     server.mode = code;
@@ -90,6 +92,7 @@ await withServer(trusted, async ({ server, headers, service, endpoint }) => {
   process.env.DISCOVERY_INDEX_PASSWORD = process.env.DISCOVERY_READ_PASSWORD;
   delete process.env.DISCOVERY_READ_USERNAME;
   delete process.env.DISCOVERY_READ_PASSWORD;
+  assert.equal(service().readClient(), null);
   assert.equal(await service().status(), 'unconfigured');
   assert.equal(headers.length, count);
   process.env.DISCOVERY_CA_PEM = user;

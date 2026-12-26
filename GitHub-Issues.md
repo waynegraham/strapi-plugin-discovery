@@ -163,9 +163,11 @@ Route codes to exact lookup, detect script and boost fields with stable ties.
 
 ### Acceptance criteria
 
-- [ ] Filtered exact code ranks first only when eligible.
-- [ ] Mixed and single-script fixtures retrieve expected works once each.
-- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+- [x] Filtered exact code ranks first only when eligible.
+- [x] Mixed and single-script fixtures retrieve expected works once each.
+- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See [D09 ranking evidence and internal contract](docs/D09.md), the [synthetic judgments](tests/fixtures/lexical.json) and [engine comparison](tests/lexical.mjs). D10 adds the public API and visibility checks.
 
 See Technical-Specification.md and Roadmap.md for contracts and release gates.
 
@@ -183,6 +185,22 @@ Implement validated request and response schemas, visibility checks, localized r
 - [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
 See Technical-Specification.md and Roadmap.md for contracts and release gates.
+
+## [D10a] Basic Search Playground
+
+Milestone M2 · Depends on D01b, D10
+
+Add a read-only **Discovery → Search Playground** screen in Strapi Admin so editors can try the active lexical search on published Works before D16.
+
+### Acceptance criteria
+
+- [ ] Search by full identifier, Arabic, English, transliteration or mixed text. Support empty-query browse, institution and theme filters, an inclusive year range, clearing filters and paging.
+- [ ] Show total matches, elapsed time and ranked results with identifier, localized title, actual language, safely highlighted matches and relevance score where applicable. Link to the correct Content Manager Work when permitted.
+- [ ] Require authenticated `plugin::discovery.view` access on the server. Reuse D10 validation, filtering and visibility checks. Verify that withdrawn text, labels and counts stay hidden. Keep scores and timing in the admin preview and keep raw engine details out of the browser.
+- [ ] Support the disposable example and the [D01b viewer](docs/D01b.md) on port 1339. Provide a separate D05-compatible index of the published snapshot for D09 and document setup, refresh and rollback. Preserve the viewer alias, local edits and read-only restore.
+- [ ] Cover loading, no results, missing index and recoverable error states. Verify keyboard use, RTL layout and isolated Latin codes. Attach bilingual screenshots and synthetic integration, access and browser test results per AGENTS.md.
+
+See [administrative workflows](docs/Technical-Specification.md#6-administrative-workflows) and the [roadmap](docs/Roadmap.md). D16 adds draft comparisons, judgments and evaluation.
 
 ## [D11] Version drafts and releases
 

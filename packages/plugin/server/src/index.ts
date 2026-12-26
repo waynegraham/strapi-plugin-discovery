@@ -3,6 +3,7 @@ import { connection, validate } from './connection';
 import { workProjection } from './projection/almadar';
 import { workTemplate } from './search-core/work-template';
 import { publicationSync } from './sync/publication';
+import { workSearch } from './work-search';
 
 type Context = { strapi: Core.Strapi };
 const actions = {
@@ -42,7 +43,7 @@ export default {
   async destroy({ strapi }: Context) {
     await strapi.plugin('discovery').service('connection').close();
   },
-  services: { connection, workProjection, publicationSync, workMapping: () => ({ template: workTemplate }) },
+  services: { connection, workProjection, publicationSync, workSearch, workMapping: () => ({ template: workTemplate }) },
   controllers: {
     overview: ({ strapi }: Context) => ({
       async read(ctx: { body: unknown }) {

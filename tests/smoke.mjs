@@ -6,6 +6,7 @@ import { reindex } from '../scripts/reindex.mjs';
 import { testPlatformProjection } from './platform-smoke.mjs';
 import { checkAccess } from './access.mjs';
 import { testAnalysis } from './analysis.mjs';
+import { testLexical } from './lexical.mjs';
 
 export async function runSmoke(app, origin) {
   const index = process.env.DISCOVERY_TEST_INDEX;
@@ -72,6 +73,7 @@ export async function runSmoke(app, origin) {
       const { body } = await client.search({ index, body: { query: { match: { [field]: word } } } });
       assert.deepEqual(body.hits.hits.map(hit => hit._source), [fixture]);
     }
+    await testLexical(app, client, index);
   } finally {
     await client.close();
   }

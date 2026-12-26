@@ -5,7 +5,7 @@ Plan for one full-time engineer with an Arabic reviewer, English reviewer and pl
 | Milestone | Effort | Issues | Demonstration and exit decision |
 |---|---|---|---|
 | M1 Foundation | 2 weeks | D01–04 | Boot clean environment, verify actual host events and dependency matrix, approve projection and permissions. |
-| M2 Lexical pilot | 3–4 weeks | D05–10 | Find one bilingual work, republish without Arabic and retain English, edit an authority, replay a failed job and rebuild under writes. Freeze BM25 baseline. |
+| M2 Lexical pilot | 3–4 weeks | D05–10a | Find a bilingual Work in the Search Playground, republish without Arabic and retain English, edit an authority, replay a failed job and rebuild under writes. Freeze BM25 baseline. |
 | M3 Editorial control | 3–4 weeks | D11–16 | Curator tunes a draft, sees changed results and grades them. Publisher activates and rolls back. Sign off Arabic RTL experience. |
 | M4 Semantic comparison | 2–3 weeks | D17–19 | Compare two models on fixed hardware and held-out judgments. Choose a model or retain lexical only. |
 | M5 Hybrid pilot | 1–2 weeks | D20–22 | Demonstrate unique ranked works, truthful counts, stable pages and inference outage behavior in Next.js staging. |
@@ -13,7 +13,9 @@ Plan for one full-time engineer with an Arabic reviewer, English reviewer and pl
 
 [D02 compatibility evidence](D02.md) records the publication matrix and the transactional outbox decision for D06. [D03](D03.md) establishes five independent admin permissions and separate read and indexing connections. [D04](D04.md) defines the public Work projection and withdrawal tests. Editorial review of the language and relation rules remains open.
 
-M2 starts with the [D05 versioned Work template and analyzer evidence](D05.md). Review normalization collisions with Arabic editors before freezing the lexical baseline. [D06](D06.md) synchronizes publication changes. [D07](D07.md) propagates linked authority edits, reconciles publications against OpenSearch and supports quarantine replay. [D08](D08.md) covers resumable rebuilds, cutover and seven-day rollback. D09 adds bilingual BM25 query planning.
+M2 starts with the [D05 versioned Work template and analyzer evidence](D05.md). Review normalization collisions with Arabic editors before freezing the lexical baseline. [D06](D06.md) synchronizes publication changes. [D07](D07.md) propagates linked authority edits, reconciles publications against OpenSearch and supports quarantine replay. [D08](D08.md) covers resumable rebuilds, cutover and seven-day rollback. [D09](D09.md) adds bilingual BM25 query planning. D10 adds public visibility checks, localized results and facets.
+
+Immediately after D10, [D10a · Basic Search Playground](../GitHub-Issues.md#d10a-basic-search-playground) lets editors test the active search, inspect ranked matches and open Works in Strapi Admin. Use the disposable host for publication tests and a separate compatible index for the [restored catalog](D01b.md). D16 extends the playground with draft comparisons, grading and evaluation.
 
 ## First five working days
 

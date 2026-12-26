@@ -94,6 +94,7 @@ export function connection({ strapi }: { strapi: Core.Strapi }) {
   }
 
   return {
+    readClient: () => clientFor('read'),
     indexingClient: () => clientFor('indexing'),
     status: () => probe('read'),
     indexingStatus: () => probe('indexing'),

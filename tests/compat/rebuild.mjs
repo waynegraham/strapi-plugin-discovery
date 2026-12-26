@@ -158,6 +158,14 @@ export async function testRebuild(app, worker, client, prefix) {
   assert.ok(result.replayed >= 4);
   assert.deepEqual(result.sampled, ['ar', 'en']);
   assert.equal((await sync.release()).alias, alias);
+  const search = plugin.service('workSearch');
+  const exact = await search.search({ query: 'd08-new' });
+  assert.equal(exact.epoch, 2);
+  assert.equal(exact.branch, 'identifier');
+  assert.deepEqual(exact.items.map(hit => hit.documentId), [added]);
+  assert.equal((await search.search({ query: 'سري' })).total, 0);
+  assert.equal((await search.search({ query: renamed, filters: { institutionIds: [institution] } }))
+    .items[0].documentId, changed);
   assert.equal(await exists(alias, removed), false);
   assert.equal((await get(alias, added)).title.en, 'After crash');
   const english = await get(alias, changed);
@@ -195,5 +203,10 @@ export async function testRebuild(app, worker, client, prefix) {
   await drain();
   assert.equal(await exists(old.alias, added), false);
   assert.equal(await exists(alias, added), true);
+  await client.indices.refresh({ index: old.index });
+  const afterRollback = await search.search({ query: 'd08-new' });
+  assert.equal(afterRollback.epoch, 3);
+  assert.equal(afterRollback.total, 0);
+  console.log('D09 release-bound code, authority and withdrawal searches passed after activation and rollback');
   console.log('D08 retained writes, active reconciliation, fresh rollback, audit and expiry passed');
 }

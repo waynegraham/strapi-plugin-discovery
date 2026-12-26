@@ -1,0 +1,42 @@
+{
+  "id": "work-lexical-fixture-v1",
+  "works": [
+    {
+      "documentId": "manuscript", "iabCode": "MS-01/5", "titleAr": "مُصْحَف مُذَهَّب", "titleEn": "Ottoman Qurʾān",
+      "descriptionAr": "ورق وحبر", "descriptionEn": "Gilded folio", "earliestDate": 1510, "latestDate": 1560,
+      "institution": { "documentId": "i1", "nameEn": "Archive", "nameAr": "أرشيف", "publishedAt": "2026-01-01T00:00:00Z" },
+      "themes": [
+        { "documentId": "t1", "labelEn": "Calligraphy", "labelAr": "الخط", "publishedAt": "2026-01-01T00:00:00Z" },
+        { "documentId": "t2", "labelEn": "Calligraphy", "labelAr": "الخط", "publishedAt": "2026-01-01T00:00:00Z" }
+      ]
+    },
+    {
+      "documentId": "decoy", "iabCode": "OTHER", "titleEn": "MS-01/5", "titleAr": "فهرس",
+      "institution": { "documentId": "i2", "nameEn": "Gallery", "publishedAt": "2026-01-01T00:00:00Z" }
+    },
+    { "documentId": "tiles", "iabCode": "OS-2", "titleEn": "Ottoman tiles", "titleAr": "بلاط عثماني" },
+    { "documentId": "books", "iabCode": "OS-3", "titleEn": "Books", "titleAr": "كتب" },
+    { "documentId": "preposition", "iabCode": "OS-4", "titleAr": "على" },
+    { "documentId": "person", "iabCode": "OS-5", "titleAr": "علي" },
+    { "documentId": "twin-z", "iabCode": "OS-6", "titleEn": "Astrolabe" },
+    { "documentId": "twin-a", "iabCode": "OS-7", "titleEn": "Astrolabe" },
+    { "documentId": "mixed", "iabCode": "OS-8", "titleEn": "Metalwork معدن", "titleAr": "معدن Metalwork" },
+    { "documentId": "withdrawn", "iabCode": "OS-9", "titleEn": "Survivor", "descriptionAr": "ممنوع" }
+  ],
+  "judgments": [
+    ["ar", "مصحف", "manuscript"],
+    ["ar", "علي", "person"],
+    ["ar", "الخط", "manuscript"],
+    ["ar", "أرشيف", "manuscript"],
+    ["ar", "بلاط", "tiles"],
+    ["en", "Quran", "manuscript"],
+    ["en", "Calligraphy", "manuscript"],
+    ["en", "Book", "books"],
+    ["en", "folio", "manuscript"],
+    ["en", "tiles", "tiles"],
+    ["mixed", "Ottoman مصحف", "manuscript"],
+    ["mixed", "الخط folio", "manuscript"],
+    ["mixed", "بلاط tiles", "tiles"],
+    ["mixed", "Metalwork معدن", "mixed"]
+  ]
+}
