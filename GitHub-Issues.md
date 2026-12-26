@@ -1,0 +1,353 @@
+# Strapi Discovery | GitHub backlog
+
+D-numbers are stable planning references. Each heading is a separate issue.
+
+## [D01] Bootstrap plugin and disposable Strapi host
+
+Milestone M1 · Depends on no earlier issue
+
+Build the TypeScript plugin, example host, worker entry point and CI scripts.
+
+### Acceptance criteria
+
+- [ ] Fresh locked install builds both admin and server.
+- [ ] Compose boots isolated PostgreSQL and OpenSearch and CI runs a smoke query.
+- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See Technical-Specification.md and Roadmap.md for contracts and release gates.
+
+## [D02] Validate host compatibility and event delivery
+
+Milestone M1 · Depends on D01
+
+Record versions and trace Document Service and transaction behavior using the pilot schema.
+
+### Acceptance criteria
+
+- [ ] Matrix covers locale publish, bulk withdrawal, deletion and related edits.
+- [ ] Forced rollback test documents outbox strategy and missed-event recovery.
+- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See Technical-Specification.md and Roadmap.md for contracts and release gates.
+
+## [D03] Establish server permissions and connection policy
+
+Milestone M1 · Depends on D01
+
+Implement typed deployment settings, private clients and five admin actions.
+
+### Acceptance criteria
+
+- [ ] Tests deny each unauthorized operation directly at its route.
+- [ ] Invalid certificates fail and credentials never reach admin bundles or logs.
+- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See Technical-Specification.md and Roadmap.md for contracts and release gates.
+
+## [D04] Define public work adapter and fixtures
+
+Milestone M1 · Depends on D02, D03
+
+Create strict allowlisted projections and a reusable schema adapter.
+
+### Acceptance criteria
+
+- [ ] A bilingual fixture produces one logical record with stable IDs.
+- [ ] Draft translations, restricted fields and private relations are absent from snapshots.
+- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See Technical-Specification.md and Roadmap.md for contracts and release gates.
+
+## [D05] Build Arabic and English mappings
+
+Milestone M2 · Depends on D04
+
+Generate versioned templates for exact, normalized and stemmed text, codes, IDs and years.
+
+### Acceptance criteria
+
+- [ ] Real analyzer tests cover أوقاف, اوقاف, ١٢٣, Qurʾān and Quran.
+- [ ] Reviewer records a collision case and verifies original text survives.
+- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See Technical-Specification.md and Roadmap.md for contracts and release gates.
+
+## [D06] Implement publication synchronization
+
+Milestone M2 · Depends on D04, D05
+
+Queue durable per-work invalidations and idempotent worker writes with pg-boss.
+
+### Acceptance criteria
+
+- [ ] Duplicate and reordered jobs converge on latest publication.
+- [ ] Single-locale withdrawal removes that text and final withdrawal deletes the work.
+- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See Technical-Specification.md and Roadmap.md for contracts and release gates.
+
+## [D07] Propagate authority edits and reconcile drift
+
+Milestone M2 · Depends on D06
+
+Track reverse edges, retry failures and compare source hashes nightly.
+
+### Acceptance criteria
+
+- [ ] Rename and unlink fixtures refresh all affected works only.
+- [ ] Missed deletion is repaired and poison job can be quarantined and retried.
+- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See Technical-Specification.md and Roadmap.md for contracts and release gates.
+
+## [D08] Rebuild generations under concurrent edits
+
+Milestone M2 · Depends on D06, D07
+
+Add watermark replay, write barrier, validation and generation aliases.
+
+### Acceptance criteria
+
+- [ ] Writes during backfill survive cutover including deletes.
+- [ ] Crash before activation leaves old generation readable and resumable.
+- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See Technical-Specification.md and Roadmap.md for contracts and release gates.
+
+## [D09] Implement bilingual BM25 planning
+
+Milestone M2 · Depends on D05, D06
+
+Route codes to exact lookup, detect script and boost fields with stable ties.
+
+### Acceptance criteria
+
+- [ ] Filtered exact code ranks first only when eligible.
+- [ ] Mixed and single-script fixtures retrieve expected works once each.
+- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See Technical-Specification.md and Roadmap.md for contracts and release gates.
+
+## [D10] Deliver public search and browse API
+
+Milestone M2 · Depends on D03, D07, D09
+
+Implement validated request and response schemas, visibility checks, localized results and facets.
+
+### Acceptance criteria
+
+- [ ] OR, AND, unknown dates and interval overlap pass integration fixtures.
+- [ ] Invalid fields fail and withdrawn works cannot leak through results or counts.
+- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See Technical-Specification.md and Roadmap.md for contracts and release gates.
+
+## [D11] Version drafts and releases
+
+Milestone M3 · Depends on D08, D10
+
+Persist snapshots, validate configuration imports and bind revisions to compatible generations.
+
+### Acceptance criteria
+
+- [ ] Stale publish returns 409 and unauthorized activation fails.
+- [ ] Test query-only release, staged rebuild and audited rollback with concurrent reads.
+- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See Technical-Specification.md and Roadmap.md for contracts and release gates.
+
+## [D12] Build field and facet editor
+
+Milestone M3 · Depends on D11
+
+Expose approved paths, term and range settings, localized labels and ordering.
+
+### Acceptance criteria
+
+- [ ] Schema drift blocks unsafe changes and explains the path.
+- [ ] Draft preview updates facet order while public config stays unchanged.
+- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See Technical-Specification.md and Roadmap.md for contracts and release gates.
+
+## [D13] Build analyzer inspection and language settings
+
+Milestone M3 · Depends on D05, D11
+
+Show engine tokens, protected terms, normalization options and rebuild impact.
+
+### Acceptance criteria
+
+- [ ] Arabic tokens match engine output and original forms remain visible.
+- [ ] Unbuilt analyzer draft cannot preview against incompatible generation.
+- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See Technical-Specification.md and Roadmap.md for contracts and release gates.
+
+## [D14] Implement scoped vocabulary editor
+
+Milestone M3 · Depends on D09, D11
+
+Persist approved aliases, directional rules, relationship type, notes and weighted expansions.
+
+### Acceptance criteria
+
+- [ ] One-hop expansion preserves original terms and caps additions at eight.
+- [ ] Cycle, scope and historical label cases prevent unintended equivalence.
+- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See Technical-Specification.md and Roadmap.md for contracts and release gates.
+
+## [D15] Create relevance profile controls
+
+Milestone M3 · Depends on D11, D14
+
+Add boosts, language preference, candidate limit and validated ranking presets.
+
+### Acceptance criteria
+
+- [ ] Invalid weights and unknown fields are rejected server-side.
+- [ ] Draft tuning changes explained order without altering live results and unsupported modes stay disabled.
+- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See Technical-Specification.md and Roadmap.md for contracts and release gates.
+
+## [D16] Build Search Lab and freeze lexical baseline
+
+Milestone M3 · Depends on D12, D13, D15
+
+Compare top ten, collect grades, import query sets and calculate offline metrics.
+
+### Acceptance criteria
+
+- [ ] Hand-scored fixture verifies nDCG, MRR and recall including empty results.
+- [ ] Export versioned baseline by language and task with blind split isolated.
+- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See Technical-Specification.md and Roadmap.md for contracts and release gates.
+
+## [D17] Implement private embedding provider
+
+Milestone M4 · Depends on D03, D16
+
+Package inference endpoint with pinned tokenizer, templates, model fingerprint and bounded requests.
+
+### Acceptance criteria
+
+- [ ] Arabic and English prefix and truncation fixtures pass for E5.
+- [ ] Reject incompatible dimensions, nonfinite outputs and unapproved destinations.
+- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See Technical-Specification.md and Roadmap.md for contracts and release gates.
+
+## [D18] Backfill vectors and handle stale jobs
+
+Milestone M4 · Depends on D08, D17
+
+Generate separate locale vectors asynchronously with digest caching and resumable progress.
+
+### Acceptance criteria
+
+- [ ] Identical text skips inference and edits invalidate affected vectors.
+- [ ] Delayed inference cannot restore withdrawn text or overwrite newer generation.
+- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See Technical-Specification.md and Roadmap.md for contracts and release gates.
+
+## [D19] Evaluate semantic retrieval and select model
+
+Milestone M4 · Depends on D16, D18
+
+Implement prefiltered vector retrieval and compare E5 Base and BGE-M3 with a combined-text baseline.
+
+### Acceptance criteria
+
+- [ ] Report filtered recall against exhaustive sample, latency, memory and cross-language scores.
+- [ ] One work receives one semantic rank and decision record documents tradeoffs.
+- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See Technical-Specification.md and Roadmap.md for contracts and release gates.
+
+## [D20] Implement weighted rank fusion and fallback
+
+Milestone M5 · Depends on D15, D19
+
+Fuse deduplicated lexical and semantic lists and expose per-branch contributions in Search Lab.
+
+### Acceptance criteria
+
+- [ ] Golden tests cover ties, missing ranks, weights and duplicate locales.
+- [ ] Timeout returns declared lexical fallback for hybrid and 503 for semantic.
+- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See Technical-Specification.md and Roadmap.md for contracts and release gates.
+
+## [D21] Implement bounded facets and ranked paging
+
+Milestone M5 · Depends on D10, D20
+
+Count unique candidates and issue opaque short-lived snapshots tied to release and filters.
+
+### Acceptance criteria
+
+- [ ] Page changes preserve counts without duplicate works.
+- [ ] Expired or mismatched snapshots require restart and new withdrawals stay hidden.
+- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See Technical-Specification.md and Roadmap.md for contracts and release gates.
+
+## [D22] Integrate Next.js staging pilot
+
+Milestone M5 · Depends on D21
+
+Publish OpenAPI and typed client examples with locale fallback, candidate scope and rollback flag.
+
+### Acceptance criteria
+
+- [ ] English and RTL tests show truthful counts and fallback warnings.
+- [ ] Feature flag restores previous search without rebuilding or losing jobs.
+- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See Technical-Specification.md and Roadmap.md for contracts and release gates.
+
+## [D23] Deliver health dashboard and recovery controls
+
+Milestone M6 · Depends on D07, D11, D18
+
+Expose drift, queue age, vector coverage, latency and operator-only retry and rebuild controls.
+
+### Acceptance criteria
+
+- [ ] Injected worker failure is visible, retryable and audited.
+- [ ] Aggregate telemetry excludes raw queries and private diagnostics.
+- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See Technical-Specification.md and Roadmap.md for contracts and release gates.
+
+## [D24] Run bilingual acceptance and performance gates
+
+Milestone M6 · Depends on D22, D23
+
+Run blind relevance review, role checks, accessibility and load scenarios from Roadmap.md.
+
+### Acceptance criteria
+
+- [ ] Publish per-direction metrics, regressions and keyboard and RTL evidence.
+- [ ] Record p95, indexing delay and default-mode decision with reviewer sign-off.
+- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See Technical-Specification.md and Roadmap.md for contracts and release gates.
+
+## [D25] Rehearse recovery and package v1
+
+Milestone M6 · Depends on D24
+
+Document clean install, migration, backup restore, staged rollout and rollback responsibilities.
+
+### Acceptance criteria
+
+- [ ] Restore in isolation and reconstruct indices including edits during rebuild.
+- [ ] Rehearse both rollback paths and attach release checklist with unresolved risks.
+- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See Technical-Specification.md and Roadmap.md for contracts and release gates.

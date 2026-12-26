@@ -1,0 +1,110 @@
+# Strapi Discovery | Technical specification
+
+Proposed v1 • 26 December 2026 • Pilot collection — AlMadar works
+
+## 1. Release contract
+
+A visitor can find one public work by code, Arabic or English wording, transliteration, a controlled concept or a cross-language description. A curator can compare ranks, change a draft and measure its effect. A publisher can release or revert a tested configuration without redeploying Next.js. An operator can rebuild the entire index from Strapi and PostgreSQL.
+
+Build a standalone TypeScript Strapi 5 plugin. Keep project field paths, vocabularies and site links in an AlMadar adapter. The existing [community implementation](https://github.com/davideddr/strapi-plugin-opensearch) is a reference for synchronization and alias management. Its per-locale indexing model differs from this design. Verify licensing before importing any code.
+
+First release covers works and linked authorities. Defer passage retrieval, IIIF image similarity, OCR, translation, conversational answers, automatic vocabulary enrichment and cross-collection federation. Keep existing PostgreSQL search behind a Next.js feature flag during rollout.
+
+## 2. Boundaries and state
+
+| Module | Contract |
+|---|---|
+| admin | React, Strapi Design System, ar/en message catalogs. All preview requests use authenticated admin routes. |
+| server | Validate DTOs, permissions and active revision. Assemble public responses. Never accept raw DSL. |
+| search-core | Pure TypeScript for script detection, rule expansion, ranking, facet plans and evaluation. No Strapi imports. |
+| adapters | Official OpenSearch JS client, Strapi Document Service, pg-boss and a replaceable HTTP embedding client. |
+| worker | Separate process bootstrapping the same application services. Coalesce jobs by collection and documentId. |
+| model service | Private, approved endpoint in the deployment region. No automatic external fallback. |
+
+Pin exact compatible versions after a clean Compose smoke test with the host lockfile, PostgreSQL and OpenSearch 3.x. Record actual Strapi publish events, TLS setup, vector filtering support and tokenizer versions. Do not assume any production schema paths, installed search extensions or model availability.
+
+PostgreSQL migrations own these logical records. Use UUIDs, UTC timestamps and unique constraints.
+
+- collection(uid, key, activeReleaseId). One active pointer per collection.
+- revision(id, collection, parent, schemaVersion, configJSON, digest, author, state). Freeze on submission. Store rules and field selections in the snapshot. Require the expected parent on publish, returning 409 on conflicting edits.
+- generation(id, collection, physicalIndex, mappingHash, modelFingerprint, watermark, state). A release binds one revision to one generation. Audit every activation with actor, time, reason and previous release.
+- sync(collection, documentId, desiredVersion, appliedVersion, contentHash, dirty, lastError). Unique by work. Track dependencies by related UID and documentId. Maintain an event journal for rebuild replay.
+- judgment(queryId, workId, reviewer, grade, corpusVersion) and run(release, corpusVersion, querySetVersion, metrics, timestamp). Store curated test queries separately from public telemetry.
+
+## 3. Projection and publication
+
+Use one document per (content type UID, documentId) with a stable composite _id. Locale is an attribute. An example fixture follows.
+
+```json
+{
+  "documentId":"w1","identifier":"25_OS_01_5014",
+  "availableLocales":["ar","en"],
+  "title":{"ar":"مصحف مذهب","en":"Illuminated Qur’an"},
+  "subjectIds":["s1"],"institutionIds":["i1"],
+  "dateStart":1500,"dateEnd":1599
+}
+```
+
+Use strict mappings. IDs, codes and locales are keyword fields, years are integers and each localized text field has its own analyzer. Keep separate vector fields per locale, excluded from returned source. Derive vectors only from allowlisted published text. Store labels by authority ID and locale. Never infer historical equivalence from shared labels. Map only approved relations, strip markup and exclude staff notes, private media and drafts.
+
+1. Document middleware captures old and new relationships and schedules durable invalidation on publication, locale withdrawal, deletion and linked authority changes. Prove transaction behavior in M1. Use a transactional outbox if supported, otherwise record the gap and reconcile independently.
+2. Serialize per work. Read current published locales again, update dependency edges, remove withdrawn text and vectors, delete if no public locale remains. Ignore superseded jobs. Write lexical data before inference. Attach vectors only if content hash, locale and generation still match.
+3. Retry transient faults with jitter up to five attempts, then quarantine with sanitized diagnostics. Reconcile IDs and hashes nightly and on demand. Alert on persistent drift.
+4. Before serving results, verify current public visibility and locale against Strapi in batches. Suppress stale hits when published dependencies or projection hashes differ. Fail closed on verification failure. For withdrawals, invalidate caches and suspend affected counts and suggestions until removals are verified. Exercise bulk actions and missed events before launch.
+
+Rebuild into a new physical index from a recorded watermark. Replay changes through a write barrier, compare IDs, locale sets, sample queries and vector coverage, then activate. Resolve a single immutable release per request with a generation-specific read alias. Switch the PostgreSQL pointer transactionally after creating that alias. Keep the prior generation synchronized during a proposed seven-day rollback window. Validate freshness before reversal. Never assume a database transaction also commits an OpenSearch operation.
+
+## 4. Retrieval
+
+**Analysis.** Preserve original text. Index exact, normalized unstemmed and lower-weight stemmed variants. Arabic normalization tests cover أ/إ/ا, tashkil, tatweel and ١٢٣/123. Inspect ى/ي and ة/ه collisions explicitly. Protect names from stemming. English uses lowercase, a separate folded variant and curated apostrophe mappings for Qurʾān, Qur’an and Quran. Use actual _analyze output for previews. Test both beneficial matches and false positives with Arabic reviewers.
+
+**Planning.** Check normalized full identifiers first and respect all filters. Otherwise search both scripts, favor the detected script, and weight mixed queries equally. Display locale is independent. Start boosts at exact title 10, title 8, creator 7, subjects 5, institution 4 and description 2. Treat these as hypotheses. Preserve original query terms. Add at most eight approved expansions per query, one hop only. Each rule carries language, scope, direction, type, weight, reviewer and note. Use authority IDs for aliases. Related concepts and historical labels require explicit scope and approval. Never equate calligraphy with illumination by default.
+
+**Vectors.** Benchmark multilingual E5 Base against BGE-M3. Embed a deterministic localized title, creator, subjects and bounded description. Record tokenizer truncation. For E5 use query and passage prefixes even for Arabic. Pin model revision, dimensions, distance, normalization, template and preprocessing in the fingerprint. Reject nonfinite or incompatible vectors. Cache by fingerprint and text digest. Never mix models in a generation. Retrieve filtered top K per language, combine by maximum comparable similarity for each work, then rank once. Test translation bias against a combined-vector baseline.
+
+**Fusion.** For the pilot implement weighted reciprocal rank fusion in search-core. This permits a single deduplicated semantic contribution and identical admin explanations. Reconsider native pipelines only after rank parity tests. Default K=100 per branch, one-based ranks, missing contribution zero. Score = wL/(60+rL) + wS/(60+rS). Break ties by documentId. A work ranked 1 and 3 with weights .6/.4 scores .016185 approximately. Keyword and semantic modes bypass the other branch. Offer precise .85/.15, balanced .60/.40 and discovery .35/.65. Weights sum to one. Apply identical eligibility filters before candidate selection. On inference timeout hybrid returns lexical with a warning, explicit semantic returns 503. Never silently broaden filters.
+
+## 5. API and facet semantics
+
+POST /api/discovery/search accepts this example payload.
+
+```json
+{"query":"Ottoman مصحف","locale":"ar","profile":"balanced","filters":{"institutionIds":["i1"],"year":[1500,1600]},"facets":["subjectIds"],"page":1,"pageSize":24}
+```
+
+Example response with one candidate.
+
+```json
+{"items":[{"documentId":"w1","title":"مصحف مذهب","locale":"ar"}],"facets":{"subjectIds":[{"id":"s1","label":"التذهيب","count":1}]},"meta":{"release":"r12","effectiveMode":"hybrid","scope":"candidates","candidateCount":1,"hasMore":false,"warnings":[]}}
+```
+
+Allow only published profiles and configured fields. Limit input to 256 characters, 12 facets, 20 values per filter and 48 hits per page. Reject invalid ranges and unknown keys with 400, rate limits with 429 and backend failures with sanitized 503 plus request ID. Do not expose vectors, index names or raw errors. Return selected locale then published fallback with actual language. Never use raw HTML highlights.
+
+Use OR within a facet and AND across facets. Inclusive interval overlap requires dateStart ≤ requested end and dateEnd ≥ requested start. Exclude unknown dates from constrained searches. Count each work once per bucket under all active filters. Empty queries use filtered browse. Browse and lexical totals cover all matching records. Semantic and hybrid counts describe the entire deduplicated candidate window before pagination. Label this limit in both languages. Keep K fixed across pages, flag exhaustion and reset pagination on revision changes. Use a short-lived opaque snapshot token bound to query, filters and release for continued ranked pages. Recheck visibility on every page.
+
+GET /api/discovery/config returns public labels, facet order, modes and limits. Keep suggestions and related works behind separate opt-in routes after v1. Publish an OpenAPI contract and typed Next.js example.
+
+## 6. Administrative workflows
+
+| Screen | Behavior |
+|---|---|
+| Health | Compare source, locale and embedding coverage. Show queue age, drift, quarantined jobs and rebuild progress. |
+| Fields and facets | Inspect schema, choose public fields, stable IDs, term or year range, label fallback, order, bucket limit and visibility. Flag missing paths. |
+| Languages and vocabulary | Compare analyzer tokens, manage exclusions and scoped rules, preview expansions, detect cycles and duplicate conflicts. |
+| Profiles | Edit boosts, language preference, K and fusion weights. Validate totals and preview against an immutable draft ID. |
+| Search Lab | Compare active and draft top ten side by side. Show rank changes, matched terms, rule IDs, branch ranks, timing and degradations. Record grades 0–3. |
+| Releases | Show semantic diff, rebuild cost category, test results, approvals, job state and rollback target. |
+
+Register server-enforced actions for view, judge, edit, publish and operate. Editors cannot activate releases. Operators cannot change relevance through retry routes. Admin preview uses published corpus only. Support keyboard operation, focus management, translated errors, RTL layout and bidi isolation for identifiers. Never mirror codes.
+
+Profile, expansion and label edits are query-only. Changing indexed fields or analysis requires a new generation. Semantic input changes require re-embedding affected text. Model changes require a complete vector generation. A draft requiring a rebuild may only be previewed on its compatible staged generation. Validate imports against schema and environment provider allowlists. Exclude secrets and host addresses from exports.
+
+## 7. Verification and operations
+
+Use private TLS endpoints and separate read and indexing identities. Configure cluster credentials, approved model endpoints, quotas and timeouts outside the admin UI. Record aggregate latency, errors, fallback and zero-result rates by mode and language. Disable raw query logging by default, including proxies. Back up plugin tables with Strapi and test restore into an isolated environment.
+
+Release evidence and provisional thresholds are in Roadmap.md. Run integration tests against the pinned engine, including filtered vector recall against exhaustive scoring on small fixtures. Test crash recovery during activation and stale-vector rejection after a withdrawal. Retain a feature-flag rollback to the previous application search independent of plugin rollback.
+
+### Implementation references
+
+[Strapi admin extensions](https://docs.strapi.io/cms/plugins-development/admin-panel-api) · [Locale publication](https://docs.strapi.io/cms/api/document-service/locale) · [Arabic analyzer](https://docs.opensearch.org/latest/analyzers/language-analyzers/arabic/) · [RRF](https://docs.opensearch.org/latest/search-plugins/search-pipelines/score-ranker-processor/) · [Hybrid aggregation scope](https://docs.opensearch.org/latest/vector-search/ai-search/hybrid-search/aggregations/) · [E5](https://huggingface.co/intfloat/multilingual-e5-base) · [BGE-M3](https://huggingface.co/BAAI/bge-m3)

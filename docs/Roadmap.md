@@ -1,0 +1,37 @@
+# Strapi Discovery | Development roadmap
+
+Plan for one full-time engineer with an Arabic reviewer, English reviewer and platform operator available at milestone reviews. The 13–18 week estimate assumes access to a staging host and approved sample records. Re-estimate after M1. Hardware procurement, content remediation and external approvals fall outside this estimate.
+
+| Milestone | Effort | Issues | Demonstration and exit decision |
+|---|---|---|---|
+| M1 Foundation | 2 weeks | D01–04 | Boot clean environment, verify actual host events and dependency matrix, approve projection and permissions. |
+| M2 Lexical pilot | 3–4 weeks | D05–10 | Find one bilingual work, withdraw a locale, edit an authority, replay a failed job and rebuild under writes. Freeze BM25 baseline. |
+| M3 Editorial control | 3–4 weeks | D11–16 | Curator tunes a draft, sees changed results and grades them. Publisher activates and rolls back. Sign off Arabic RTL experience. |
+| M4 Semantic comparison | 2–3 weeks | D17–19 | Compare two models on fixed hardware and held-out judgments. Choose a model or retain lexical only. |
+| M5 Hybrid pilot | 1–2 weeks | D20–22 | Demonstrate unique ranked works, truthful counts, stable pages and inference outage behavior in Next.js staging. |
+| M6 Release | 2–3 weeks | D23–25 | Restore from backup, test load, complete reviewer sign-off and rehearse both rollback paths. |
+
+## First five working days
+
+1. Verify host lockfile and localized work schema. Identify the editor responsible for Arabic review.
+2. Boot disposable stack and capture publish, unpublish and relation events.
+3. Validate private field exclusions and create rights-cleared bilingual fixtures.
+4. Exercise alias activation and filtered vector queries on pinned OpenSearch.
+5. Record compatibility decisions, resource needs and remaining risks. Start gathering judged queries now.
+
+## Evaluation plan
+
+Use 240 queries, 40 each for identifiers and names, Arabic morphology, English spelling and transliteration, mixed script, cross-language and thematic discovery. Balance query direction in cross-language cases. Reserve 10 per group for a blind final comparison. Pool and randomize candidates from each system. Two reviewers grade 0 irrelevant, 1 marginal, 2 relevant, 3 highly relevant. Resolve disagreements of two or more points and document incomplete judgments. Keep translations of the same query in the same split.
+
+Proposed pilot gates, subject to agreement before tuning:
+
+- All unique known codes rank first. Zero draft, withdrawn or restricted records in visibility tests.
+- Report nDCG@10, MRR, judged Recall@20 and zero-result rate by script, direction and task. Evaluate fallback separately. Use exhaustive relevance sets for known items and label pooled recall estimates.
+- Promote hybrid as default only with at least 5% relative nDCG@10 improvement on thematic and cross-language queries combined and no more than 0.02 absolute nDCG@10 loss in either language overall. Inspect individual regressions and report uncertainty. If inconclusive, keep BM25 default.
+- Initial budgets on representative staging hardware with 1,000 works, 10 concurrent clients and 15 minutes of warm traffic are p95 ≤300 ms lexical and ≤900 ms hybrid. Measure cold starts separately. Target 95% of lexical updates within 60 seconds. Require complete reconciliation before rollout.
+
+## Rollout and ownership
+
+Platform operator verifies backups, private connectivity, capacity and alerts. Engineering backfills, compares source hashes and enables staff preview. Editorial leads sign off on language results. Release manager enables a limited pilot, then reviews errors, stale results, fallback and latency after 24 hours before broadening access. Immediately disable affected search on a visibility breach. Revert a ranking regression to a verified previous release. Route back to PostgreSQL on engine failure. Keep ingestion running during fallback and reconcile before reactivation.
+
+After v1, prioritize stories, entity browse, autocomplete and related works using observed demand. Passage search requires a separate rights and parent-document aggregation design.

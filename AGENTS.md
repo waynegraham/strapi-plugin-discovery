@@ -1,0 +1,25 @@
+# Working on Strapi Discovery
+
+Read Technical-Specification.md, Roadmap.md and the relevant D-number in GitHub-Issues.md. When GitHub numbers exist, reference both IDs in the PR. Resolve discrepancies against the approved issue and document deviations.
+
+## Start here
+
+- Inspect the host package manager, lockfile, Node version and existing scripts. D01 establishes the development harness. Until then do not claim build scripts exist.
+- Proposed harness after D01 uses pnpm install --frozen-lockfile, docker compose up -d --wait, pnpm lint, pnpm typecheck, pnpm test, pnpm test:integration, pnpm test:e2e and pnpm build. Replace this line with verified commands when bootstrapping.
+- Use isolated databases and index prefixes per test run. Use synthetic or cleared fixtures. Never point tests at a live cluster.
+
+## Implementation rules
+
+- Keep search-core deterministic and independent of Strapi. Put project-specific fields in the adapter. Use typed schemas for network and stored configuration boundaries.
+- Scope every index read to the intended release. Never issue wildcard deletes. Make workers idempotent, check versions after inference and preserve removal events during rebuilds.
+- Project published allowlisted fields only. Test withdrawal of one locale while its sibling remains public. Check related content, facets and snippets for leakage.
+- Enforce permissions on server routes. Keep credentials, raw DSL, vectors and private diagnostics out of public responses. Keep inference inside approved infrastructure.
+- Preserve source Arabic. Add Arabic, English, mixed-script and transliteration regression examples for analysis changes. Include one false-positive case. No silent changes to model revision, analyzers or rank weights.
+- Update both translation catalogs in the same change. Verify keyboard navigation, RTL order and isolated Latin codes in Arabic.
+- Pair mapping, model and database changes with migration, rebuild impact and rollback instructions. Never mutate active configuration in place.
+
+## Evidence for review
+
+Run affected unit tests and a real engine integration test for search changes. For UI changes include English and Arabic screenshots and keyboard results. For ranking changes attach corpus and configuration IDs, per-language metric deltas and at least one rank explanation. For worker changes simulate retries and out-of-order completion.
+
+Report commands actually run, failures and skipped checks with reasons. Update contract examples and issue checklists. Keep publication, deployments and destructive cleanup outside normal code changes unless explicitly authorized.
