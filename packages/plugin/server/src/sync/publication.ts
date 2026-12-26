@@ -1,0 +1,122 @@
+import { createHash } from 'node:crypto';
+import type { Core, UID } from '@strapi/strapi';
+import { z } from 'zod';
+import { documentId, publicDocument, type PublicDocument } from '../projection/document';
+import { publishedReader } from '../projection/reader';
+import { workTemplate } from '../search-core/work-template';
+import { invalidation, syncTarget } from './contract';
+import { migrate } from './migration';
+import { write } from './write';
+
+const work = 'api::work.work';
+const state = 'discovery_sync.state';
+const events = 'discovery_sync.events';
+const actions = new Set(['create', 'update', 'publish', 'unpublish', 'delete']);
+
+// Opt-in native i18n adapter for a localized, plain string title. Fetch each
+// published locale explicitly so a missing translation never falls back.
+function nativeReader(strapi: Core.Strapi, uid: UID.ContentType) {
+  const model = strapi.contentType(uid);
+  const localized = z.object({ i18n: z.object({ localized: z.literal(true) }) });
+  if (!localized.safeParse(model?.pluginOptions).success || model.attributes.title?.type !== 'string' ||
+      !localized.safeParse(model.attributes.title.pluginOptions).success || !model.options?.draftAndPublish)
+    throw new Error('Expected a localized publishable title');
+  const title = publishedReader(strapi, uid, { fields: ['title'] }, value => {
+    const entry = z.object({
+      publishedAt: z.union([z.date(), z.iso.datetime({ offset: true })]), title: z.string().nullish(),
+    }).safeParse(value);
+    if (!entry.success) throw new Error('Invalid localized publication');
+    return entry.data.title?.trim();
+  });
+  return async (id: string) => publicDocument(uid, {
+    documentId: id, identifier: id, description: {}, authorities: [],
+    title: { ar: await title(id, 'ar') ?? undefined, en: await title(id, 'en') ?? undefined },
+  });
+}
+
+export function publicationSync({ strapi }: { strapi: Core.Strapi }) {
+  const { db } = strapi;
+  const readers = new Map<string, (id: string) => Promise<PublicDocument | null>>();
+  let generation: string | undefined;
+  let mappingHash: string;
+
+  function target() {
+    if (!generation) throw new Error('Discovery sync is disabled');
+    return generation;
+  }
+
+  function parse(value: unknown) {
+    const job = invalidation.safeParse(value);
+    if (!job.success || job.data.generation !== target() || !readers.has(job.data.uid))
+      throw new Error('Invalid Discovery job');
+    return job.data;
+  }
+
+  async function enable(input: unknown) {
+    if (generation) throw new Error('Discovery sync already configured');
+    const config = syncTarget.parse(input);
+    const template = workTemplate(config.prefix);
+    mappingHash = template.body._meta.mappingHash;
+    readers.set(work, strapi.plugin('discovery').service('workProjection').read);
+    if (config.nativeUid) readers.set(config.nativeUid, nativeReader(strapi, config.nativeUid as UID.ContentType));
+    await migrate(db);
+    generation = template.name + '-' + config.generation;
+
+    strapi.documents.use(async ({ uid, params, action }, next) => {
+      if (!readers.has(uid) || !actions.has(action)) return next();
+      if ((action === 'create' || action === 'update') && (!('status' in params) || params.status !== 'published'))
+        return next();
+      const prior = 'documentId' in params ? params.documentId : undefined;
+      async function dependencies(id?: string) {
+        if (!id || uid !== work) return [];
+        const row = await readers.get(work)!(id);
+        return (row?._source.authorities ?? []).map(({ kind, documentId }) => ({ kind, documentId }));
+      }
+      const capture = () => db.transaction(async ({ trx }) => {
+        const before = await dependencies(prior);
+        const result = await next();
+        const id = prior ? documentId.parse(prior) : z.object({ documentId }).parse(result).documentId;
+        const after = await dependencies(id);
+        const key = { generation: target(), uid, document_id: id };
+        const [row] = await trx(state).insert(key).onConflict(['generation', 'uid', 'document_id'])
+          .merge({ desired: trx.raw('state.desired + 1'), updated_at: trx.fn.now(), last_error: null })
+          .returning('desired');
+        await trx(events).insert({
+          ...key, version: row.desired, action, dependencies: JSON.stringify({ before, after }),
+        });
+        return result;
+      });
+      return db.inTransaction() ? db.savepoint(capture) : capture();
+    });
+  }
+
+  async function apply(value: unknown) {
+    const job = parse(value);
+    const key = { generation: job.generation, uid: job.uid, document_id: job.documentId };
+    return db.transaction(async ({ trx }) => {
+      // Keep this lock through the external write. A competing worker or edit
+      // cannot advance this key between the published read and acknowledgement.
+      const row = await trx(state).where(key).forUpdate().first();
+      if (!row || row.desired !== job.version || row.applied >= job.version) return 'obsolete';
+      if (row.queued < job.version) throw new Error('Unqueued publication');
+      const record = await readers.get(job.uid)!(job.documentId);
+      const client = strapi.plugin('discovery').service('connection').indexingClient();
+      if (!client) throw new Error('Indexing unavailable');
+      await write(client, job, record, mappingHash);
+      await trx(state).where(key).update({
+        applied: job.version, last_error: null, updated_at: trx.fn.now(),
+        content_hash: record ? createHash('sha256').update(JSON.stringify(record._source)).digest('hex') : null,
+      });
+      return record ? 'indexed' : 'removed';
+    });
+  }
+
+  async function failed(value: unknown, final: boolean) {
+    const job = parse(value);
+    await db.connection(state).where({
+      generation: job.generation, uid: job.uid, document_id: job.documentId, desired: job.version, dirty: true,
+    }).update({ last_error: final ? 'quarantined' : 'retrying' });
+  }
+
+  return { enable, target, parse, apply, failed };
+}

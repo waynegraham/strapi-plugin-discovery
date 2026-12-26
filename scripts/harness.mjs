@@ -44,9 +44,10 @@ try {
     DISCOVERY_PORT: mode === 'start' ? '1337' : '0',
     DISCOVERY_TEST_ENDPOINT: 'http://127.0.0.1:' + port('opensearch', '9200'),
     DISCOVERY_TEST_INDEX: project + '-smoke',
+    DISCOVERY_TEST_SYNC: mode === 'worker' || mode === 'start' ? '1' : '0',
     DISCOVERY_ENGINE_VERSION: version,
   };
-  const entry = mode === 'worker' ? 'worker/index.mts' : compat ? 'tests/compat/run.mjs' : 'scripts/host.mjs';
+  const entry = compat ? 'tests/compat/run.mjs' : 'scripts/host.mjs';
   const child = spawn(process.execPath, [resolve(entry), mode], {
     env, cwd, stdio: 'inherit',
   });

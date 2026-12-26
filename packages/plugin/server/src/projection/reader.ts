@@ -48,16 +48,17 @@ function pick(row: unknown, query: Query): unknown {
   return result;
 }
 
-export function publishedReader(strapi: Core.Strapi, uid: UID.ContentType, selection: Selection,
-  project: (value: unknown) => PublicDocument | null) {
-  return async (id: string) => {
+export function publishedReader<T = PublicDocument | null>(strapi: Core.Strapi, uid: UID.ContentType, selection: Selection,
+  project: (value: unknown) => T) {
+  return async (id: string, locale?: 'ar' | 'en') => {
     if (!documentId.safeParse(id).success) throw new Error('Invalid document ID');
     const query = queryFor(strapi, uid, selection);
+    if (locale) query.fields.push('locale');
     const row = await strapi.documents(uid).findOne({
-      ...query, documentId: id, status: 'published',
+      ...query, documentId: id, status: 'published', ...(locale && { locale }),
     });
     if (!row) return null;
-    if (row.documentId !== id) throw new Error('Unexpected document identity');
+    if (row.documentId !== id || (locale && row.locale !== locale)) throw new Error('Unexpected document identity');
     return project(pick(row, query));
   };
 }

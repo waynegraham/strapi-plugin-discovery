@@ -2,6 +2,7 @@ import type { Core } from '@strapi/strapi';
 import { connection, validate } from './connection';
 import { workProjection } from './projection/almadar';
 import { workTemplate } from './search-core/work-template';
+import { publicationSync } from './sync/publication';
 
 type Context = { strapi: Core.Strapi };
 const actions = {
@@ -33,10 +34,15 @@ export default {
       }))
     );
   },
+  async bootstrap({ strapi }: Context) {
+    const plugin = strapi.plugin('discovery');
+    const target = plugin.config('sync');
+    if (target) await plugin.service('publicationSync').enable(target);
+  },
   async destroy({ strapi }: Context) {
     await strapi.plugin('discovery').service('connection').close();
   },
-  services: { connection, workProjection, workMapping: () => ({ template: workTemplate }) },
+  services: { connection, workProjection, publicationSync, workMapping: () => ({ template: workTemplate }) },
   controllers: {
     overview: ({ strapi }: Context) => ({
       async read(ctx: { body: unknown }) {

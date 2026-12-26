@@ -44,6 +44,7 @@ function localPort(service, port) {
 Object.assign(process.env, {
   NODE_ENV: 'production', STRAPI_TELEMETRY_DISABLED: 'true',
   DISCOVERY_PORT: '1338', DISCOVERY_PG_PORT: localPort('postgres', '5432'),
+  DISCOVERY_TEST_SYNC: '0',
   DISCOVERY_TEST_ENDPOINT: 'http://127.0.0.1:' + localPort('opensearch', '9200'),
 });
 process.chdir('examples/strapi');

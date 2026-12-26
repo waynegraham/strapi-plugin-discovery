@@ -13,7 +13,7 @@ Plan for one full-time engineer with an Arabic reviewer, English reviewer and pl
 
 [D02 compatibility evidence](D02.md) records the publication matrix and the transactional outbox decision for D06. [D03](D03.md) establishes five independent admin permissions and separate read and indexing connections. [D04](D04.md) defines the public Work projection and withdrawal tests. Editorial review of the language and relation rules remains open.
 
-M2 starts with the [D05 versioned Work template and analyzer evidence](D05.md). Review normalization collisions with Arabic editors before freezing the lexical baseline. D06 will synchronize publications into a generation using the template.
+M2 starts with the [D05 versioned Work template and analyzer evidence](D05.md). Review normalization collisions with Arabic editors before freezing the lexical baseline. [D06](D06.md) synchronizes publication changes into one configured generation. D07 covers linked authority edits and reconciliation. D08 covers rebuilds and cutover.
 
 ## First five working days
 

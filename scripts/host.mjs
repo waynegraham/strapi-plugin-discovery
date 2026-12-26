@@ -6,8 +6,13 @@ const { createStrapi } = createRequire(import.meta.url)('@strapi/strapi');
 
 const mode = process.argv[2];
 const app = createStrapi();
-if (mode === 'start') {
-  await app.start();
+if (mode === 'start' || mode === 'worker') {
+  const { runExample } = await import('./example-worker.mjs');
+  try {
+    await runExample(app, mode === 'worker');
+  } finally {
+    if (mode === 'worker') await app.destroy();
+  }
 } else {
   try {
     await app.load();

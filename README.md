@@ -1,6 +1,6 @@
 # Strapi Discovery
 
-D01 provides an installable Strapi 5 plugin and an isolated example app. Its bilingual admin page checks the OpenSearch connection. Public search, production indexing, configuration releases and queue processing are later milestones in the [roadmap](docs/Roadmap.md).
+Strapi Discovery provides an installable Strapi 5 plugin and an isolated example app. Its bilingual admin page checks the OpenSearch connection. The [D06 worker](docs/D06.md) synchronizes published Works in the disposable example. Public search, production indexing and configuration releases are later milestones in the [roadmap](docs/Roadmap.md).
 
 ## Browse and index a restored platform catalog
 
@@ -28,6 +28,8 @@ npm start
 
 Open [Strapi admin](http://127.0.0.1:1337/admin), register a **disposable** first administrator and choose **Discovery**. Switch the interface language to Arabic in your profile to view **الاكتشاف**. Use Tab and Enter to check the connection again. Stop with Ctrl+C. The example uses a new database on each start. Local uploads under examples/strapi/public/uploads persist, so use synthetic material only.
 
+The disposable example also starts a separate worker and prints its local OpenSearch endpoint and release alias. In **Content Manager → Work**, publish a synthetic bilingual Work, clear the Arabic title and republish, then unpublish. The worker updates a single search document and finally removes it. Run `npm run worker` for an automated demonstration in its own fresh stack. Synchronization is disabled for the private viewers on ports 1338 and 1339.
+
 The harness creates its own Compose project with a fresh password, isolated PostgreSQL 17 and OpenSearch data, and automatically assigned loopback ports. It never needs a platform checkout or an .env file. Use a local Docker context. The local OpenSearch security plugin is off for disposable tests only. The harness removes just its own project and temporary volumes on exit. An interrupted Docker startup or forced process exit may leave a project behind. Check the exact discovery project name printed at startup before any manual cleanup.
 
 ## Verify
@@ -41,8 +43,8 @@ After the build, run these checks independently. Rebuild after changes to plugin
 | `npm run test:bundle` | Rebuild the plugin and example, then scan admin code and build logs for synthetic credentials |
 | `npm test` | Compiled plugin settings, TLS and credential isolation, both catalogs, import boundaries, the [D04 public Work snapshot](docs/D04.md) and [D05 mapping version](docs/D05.md). Requires the OpenSSL CLI on PATH. |
 | `npm run test:integration` | Real Strapi, PostgreSQL and OpenSearch, all five admin permissions, [Arabic and English analyzer cases](tests/fixtures/analysis.json), source preservation and search collisions |
-| `npm run test:compat` | [D02 publication and rollback matrix](docs/D02.md), ID/hash recovery, alias and filtered vector checks, [D04 Work publication, snippets and facets](docs/D04.md). The linked instructions also cover the packaged plugin with the platform lockfile. |
-| `npm run worker` | One-shot probe using the indexing identity, without writing documents or opening an HTTP listener |
+| `npm run test:compat` | [D02 publication and rollback matrix](docs/D02.md), alias and vector checks, [D04 projections](docs/D04.md), [D06 transactional publication, retries, ordering and locale withdrawals](docs/D06.md). Also supports a packed plugin with the platform lockfile. |
+| `npm run worker` | Launches a separate worker process, checks real publication and removal in disposable OpenSearch, then exits without opening an HTTP listener |
 | `npx playwright install chromium` then `npm run test:e2e` | Integration checks plus keyboard navigation, direction and screenshots in test-results/ |
 
 Set `DISCOVERY_ENGINE_VERSION=3.10.1` to test the staging image locally. The default is 3.9.0. Both versions run in CI. If the engine fails its health check, check Docker memory and the engine’s vm.max_map_count requirement. Stop any process using port 1337 before interactive startup. Tests use ephemeral HTTP ports.

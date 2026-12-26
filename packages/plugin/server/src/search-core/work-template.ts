@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 // Bump for any change to fields or tokenization. Never update an installed version.
 const version = 1;
-const namespace = z.string().max(96).regex(/^discovery-[a-z0-9]+(?:-[a-z0-9]+)*$/);
+export const namespace = z.string().max(96).regex(/^discovery-[a-z0-9]+(?:-[a-z0-9]+)*$/);
 
 function analysis() {
   // Arabic runs in mixed English text should behave like those in Arabic fields.

@@ -2,6 +2,7 @@ import { X509Certificate } from 'node:crypto';
 import { Client } from '@opensearch-project/opensearch';
 import type { Core } from '@strapi/strapi';
 import { z } from 'zod';
+import { syncTarget } from './sync/contract';
 
 type Status = 'connected' | 'unavailable' | 'unconfigured';
 
@@ -14,6 +15,7 @@ function isOrigin(value: string) {
 }
 
 const settings = z.strictObject({
+  sync: syncTarget.optional(),
   endpoint: z.string().refine(isOrigin).optional(),
   requestTimeoutMs: z.number().int().min(100).max(30_000).default(2500),
 });
@@ -64,19 +66,25 @@ export function connection({ strapi }: { strapi: Core.Strapi }) {
   const config = deployment(strapi.plugin('discovery').config([]) ?? {});
   const clients = new Map<'read' | 'indexing', Client>();
 
-  async function probe(purpose: 'read' | 'indexing'): Promise<Status> {
+  function clientFor(purpose: 'read' | 'indexing') {
     const { endpoint, requestTimeoutMs, tls, ca } = config;
     const auth = config[purpose];
-    if (!endpoint || (tls && !auth)) return 'unconfigured';
+    if (!endpoint || (tls && !auth)) return null;
+    let client = clients.get(purpose);
+    if (!client) {
+      client = new Client({
+        node: endpoint, auth, requestTimeout: requestTimeoutMs, maxRetries: 0,
+        ssl: tls ? { rejectUnauthorized: true, minVersion: 'TLSv1.2', ca } : undefined,
+      });
+      clients.set(purpose, client);
+    }
+    return client;
+  }
+
+  async function probe(purpose: 'read' | 'indexing'): Promise<Status> {
     try {
-      let client = clients.get(purpose);
-      if (!client) {
-        client = new Client({
-          node: endpoint, auth, requestTimeout: requestTimeoutMs, maxRetries: 0,
-          ssl: tls ? { rejectUnauthorized: true, minVersion: 'TLSv1.2', ca } : undefined,
-        });
-        clients.set(purpose, client);
-      }
+      const client = clientFor(purpose);
+      if (!client) return 'unconfigured';
       const { statusCode, body } = await client.ping();
       return statusCode === 200 && body === true ? 'connected' : 'unavailable';
     } catch {
@@ -86,6 +94,7 @@ export function connection({ strapi }: { strapi: Core.Strapi }) {
   }
 
   return {
+    indexingClient: () => clientFor('indexing'),
     status: () => probe('read'),
     indexingStatus: () => probe('indexing'),
     async close() {

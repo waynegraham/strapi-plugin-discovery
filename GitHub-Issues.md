@@ -115,9 +115,11 @@ Queue durable per-work invalidations and idempotent worker writes with pg-boss.
 
 ### Acceptance criteria
 
-- [ ] Duplicate and reordered jobs converge on latest publication.
-- [ ] Republishing without Arabic removes its text and preserves English. Full withdrawal deletes the work. Also test native locale withdrawals.
-- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+- [x] Duplicate and reordered jobs converge on latest publication.
+- [x] Republishing without Arabic removes its text and preserves English. Full withdrawal deletes the work. Also test native locale withdrawals.
+- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See [D06 synchronization, migration and verification](docs/D06.md) and the [pg-boss publication tests](tests/compat/sync.mjs). The worker targets one generation. Authority invalidation and reconciliation follow in D07.
 
 See Technical-Specification.md and Roadmap.md for contracts and release gates.
 

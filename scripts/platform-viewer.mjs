@@ -147,7 +147,7 @@ export async function runViewer(stack, project, hash, expected, serve) {
   if (!port) throw new Error('Expected a loopback viewer database');
   Object.assign(process.env, {
     NODE_ENV: 'production', STRAPI_TELEMETRY_DISABLED: 'true', DISCOVERY_PORT: String(viewerPort),
-    DISCOVERY_PG_PORT: port,
+    DISCOVERY_PG_PORT: port, DISCOVERY_TEST_SYNC: '0',
   });
   if (serve) process.env.DISCOVERY_TEST_ENDPOINT = engine(stack);
   else delete process.env.DISCOVERY_TEST_ENDPOINT;
