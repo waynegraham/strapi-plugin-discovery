@@ -13,7 +13,7 @@ if args.apply:
     existing=set(gh('api','--paginate',f'repos/{args.repo}/issues?state=all&per_page=100','--jq','.[] | select(.pull_request == null) | .title').splitlines())
 for item in issues:
     title=item['title']
-    if any(t.startswith(title[:5]) for t in existing):
+    if any(t.startswith(title.split(']', 1)[0] + ']') for t in existing):
         print('Check existing ID, skipped',title)
     elif args.apply:
         print(gh('issue','create','--repo',args.repo,'--title',title,'--body',item['body']))

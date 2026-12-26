@@ -18,6 +18,19 @@ See [D01 verification](docs/D01.md) for the local runs. The first hosted CI resu
 
 See Technical-Specification.md and Roadmap.md for contracts and release gates.
 
+## [D01a] Import a frozen Search Lab snapshot for local development
+
+Milestone M1 · Depends on D01
+
+Seed a separate persistent Discovery host from a verified local Search Lab copy. Keep source files, state and derived data out of Git and CI.
+
+### Acceptance criteria
+
+- [x] Offline validation checks digests, publication evidence, fields and unique source IDs before writing.
+- [x] Preserve source document IDs and bilingual text. Reimport without duplicates or overwriting edits.
+- [x] Rebuild a local index from published allowlisted fields and verify counts and withdrawal using synthetic tests.
+- [x] Document the persistent host, isolation, rollback and verification in [docs/D01a.md](docs/D01a.md).
+
 ## [D02] Validate host compatibility and event delivery
 
 Milestone M1 · Depends on D01

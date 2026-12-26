@@ -2,7 +2,13 @@
 
 D01 provides an installable Strapi 5 plugin and an isolated example app. Its bilingual admin page checks the OpenSearch connection. Public search, production indexing, configuration releases and queue processing are later milestones in the [roadmap](docs/Roadmap.md).
 
-## Run the example
+## Open the local snapshot
+
+The [D01a local library](docs/D01a.md) keeps a private Search Lab snapshot in a separate persistent database. Once the data has been imported, run `npm run start:local` and open [Content Manager → Work](http://127.0.0.1:1338/admin). Stop Strapi with Ctrl+C, then use `npm run stop:local` to stop its containers without removing data.
+
+For a new checkout, build the plugin and follow the [snapshot preparation instructions](docs/D01a.md#prepare-another-checkout). The local data and credentials are excluded from Git. Run `npm run import:snapshot -- --dry-run` for an offline preflight, `npm run import:snapshot` to seed the local host and `npm run search:reindex` to rebuild its index.
+
+## Run the disposable example
 
 Use Node 24 with npm 11, Docker Engine with Linux containers, and Docker Compose with health checks and `--wait`. Run these commands from the repository root.
 

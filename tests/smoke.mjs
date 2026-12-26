@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { Client } from '@opensearch-project/opensearch';
+import { importWorks } from '../scripts/library.mjs';
+import { reindex } from '../scripts/reindex.mjs';
 
 export async function runSmoke(app, origin) {
   const index = process.env.DISCOVERY_TEST_INDEX;
@@ -37,6 +39,34 @@ export async function runSmoke(app, origin) {
   assert.equal((await fetch(statusUrl, { headers: { Authorization: 'Bearer ' + author } })).status, 403);
 
   const works = app.documents('api::work.work');
+  const alias = index.replace(/-smoke$/, '-works');
+  const seed = {
+    documentId: 'a'.repeat(24), iabCode: 'SEED-001', titleEn: 'Book', titleAr: 'كتاب',
+    descriptionAr: 'وصف', descriptionEn: null, earliestDate: 1200, latestDate: 1300,
+  };
+  assert.equal(await importWorks(app, [seed]), 1);
+  assert.equal(await importWorks(app, [seed]), 0);
+  const first = await reindex(app, node, alias);
+  assert.equal(first.count, 1);
+  await works.update({ documentId: seed.documentId, data: { titleAr: null, reviewNotes: 'private' } });
+  await assert.rejects(importWorks(app, [seed]), /differ/);
+  await works.publish({ documentId: seed.documentId });
+  const second = await reindex(app, node, alias);
+  assert.equal(second.count, 1);
+  assert.notEqual(first.index, second.index);
+  const reader = new Client({ node });
+  try {
+    const { body } = await reader.get({ index: alias, id: seed.documentId });
+    assert.equal(body._index, second.index);
+    assert.equal(body._source.titleEn, 'Book');
+    for (const key of ['titleAr', 'descriptionAr', 'reviewNotes']) assert.ok(!(key in body._source));
+    await works.unpublish({ documentId: seed.documentId });
+    assert.equal((await reindex(app, node, alias)).count, 0);
+    assert.equal((await reader.count({ index: alias })).body.count, 0);
+  } finally {
+    await reader.close();
+  }
+  console.log('Passed snapshot replay, draft protection, language removal and Work withdrawal.');
   const fixture = { iabCode: 'TEST-001', titleEn: 'Sample manuscript', titleAr: 'مخطوط تجريبي' };
   const { documentId } = await works.create({
     data: { ...fixture, reviewNotes: 'Synthetic private note' }, status: 'published',

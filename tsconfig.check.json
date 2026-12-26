@@ -10,5 +10,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["packages/plugin/*/src", "worker"]
+  "include": ["packages/plugin/*/src", "worker", "scripts/*.mts"]
 }

@@ -19,17 +19,22 @@
     "worker": "node scripts/harness.mjs worker",
     "test:integration": "node scripts/harness.mjs test",
     "test:e2e": "node scripts/harness.mjs browser",
-    "start": "node scripts/harness.mjs start"
+    "start": "node scripts/harness.mjs start",
+    "import:snapshot": "node scripts/local.mjs import",
+    "search:reindex": "node scripts/local.mjs reindex",
+    "start:local": "node scripts/local.mjs start",
+    "stop:local": "node scripts/local.mjs stop"
   },
   "devDependencies": {
+    "@opensearch-project/opensearch": "3.10.0",
+    "@strapi/sdk-plugin": "5.4.0",
     "@types/node": "24.10.1",
     "@types/react": "18.3.31",
     "@types/react-dom": "18.3.7",
-    "@strapi/sdk-plugin": "5.4.0",
-    "typescript": "5.9.3",
     "eslint": "9.39.2",
-    "typescript-eslint": "8.54.0",
     "playwright": "1.58.2",
-    "@opensearch-project/opensearch": "3.10.0"
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.54.0",
+    "zod": "4.6.7"
   }
 }

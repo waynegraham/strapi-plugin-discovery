@@ -7,6 +7,7 @@ Read Technical-Specification.md, Roadmap.md and the relevant D-number in GitHub-
 - Review docs/Platform.md before changing the AlMadar integration. Match the host's Node 24 and npm 11.
 - Run npm ci, npm run lint, npm run typecheck, npm run build, npm test, npm run test:integration and npm run worker. For UI checks install Chromium with npx playwright install chromium and run npm run test:e2e. Rebuild after editing the plugin. The harness manages disposable Compose services.
 - Use isolated databases and index prefixes per test run. Use synthetic or cleared fixtures. Never point tests at a live cluster.
+- D01a uses a separate private local library. Keep data/, .local/, snapshots and collection-derived artifacts out of Git and CI. Use only the disposable harness for automated checks.
 
 ## Implementation rules
 

@@ -2,7 +2,7 @@
 
 Proposed v1 • 26 December 2026 • Pilot collection — AlMadar works
 
-See the [verified platform baseline](Platform.md) for existing code, version differences, publication examples, and the integration boundary. This specification describes the target. D01 provides the isolated harness only.
+See the [verified platform baseline](Platform.md) for existing code, version differences, publication examples, and the integration boundary. This specification describes the target. D01 provides the isolated harness. [D01a](D01a.md) adds an opt-in persistent library with a private snapshot and offline reindexing. Its flat local mapping is separate from the release contract below.
 
 ## 1. Release contract
 

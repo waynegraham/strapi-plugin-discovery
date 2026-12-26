@@ -1,0 +1,10 @@
+services:
+  postgres:
+    volumes:
+      - library_db:/var/lib/postgresql/data
+  opensearch:
+    volumes:
+      - library_engine:/usr/share/opensearch/data
+volumes:
+  library_db:
+  library_engine:

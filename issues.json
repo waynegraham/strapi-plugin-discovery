@@ -4,6 +4,10 @@
     "body": "Milestone M1 · Depends on no earlier issue\n\nBuild the standalone TypeScript plugin, disposable Strapi 5.67.0 host, worker entry point and Node 24/npm 11 CI scripts. Include an authenticated bilingual connection overview.\n\n### Acceptance criteria\n\n- [x] Fresh locked install builds both admin and server.\n- [x] Compose boots isolated PostgreSQL and OpenSearch and the CI workflow includes a real smoke query.\n- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee [D01 verification](docs/D01.md) for the local runs. The first hosted CI result remains pending.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
   },
   {
+    "title": "[D01a] Import a frozen Search Lab snapshot for local development",
+    "body": "Milestone M1 · Depends on D01\n\nSeed a separate persistent Discovery host from a verified local Search Lab copy. Keep source files, state and derived data out of Git and CI.\n\n### Acceptance criteria\n\n- [x] Offline validation checks digests, publication evidence, fields and unique source IDs before writing.\n- [x] Preserve source document IDs and bilingual text. Reimport without duplicates or overwriting edits.\n- [x] Rebuild a local index from published allowlisted fields and verify counts and withdrawal using synthetic tests.\n- [x] Document the persistent host, isolation, rollback and verification in [docs/D01a.md](docs/D01a.md)."
+  },
+  {
     "title": "[D02] Validate host compatibility and event delivery",
     "body": "Milestone M1 · Depends on D01\n\nCheck OpenSearch 3.9.0 and 3.10.1 and the full platform lockfile. Trace Document Service and transaction behavior using the pilot schema.\n\n### Acceptance criteria\n\n- [ ] Matrix covers paired-field removal on republish, full unpublish, native locale publish, bulk withdrawal, deletion and related edits.\n- [ ] Forced rollback test documents outbox strategy and missed-event recovery.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
   },

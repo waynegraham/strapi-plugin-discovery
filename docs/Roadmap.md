@@ -15,7 +15,7 @@ Plan for one full-time engineer with an Arabic reviewer, English reviewer and pl
 
 Use the [platform baseline](Platform.md) and keep the public Next.js search and existing index unchanged during plugin development.
 
-1. Reproduce the verified npm versions and paired-language Work schema in the disposable host. Identify the editor responsible for Arabic review.
+1. Reproduce the verified npm versions and paired-language Work schema in the disposable host. Use [D01a](D01a.md) for private local development with a frozen Search Lab snapshot. Keep CI synthetic. Identify the editor responsible for Arabic review.
 2. Boot disposable stack and capture publish, paired-field removal, unpublish and relation events.
 3. Validate private field exclusions and create rights-cleared bilingual fixtures.
 4. Exercise alias activation and filtered vector queries on local and staging-compatible OpenSearch versions in isolation.
