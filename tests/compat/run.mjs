@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { testEvents } from './events.mjs';
 import { testEngine } from './engine.mjs';
+import { testProjection } from './projection.mjs';
 
 const { DISCOVERY_TEST_INDEX: index, DISCOVERY_TEST_ENDPOINT: node, DISCOVERY_ENGINE_VERSION: version } = process.env;
 assert.match(index, /^discovery-[0-9a-f]{16}-smoke$/);
@@ -21,6 +22,7 @@ try {
   console.log('D02', platform ? 'packed plugin with platform lock' : 'standalone', app.config.get('info.strapi'));
   await testEngine(host('@opensearch-project/opensearch').Client, node, index, version);
   await testEvents(app);
+  await testProjection(app, host('@opensearch-project/opensearch').Client, node, index);
 } finally {
   await app.destroy();
 }

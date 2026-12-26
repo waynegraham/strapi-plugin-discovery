@@ -39,9 +39,9 @@ After the build, run these checks independently. Rebuild after changes to plugin
 | `npm run lint` | Workspace ESLint rules |
 | `npm run typecheck` | Plugin and worker TypeScript |
 | `npm run test:bundle` | Rebuild the plugin and example, then scan admin code and build logs for synthetic credentials |
-| `npm test` | Compiled plugin settings, TLS and credential isolation, both catalogs and import boundaries. Requires the OpenSSL CLI on PATH. |
+| `npm test` | Compiled plugin settings, TLS and credential isolation, both catalogs, import boundaries and the [D04 public Work snapshot](docs/D04.md). Requires the OpenSSL CLI on PATH. |
 | `npm run test:integration` | Real Strapi, PostgreSQL and OpenSearch, all five admin permissions and exact fixture results in both languages |
-| `npm run test:compat` | [D02 publication and rollback matrix](docs/D02.md), ID/hash recovery, alias and filtered vector checks. The linked instructions also cover the packaged plugin with the platform lockfile. |
+| `npm run test:compat` | [D02 publication and rollback matrix](docs/D02.md), ID/hash recovery, alias and filtered vector checks, [D04 Work publication, snippets and facets](docs/D04.md). The linked instructions also cover the packaged plugin with the platform lockfile. |
 | `npm run worker` | One-shot probe using the indexing identity, without writing documents or opening an HTTP listener |
 | `npx playwright install chromium` then `npm run test:e2e` | Integration checks plus keyboard navigation, direction and screenshots in test-results/ |
 

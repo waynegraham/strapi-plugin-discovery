@@ -37,14 +37,18 @@ PostgreSQL migrations own these logical records. Use UUIDs, UTC timestamps and u
 
 ## 3. Projection and publication
 
-Use one document per (content type UID, documentId) with a stable composite _id. For AlMadar, derive availableLocales from the published Work’s paired title fields. Map iabCode, titleAr/titleEn and earliestDate/latestDate through the adapter. Subject IDs are illustrative pending mapping review. An example fixture follows.
+Use one document per (content type UID, documentId) with a stable composite _id. For AlMadar, derive availableLocales from the published Work’s paired title fields. Map iabCode, titleAr/titleEn and earliestDate/latestDate through the [D04 adapter](D04.md). Use themeIds for the platform’s themes. The following example shows the source for `api::work.work:w1`.
 
 ```json
 {
   "documentId":"w1","identifier":"25_OS_01_5014",
   "availableLocales":["ar","en"],
   "title":{"ar":"مصحف مذهب","en":"Illuminated Qur’an"},
-  "subjectIds":["s1"],"institutionIds":["i1"],
+  "themeIds":["t1"],"institutionIds":["i1"],
+  "authorities":[
+    {"kind":"institution","documentId":"i1","label":{"ar":"متحف","en":"Museum"}},
+    {"kind":"theme","documentId":"t1","label":{"ar":"فن","en":"Art"}}
+  ],
   "dateStart":1500,"dateEnd":1599
 }
 ```

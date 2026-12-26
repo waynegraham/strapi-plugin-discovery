@@ -21,7 +21,7 @@
   },
   {
     "title": "[D04] Define public work adapter and fixtures",
-    "body": "Milestone M1 · Depends on D02, D03\n\nCreate strict allowlisted projections and a reusable schema adapter. Map paired title and description fields, iabCode, years and approved relations in the AlMadar adapter. Compare with platform documents.ts.\n\n### Acceptance criteria\n\n- [ ] A bilingual fixture produces one logical record with stable IDs.\n- [ ] Draft translations, restricted fields and private relations are absent from snapshots.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
+    "body": "Milestone M1 · Depends on D02, D03\n\nCreate strict allowlisted projections and a reusable schema adapter. Map paired title and description fields, iabCode, years and approved relations in the AlMadar adapter. Compare with platform documents.ts.\n\n### Acceptance criteria\n\n- [x] A bilingual fixture produces one logical record with stable IDs.\n- [x] Draft translations, restricted fields and private relations are absent from snapshots.\n- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee [D04 projection rules and verification](docs/D04.md) and the [expected public snapshot](tests/fixtures/work.public.json). Editorial review of language eligibility and linked authorities remains an M1 release gate.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
   },
   {
     "title": "[D05] Build Arabic and English mappings",

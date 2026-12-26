@@ -15,26 +15,27 @@ Reference checkout [AlMadar-Digital/platform at 8cdf8710](https://github.com/AlM
 
 The Work schema at apps/strapi/src/api/work/content-types/work/schema.json enables Draft & Publish without native i18n. A single documentId owns both languages. The adapter reads only the published version. The disposable host models a subset, substituting plain strings for custom editor fields.
 
-| Host input | Proposed projection |
+| Host input | [D04 projection](D04.md) |
 |---|---|
 | iabCode | identifier, preserving punctuation |
 | titleEn (required), titleAr (optional) | title.en, title.ar |
 | descriptionEn, descriptionAr | approved plain text by language after stripping markup |
 | earliestDate, latestDate | dateStart, dateEnd |
-| institution, gallery, materials, themes, workType | review published identifiers, labels and existing filter semantics in D04 |
+| institution, gallery and immediate parent, gallery.biennale_edition | institutionIds, galleryIds, editionIds and published labels |
+| materials of type medium, themes, workType with a non-reserved slug | materialIds, themeIds, workTypeIds and published labels |
 | reviewStatus, reviewNotes, reviewedAt, importProvenance | private, always excluded |
 
 Example published input and minimal projection after the editor clears Arabic fields and republishes, with no approved relations attached:
 
 ```json
-{"documentId":"w1","iabCode":"TEST-001","titleEn":"Sample manuscript","titleAr":null}
+{"documentId":"w1","publishedAt":"2026-01-01T00:00:00Z","iabCode":"TEST-001","titleEn":"Sample manuscript","titleAr":null}
 ```
 
 ```json
-{"documentId":"w1","identifier":"TEST-001","availableLocales":["en"],"title":{"en":"Sample manuscript"}}
+{"_id":"api::work.work:w1","_source":{"documentId":"w1","identifier":"TEST-001","availableLocales":["en"],"title":{"en":"Sample manuscript"}}}
 ```
 
-For the pilot, require a nonblank published title for each language. Suppress all associated text, snippets, facet labels derived from that translation and vectors when its title is cleared. A draft edit alone must leave published search unchanged. Republishing with Arabic removed retains English. Unpublishing the Work removes both languages. Validate these proposed rules with editors in D02–04. Retain independent locale withdrawal tests for native i18n hosts.
+For the pilot, require a nonblank published title for each language. Suppress all associated text, snippets, facet labels derived from that translation and vectors when its title is cleared. A draft edit alone must leave published search unchanged. Republishing with Arabic removed retains English. Unpublishing the Work removes both languages. Editorial confirmation of the title rule and relation list remains an M1 gate. Retain independent locale withdrawal tests for native i18n hosts.
 
 ## Reuse and rollout
 

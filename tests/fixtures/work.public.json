@@ -1,0 +1,23 @@
+{
+  "_id": "api::work.work:w1",
+  "_source": {
+    "documentId": "w1",
+    "identifier": "TEST_OS-01/5",
+    "availableLocales": ["ar", "en"],
+    "title": { "ar": "مُصْحَف مُذَهَّب", "en": "Illuminated Qurʾān" },
+    "description": { "ar": "ذهب وورق ١٢٣", "en": "Gold & ink on paper" },
+    "dateStart": 1500, "dateEnd": 1599,
+    "institutionIds": ["i1"], "galleryIds": ["g1", "g2"], "editionIds": ["e1"],
+    "materialIds": ["m1"], "themeIds": ["t1", "t2"], "workTypeIds": ["k1"],
+    "authorities": [
+      { "kind": "institution", "documentId": "i1", "label": { "ar": "متحف", "en": "Museum" } },
+      { "kind": "gallery", "documentId": "g1", "label": { "en": "Hall" } },
+      { "kind": "gallery", "documentId": "g2", "label": { "en": "Books" } },
+      { "kind": "edition", "documentId": "e1", "label": { "en": "Edition" } },
+      { "kind": "material", "documentId": "m1", "label": { "ar": "ذهب", "en": "Gold" } },
+      { "kind": "theme", "documentId": "t1", "label": { "ar": "فن", "en": "Art" } },
+      { "kind": "theme", "documentId": "t2", "label": { "en": "Art" } },
+      { "kind": "workType", "documentId": "k1", "label": { "en": "Book" } }
+    ]
+  }
+}

@@ -83,9 +83,11 @@ Create strict allowlisted projections and a reusable schema adapter. Map paired 
 
 ### Acceptance criteria
 
-- [ ] A bilingual fixture produces one logical record with stable IDs.
-- [ ] Draft translations, restricted fields and private relations are absent from snapshots.
-- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+- [x] A bilingual fixture produces one logical record with stable IDs.
+- [x] Draft translations, restricted fields and private relations are absent from snapshots.
+- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See [D04 projection rules and verification](docs/D04.md) and the [expected public snapshot](tests/fixtures/work.public.json). Editorial review of language eligibility and linked authorities remains an M1 release gate.
 
 See Technical-Specification.md and Roadmap.md for contracts and release gates.
 

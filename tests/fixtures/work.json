@@ -1,0 +1,36 @@
+{
+  "id": 100,
+  "documentId": "w1",
+  "publishedAt": "2026-01-01T00:00:00Z",
+  "iabCode": "TEST_OS-01/5",
+  "titleEn": "Illuminated Qurʾān",
+  "titleAr": "مُصْحَف مُذَهَّب",
+  "descriptionAr": "<p>ذهب <b>وورق</b> ١٢٣</p>",
+  "descriptionEn": "<p>Gold &amp; ink</p><p>on <em>paper</em></p><script>PRIVATE</script><span hidden>PRIVATE</span><i aria-hidden=\"true\">PRIVATE</i>",
+  "earliestDate": 1500,
+  "latestDate": 1599,
+  "institution": {
+    "documentId": "i1", "publishedAt": "2026-01-01T00:00:00Z",
+    "nameEn": "Museum", "nameAr": "متحف", "email": "PRIVATE"
+  },
+  "gallery": {
+    "documentId": "g2", "publishedAt": "2026-01-01T00:00:00Z", "nameEn": "Books",
+    "parent": { "documentId": "g1", "publishedAt": "2026-01-01T00:00:00Z", "nameEn": "Hall" },
+    "biennale_edition": { "documentId": "e1", "publishedAt": "2026-01-01T00:00:00Z", "titleEn": "Edition" }
+  },
+  "materials": [
+    { "documentId": "m1", "publishedAt": "2026-01-01T00:00:00Z", "nameAr": "ذهب", "nameEn": "Gold", "type": "medium" },
+    { "documentId": "m2", "publishedAt": "2026-01-01T00:00:00Z", "nameEn": "Support", "type": "support" }
+  ],
+  "themes": [
+    { "documentId": "t2", "publishedAt": "2026-01-01T00:00:00Z", "labelEn": "Art" },
+    { "documentId": "t1", "publishedAt": "2026-01-01T00:00:00Z", "labelEn": "Art", "labelAr": "فن" },
+    { "documentId": "t3", "publishedAt": null, "labelEn": "DRAFT" }
+  ],
+  "workType": { "documentId": "k1", "publishedAt": "2026-01-01T00:00:00Z", "slug": "book", "labelEn": "Book" },
+  "reviewStatus": "PRIVATE", "reviewNotes": "PRIVATE", "reviewedAt": "PRIVATE", "importProvenance": "PRIVATE",
+  "agentCredits": [{ "agent": { "nameEn": "PRIVATE" } }],
+  "media": [{ "url": "PRIVATE" }],
+  "stories": [{ "titleAr": "PRIVATE" }],
+  "localizations": [{ "publishedAt": null, "titleAr": "DRAFT" }]
+}
