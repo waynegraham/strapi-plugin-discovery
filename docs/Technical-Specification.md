@@ -6,6 +6,8 @@ See the [verified platform baseline](Platform.md) for existing code, version dif
 
 ## 1. Release contract
 
+[D01b](D01b.md) is a private offline projection from an isolated, read-only platform restore. Its nested relation mapping verifies the source data before live integration. An optional Strapi host imports the same published projection once into its own persistent database for browsing in Content Manager. Viewer edits remain local. D01b does not provide publication synchronization, platform editorial permissions or a production release.
+
 A visitor can find one public work by code, Arabic or English wording, transliteration, a controlled concept or a cross-language description. A curator can compare ranks, change a draft and measure its effect. A publisher can release or revert a tested configuration without redeploying Next.js. An operator can rebuild the entire index from Strapi and PostgreSQL.
 
 Build a standalone TypeScript Strapi 5 plugin. Keep project field paths, vocabularies and site links in an AlMadar adapter. The existing [community implementation](https://github.com/davideddr/strapi-plugin-opensearch) is a reference for synchronization and alias management. Its per-locale indexing model differs from this design. Verify licensing before importing any code.

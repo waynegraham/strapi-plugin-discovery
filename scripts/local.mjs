@@ -1,9 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { createHash, randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { localKeys } from './local-keys.mjs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
-import { z } from 'zod';
 import { readSnapshot } from './snapshot.mts';
 import { importWorks } from './library.mjs';
 
@@ -25,23 +24,9 @@ if (!/^(unix|npipe):\/\//.test(dockerHost) || (process.env.DOCKER_HOST && proces
 
 // Generate once per checkout. The database and engine live in dedicated named volumes.
 const stateFile = '.local/library.json';
-const secret = () => randomBytes(32).toString('hex');
-const key = z.string().regex(/^[a-f0-9]{64}$/);
-const schema = z.strictObject({
-  DISCOVERY_TEST_PASSWORD: key, ADMIN_JWT_SECRET: key, API_TOKEN_SALT: key,
-  TRANSFER_TOKEN_SALT: key, ENCRYPTION_KEY: key, APP_KEYS: z.string().regex(/^[a-f0-9]{64},[a-f0-9]{64}$/),
-});
-if (!existsSync(stateFile)) {
-  if (mode !== 'import') throw new Error('Run npm run import:snapshot first');
-  mkdirSync('.local', { recursive: true, mode: 0o700 });
-  const keys = Object.fromEntries(Object.keys(schema.shape).map(k => [k, secret()]));
-  keys.APP_KEYS += ',' + secret();
-  writeFileSync(stateFile, JSON.stringify(keys), { mode: 0o600, flag: 'wx' });
-}
-const settings = schema.safeParse(JSON.parse(readFileSync(stateFile, 'utf8')));
-if (!settings.success) throw new Error('Invalid local library settings');
-Object.assign(process.env, settings.data, { DISCOVERY_ENGINE_VERSION: '3.9.0' });
-const project = 'discovery-library-' + createHash('sha256').update(settings.data.API_TOKEN_SALT).digest('hex').slice(0, 12);
+const keys = localKeys(stateFile, mode === 'import');
+Object.assign(process.env, keys, { DISCOVERY_ENGINE_VERSION: '3.9.0' });
+const project = 'discovery-library-' + createHash('sha256').update(keys.API_TOKEN_SALT).digest('hex').slice(0, 12);
 const compose = (...params) => execFileSync('docker', [
   'compose', '-p', project, '-f', 'compose.yaml', '-f', 'compose.local.yaml', ...params,
 ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });

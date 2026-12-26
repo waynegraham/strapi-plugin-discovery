@@ -1,0 +1,52 @@
+services:
+  viewer:
+    image: postgres:17
+    profiles: [viewer]
+    environment:
+      POSTGRES_USER: discovery
+      POSTGRES_DB: discovery
+      POSTGRES_PASSWORD: ${DISCOVERY_TEST_PASSWORD:-}
+    ports:
+      - "127.0.0.1::5432"
+    volumes:
+      - viewer:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "discovery", "-d", "discovery"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+  postgres:
+    image: postgres:17
+    network_mode: none
+    command: ["postgres", "-c", "listen_addresses=", "-c", "log_min_error_statement=panic", "-c", "log_error_verbosity=terse"]
+    environment:
+      POSTGRES_PASSWORD: ${DISCOVERY_RESTORE_PASSWORD:?Use the platform npm commands}
+    volumes:
+      - source:/var/lib/postgresql/data
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres && test -s /var/lib/postgresql/data/postmaster.pid && test \"$(head -1 /var/lib/postgresql/data/postmaster.pid)\" = 1"]
+      interval: 2s
+      retries: 45
+      timeout: 3s
+  opensearch:
+    image: opensearchproject/opensearch:3.9.0
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: "true"
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+    ports:
+      - "127.0.0.1::9200"
+    volumes:
+      - engine:/usr/share/opensearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=3s' | grep -Eq '\"status\" *: *\"(green|yellow)\"'"]
+      interval: 4s
+      timeout: 5s
+      retries: 40
+volumes:
+  viewer:
+  source:
+  engine:

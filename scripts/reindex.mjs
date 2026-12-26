@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { Client } from '@opensearch-project/opensearch';
 import { readWorks } from './library.mjs';
 
@@ -14,13 +15,16 @@ const mappings = {
 
 // Offline local rebuild. Keep the old generation, and only move the alias after validation.
 export async function reindex(app, node, alias) {
+  return buildIndex(await readWorks(app, 'published'), node, alias);
+}
+
+export async function buildIndex(works, node, alias, additionalFields = {}) {
   if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(node) ||
-      !/^discovery-(library|[0-9a-f]{16})-works$/.test(alias))
+      !/^discovery-(library|platform|[0-9a-f]{16})-works$/.test(alias))
     throw new Error('Expected an isolated local engine and index prefix');
   const client = new Client({ node });
   const index = alias + '-' + randomUUID();
   try {
-    const works = await readWorks(app, 'published');
     for (const work of works) {
       if (!work.titleAr?.trim()) {
         delete work.titleAr;
@@ -28,7 +32,9 @@ export async function reindex(app, node, alias) {
       }
     }
     await client.indices.create({
-      index, body: { settings: { number_of_replicas: 0 }, mappings },
+      index, body: { settings: { number_of_replicas: 0 }, mappings: {
+        ...mappings, properties: { ...mappings.properties, ...additionalFields },
+      } },
     });
     for (let i = 0; i < works.length; i += 100) {
       const body = works.slice(i, i + 100).flatMap(work => [
@@ -42,9 +48,10 @@ export async function reindex(app, node, alias) {
     if (count !== works.length) throw new Error('Local index count mismatch');
     for (let i = 0; i < works.length; i += 100) {
       const ids = works.slice(i, i + 100).map(w => w.documentId);
-      const { body } = await client.mget({ index, body: { ids }, _source: false });
-      if (body.docs.some((doc, j) => !doc.found || doc._id !== ids[j]))
-        throw new Error('Local index ID verification failed');
+      const { body } = await client.mget({ index, body: { ids } });
+      if (body.docs.length !== ids.length || body.docs.some((doc, j) =>
+        !doc.found || doc._id !== ids[j] || !isDeepStrictEqual(doc._source, works[i + j])))
+        throw new Error('Local index document verification failed');
     }
     const previous = (await client.indices.existsAlias({ name: alias })).body
       ? Object.keys((await client.indices.getAlias({ name: alias })).body) : [];

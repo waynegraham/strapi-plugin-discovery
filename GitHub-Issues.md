@@ -31,6 +31,20 @@ Seed a separate persistent Discovery host from a verified local Search Lab copy.
 - [x] Rebuild a local index from published allowlisted fields and verify counts and withdrawal using synthetic tests.
 - [x] Document the persistent host, isolation, rollback and verification in [docs/D01a.md](docs/D01a.md).
 
+## [D01b] Restore an isolated AlMadar catalog for relation-aware indexing
+
+Milestone M1 · Depends on D01a
+
+Restore a verified local PostgreSQL dump for offline indexing. Keep the Search Lab library intact. The full editorial host and live event checks remain separate.
+
+### Acceptance criteria
+
+- [x] Verify the archive and restore into an isolated project with account, session, token and webhook data excluded.
+- [x] Verify foreign keys, index validity, publication counts and read-only defaults.
+- [x] Index published Works with allowlisted published relations and verify document contents before alias activation.
+- [x] Import that projection into a separate persistent Strapi Content Manager and verify Work links and agent credits.
+- [x] Exercise draft and hidden relations and Arabic search with synthetic fixtures. Document [operation and rollback](docs/D01b.md).
+
 ## [D02] Validate host compatibility and event delivery
 
 Milestone M1 · Depends on D01

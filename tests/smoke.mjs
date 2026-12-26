@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { Client } from '@opensearch-project/opensearch';
 import { importWorks } from '../scripts/library.mjs';
 import { reindex } from '../scripts/reindex.mjs';
+import { testPlatformProjection } from './platform-smoke.mjs';
 
 export async function runSmoke(app, origin) {
   const index = process.env.DISCOVERY_TEST_INDEX;
@@ -11,6 +12,8 @@ export async function runSmoke(app, origin) {
   assert.match(node, /^http:\/\/127\.0\.0\.1:\d+$/);
 
   const statusUrl = origin + '/discovery/status';
+  assert.equal((await fetch(origin + '/favicon.ico')).status, 200);
+  assert.equal((await fetch(origin + '/admin/init')).status, 200);
   assert.equal((await fetch(statusUrl)).status, 401);
   const registration = await fetch(origin + '/admin/register-admin', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -63,6 +66,7 @@ export async function runSmoke(app, origin) {
     await works.unpublish({ documentId: seed.documentId });
     assert.equal((await reindex(app, node, alias)).count, 0);
     assert.equal((await reader.count({ index: alias })).body.count, 0);
+    await testPlatformProjection(app, reader, node, alias);
   } finally {
     await reader.close();
   }

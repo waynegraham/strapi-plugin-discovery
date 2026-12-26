@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 
 const mode = process.argv[2];
 if (!['test', 'browser', 'start', 'worker'].includes(mode)) throw new Error('Unknown harness mode');
+if (mode === 'start') console.log('This example starts empty. Use npm run platform:start for the restored catalog on port 1339.');
 const secret = () => randomBytes(32).toString('hex');
 const project = 'discovery-' + secret().slice(0, 16);
 const version = process.env.DISCOVERY_ENGINE_VERSION ?? '3.9.0';

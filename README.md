@@ -2,6 +2,12 @@
 
 D01 provides an installable Strapi 5 plugin and an isolated example app. Its bilingual admin page checks the OpenSearch connection. Public search, production indexing, configuration releases and queue processing are later milestones in the [roadmap](docs/Roadmap.md).
 
+## Browse and index a restored platform catalog
+
+After the [D01b restore](docs/D01b.md), run `npm run platform:start` and open [Strapi admin on 1339](http://127.0.0.1:1339/admin). Register a local administrator on first use. Select **Content Manager → Work** or browse the related collections. The first start imports published Works and their eligible links into a persistent viewer database. Later starts reuse it. To import without starting the web server, run `npm run platform:import`.
+
+Run `npm run platform:check` for database checks, the OpenSearch address and counts by relation. Rebuild from the read-only restore with `npm run platform:reindex`. Viewer edits stay local. Run `npm run platform:stop` to shut down Strapi and its Docker services together.
+
 ## Open the local snapshot
 
 The [D01a local library](docs/D01a.md) keeps a private Search Lab snapshot in a separate persistent database. Once the data has been imported, run `npm run start:local` and open [Content Manager → Work](http://127.0.0.1:1338/admin). Stop Strapi with Ctrl+C, then use `npm run stop:local` to stop its containers without removing data.

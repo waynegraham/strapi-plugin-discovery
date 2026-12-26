@@ -8,6 +8,7 @@ Read Technical-Specification.md, Roadmap.md and the relevant D-number in GitHub-
 - Run npm ci, npm run lint, npm run typecheck, npm run build, npm test, npm run test:integration and npm run worker. For UI checks install Chromium with npx playwright install chromium and run npm run test:e2e. Rebuild after editing the plugin. The harness manages disposable Compose services.
 - Use isolated databases and index prefixes per test run. Use synthetic or cleared fixtures. Never point tests at a live cluster.
 - D01a uses a separate private local library. Keep data/, .local/, snapshots and collection-derived artifacts out of Git and CI. Use only the disposable harness for automated checks.
+- D01b restores a private platform archive for offline indexing. Never point the minimal Strapi host at that database. Use npm run platform:check for aggregate verification and npm run platform:start for the separate published catalog viewer. Keep all dumps and connection state private.
 
 ## Implementation rules
 
