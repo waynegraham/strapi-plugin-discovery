@@ -37,7 +37,7 @@
   },
   {
     "title": "[D08] Rebuild generations under concurrent edits",
-    "body": "Milestone M2 · Depends on D06, D07\n\nAdd watermark replay, write barrier, validation and generation aliases.\n\n### Acceptance criteria\n\n- [ ] Writes during backfill survive cutover including deletes.\n- [ ] Crash before activation leaves old generation readable and resumable.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
+    "body": "Milestone M2 · Depends on D06, D07\n\nAdd watermark replay, write barrier, validation and generation aliases.\n\n### Acceptance criteria\n\n- [x] Writes during backfill survive cutover including deletes.\n- [x] Crash before activation leaves old generation readable and resumable.\n- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee [D08 verification and operator commands](docs/D08.md), the [concurrent rebuild and rollback tests](tests/compat/rebuild.mjs) and the [separate worker probe](scripts/example-worker.mjs). The release is lexical only. D09 adds bilingual BM25 planning.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
   },
   {
     "title": "[D09] Implement bilingual BM25 planning",

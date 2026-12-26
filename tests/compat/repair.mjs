@@ -147,7 +147,12 @@ export async function testRepair(app, worker, client, index, alias) {
   assert.equal((await state(c)).applied, 51);
   assert.equal((await read(c)).title.en, 'D07-C');
   assert.equal((await sync.reconcile()).drift, 0);
-  if (app.contentType(uid).attributes.gallery)
+  if (app.contentType(uid).attributes.gallery) {
     assert.equal((await client.exists({ index: alias, id: 'api::other.other:unmanaged0' })).body, true);
+    // Remove only the synthetic extra collection before D08 checks the entire release.
+    const result = await client.bulk({ index, refresh: true, body: Array.from({ length: 201 },
+      (_, n) => ({ delete: { _id: 'api::other.other:unmanaged' + n } })) });
+    assert.equal(result.body.errors, false);
+  }
   console.log('D07 incomplete scan, missed change and deletion, missing engine document and zero drift passed');
 }

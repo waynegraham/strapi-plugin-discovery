@@ -45,7 +45,7 @@ try {
     }
   }
 } catch {
-  console.error('Discovery worker or operator command failed. Check the target and current quarantine version.');
+  console.error('Discovery worker or operator command failed. Check the target, release epoch and job state.');
   process.exitCode = 1;
 } finally {
   await scan;

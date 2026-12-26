@@ -1,6 +1,6 @@
 # Strapi Discovery
 
-Strapi Discovery provides an installable Strapi 5 plugin and an isolated example app. Its bilingual admin page checks the OpenSearch connection. The [D06 worker](docs/D06.md) synchronizes published Works and [D07](docs/D07.md) propagates authority changes and repairs drift. Public search, production indexing and configuration releases are later milestones in the [roadmap](docs/Roadmap.md).
+Strapi Discovery provides an installable Strapi 5 plugin and an isolated example app. Its bilingual admin page checks the OpenSearch connection. The [D06 worker](docs/D06.md) synchronizes published Works and [D07](docs/D07.md) propagates authority changes and repairs drift. [D08](docs/D08.md) rebuilds lexical generations while editing continues and supports validated cutover and rollback. Public search, production indexing and configuration releases are later milestones in the [roadmap](docs/Roadmap.md).
 
 ## Browse and index a restored platform catalog
 
@@ -43,7 +43,7 @@ After the build, run these checks independently. Rebuild after changes to plugin
 | `npm run test:bundle` | Rebuild the plugin and example, then scan admin code and build logs for synthetic credentials |
 | `npm test` | Compiled plugin settings, TLS and credential isolation, both catalogs, import boundaries, the [D04 public Work snapshot](docs/D04.md) and [D05 mapping version](docs/D05.md). Requires the OpenSSL CLI on PATH. |
 | `npm run test:integration` | Real Strapi, PostgreSQL and OpenSearch, all five admin permissions, [Arabic and English analyzer cases](tests/fixtures/analysis.json), source preservation and search collisions |
-| `npm run test:compat` | [D02 publication and rollback matrix](docs/D02.md), alias and vector checks, [D04 projections](docs/D04.md), [D06 queue and withdrawals](docs/D06.md), [D07 rename, unlink, reconciliation and quarantine replay](docs/D07.md). Also supports a packed plugin with the platform lockfile. |
+| `npm run test:compat` | [D02 publication and rollback matrix](docs/D02.md), alias and vector checks, [D04 projections](docs/D04.md), [D06 queue and withdrawals](docs/D06.md), [D07 authority updates and repair](docs/D07.md) and [D08 rebuild, crash recovery and rollback](docs/D08.md). Also supports a packed plugin with the platform lockfile. |
 | `npm run worker` | Launches a separate worker process, checks real publication and removal in disposable OpenSearch, then exits without opening an HTTP listener |
 | `npx playwright install chromium` then `npm run test:e2e` | Integration checks plus keyboard navigation, direction and screenshots in test-results/ |
 

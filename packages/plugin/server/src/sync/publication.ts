@@ -10,6 +10,8 @@ import { write } from './write';
 import { captureAuthority } from './authority';
 import { hash, invalidate, links, replaceLinks, state, storedLinks, type Reader } from './state';
 import { reconcile } from './reconcile';
+import { rebuilds } from './rebuild';
+import { release, writeTargets, type Catalog } from './release';
 
 const authorities = new Set<string>(Object.values(authorityUids));
 const actions = new Set(['create', 'update', 'publish', 'unpublish', 'delete']);
@@ -38,13 +40,13 @@ function nativeReader(strapi: Core.Strapi, uid: UID.ContentType) {
 export function publicationSync({ strapi }: { strapi: Core.Strapi }) {
   const { db } = strapi;
   const readers = new Map<string, Reader>();
-  let generation: string | undefined;
-  let mappingHash: string;
+  let catalog: Catalog | undefined;
 
-  function target() {
-    if (!generation) throw new Error('Discovery sync is disabled');
-    return generation;
+  function configured() {
+    if (!catalog) throw new Error('Discovery sync is disabled');
+    return catalog;
   }
+  const target = () => configured().stream;
 
   function parse(value: unknown) {
     const job = invalidation.safeParse(value);
@@ -54,15 +56,16 @@ export function publicationSync({ strapi }: { strapi: Core.Strapi }) {
   }
 
   async function enable(input: unknown) {
-    if (generation) throw new Error('Discovery sync already configured');
+    if (catalog) throw new Error('Discovery sync already configured');
     const config = syncTarget.parse(input);
     if (config.nativeUid && authorities.has(config.nativeUid)) throw new Error('Expected a separate collection');
     const template = workTemplate(config.prefix);
-    mappingHash = template.body._meta.mappingHash;
+    const { mappingHash } = template.body._meta;
     readers.set(work, strapi.plugin('discovery').service('workProjection').read);
     if (config.nativeUid) readers.set(config.nativeUid, nativeReader(strapi, config.nativeUid as UID.ContentType));
-    await migrate(db);
-    generation = template.name + '-' + config.generation;
+    const stream = template.name + '-' + config.generation;
+    await migrate(db, stream, config.prefix, config.generation, mappingHash);
+    catalog = { stream, prefix: config.prefix, name: template.name, mappingHash };
 
     strapi.documents.use(async ({ uid, params, action }, next) => {
       if ((!readers.has(uid) && !authorities.has(uid)) || !actions.has(action)) return next();
@@ -71,6 +74,7 @@ export function publicationSync({ strapi }: { strapi: Core.Strapi }) {
       const prior = 'documentId' in params ? params.documentId : undefined;
       const identity = (result: unknown) => prior ? documentId.parse(prior) : z.object({ documentId }).parse(result).documentId;
       const capture = () => db.transaction(async ({ trx }) => {
+        await release(trx, configured(), 'share');
         const read = readers.get(work)!;
         if (authorities.has(uid))
           return captureAuthority<Awaited<ReturnType<typeof next>>>(
@@ -91,6 +95,7 @@ export function publicationSync({ strapi }: { strapi: Core.Strapi }) {
     const job = parse(value);
     const key = { generation: job.generation, uid: job.uid, document_id: job.documentId };
     return db.transaction(async ({ trx }) => {
+      const indices = await writeTargets(trx, configured());
       // Keep this lock through the external write. A competing worker or edit
       // cannot advance this key between the published read and acknowledgement.
       const row = await trx(state).where(key).forUpdate().first();
@@ -99,7 +104,8 @@ export function publicationSync({ strapi }: { strapi: Core.Strapi }) {
       const record = await readers.get(job.uid)!(job.documentId);
       const client = strapi.plugin('discovery').service('connection').indexingClient();
       if (!client) throw new Error('Indexing unavailable');
-      await write(client, job, record, mappingHash);
+      for (const generation of indices)
+        await write(client, { ...job, generation }, record, configured().mappingHash);
       await replaceLinks(trx, key, links(record));
       await trx(state).where(key).update({
         applied: job.version, last_error: null, updated_at: trx.fn.now(),
@@ -120,6 +126,7 @@ export function publicationSync({ strapi }: { strapi: Core.Strapi }) {
     const job = parse(value);
     const key = { generation: job.generation, uid: job.uid, document_id: job.documentId };
     return db.connection.transaction(async trx => {
+      await release(trx, configured(), 'share');
       const row = await trx(state).where({ ...key, dirty: true, desired: job.version, last_error: 'quarantined' })
         .forUpdate().first();
       if (!row) throw new Error('Quarantined version no longer current');
@@ -135,7 +142,8 @@ export function publicationSync({ strapi }: { strapi: Core.Strapi }) {
   }
 
   return { enable, target, parse, apply, failed, retry, quarantine,
-    reconcile: () => reconcile(strapi, target(), readers, mappingHash, false),
-    nightly: () => reconcile(strapi, target(), readers, mappingHash, true),
+    ...rebuilds(strapi, readers, configured),
+    reconcile: () => reconcile(strapi, configured(), readers, false),
+    nightly: () => reconcile(strapi, configured(), readers, true),
   };
 }

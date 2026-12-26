@@ -3,6 +3,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { openQueue } from '../../worker/queue.mts';
 import { operate } from '../../worker/operations.mts';
 import { testRepair } from './repair.mjs';
+import { testRebuild } from './rebuild.mjs';
 
 const uid = 'api::work.work';
 const nativeUid = 'api::localized-item.localized-item';
@@ -206,6 +207,7 @@ export async function testSync(app, Client, node, prefix) {
     assert.equal(await worker.consume(), 'removed');
     assert.equal((await retryState()).dirty, false);
     console.log('D07 five failures, sanitized quarantine, guarded replay and later removal passed');
+    await testRebuild(app, worker, client, prefix);
   } finally {
     await worker?.close();
     await client.close();

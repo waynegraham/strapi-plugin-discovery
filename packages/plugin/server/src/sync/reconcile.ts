@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { workUid } from '../projection/almadar';
 import { documentId } from '../projection/document';
 import { indexIds, inventory } from './inventory';
+import { release, type Catalog } from './release';
 import { hash, invalidate, links, replaceLinks, state, storedLinks, type Reader } from './state';
 
 const scans = 'discovery_sync.scans';
@@ -11,7 +12,7 @@ const saved = z.object({
   last_error: z.string().nullable(), stalled: z.boolean(), applied: z.int().nonnegative(),
 });
 
-async function publishedIds(strapi: Core.Strapi, uid: string) {
+export async function publishedIds(strapi: Core.Strapi, uid: string) {
   const documents = strapi.documents(uid as UID.ContentType);
   const result = new Set<string>();
   for (const locale of uid === workUid ? [undefined] : ['ar', 'en']) {
@@ -35,13 +36,14 @@ async function publishedIds(strapi: Core.Strapi, uid: string) {
   return result;
 }
 
-export async function reconcile(strapi: Core.Strapi, generation: string, readers: Map<string, Reader>,
-  mappingHash: string, nightly: boolean) {
+export async function reconcile(strapi: Core.Strapi, catalog: Catalog, readers: Map<string, Reader>, nightly: boolean) {
+  const { stream: generation, mappingHash } = catalog;
   const { db } = strapi;
   if (db.inTransaction()) throw new Error('Reconciliation requires its own transaction');
   return db.transaction(async ({ trx }) => {
     // A partial inventory or concurrent write conflict rolls back every repair.
     await trx.raw('set transaction isolation level repeatable read');
+    const { index } = await release(trx, catalog, 'share');
     const lock = await trx.raw('select pg_try_advisory_xact_lock(hashtext(?)) as held', ['scan:' + generation]);
     if (!lock.rows[0].held) return null;
     const previous = await trx(scans).where({ generation }).first();
@@ -50,7 +52,7 @@ export async function reconcile(strapi: Core.Strapi, generation: string, readers
       .first())) return null;
     const client = strapi.plugin('discovery').service('connection').indexingClient();
     if (!client) throw new Error('Indexing unavailable');
-    const indexed = await indexIds(client, generation, mappingHash);
+    const indexed = await indexIds(client, index, mappingHash);
     const stats = { scanned: 0, drift: 0, queued: 0, quarantined: 0, pending: 0, edges: 0 };
     for (const [uid, read] of readers) {
       const published = await publishedIds(strapi, uid);
@@ -62,7 +64,7 @@ export async function reconcile(strapi: Core.Strapi, generation: string, readers
         if (id.startsWith(uid + ':')) ids.add(documentId.parse(id.slice(uid.length + 1)));
       }
       const ordered = [...ids].sort();
-      const actual = await inventory(client, generation, uid, ordered);
+      const actual = await inventory(client, index, uid, ordered);
       for (const id of ordered) {
         const key = { generation, uid, document_id: id };
         const row = applied.get(id);

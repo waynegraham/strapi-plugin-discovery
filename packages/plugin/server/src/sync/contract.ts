@@ -3,9 +3,10 @@ import { namespace } from '../search-core/work-template';
 import { documentId } from '../projection/document';
 
 const uid = z.string().max(128).regex(/^api::[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/);
+export const tag = z.string().regex(/^g[1-9][0-9]{0,15}$/);
 export const syncTarget = z.strictObject({
   prefix: namespace,
-  generation: z.string().regex(/^g[1-9][0-9]{0,15}$/),
+  generation: tag,
   nativeUid: uid.refine(value => value !== 'api::work.work').optional(),
 });
 export const invalidation = z.strictObject({

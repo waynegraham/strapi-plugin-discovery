@@ -147,9 +147,11 @@ Add watermark replay, write barrier, validation and generation aliases.
 
 ### Acceptance criteria
 
-- [ ] Writes during backfill survive cutover including deletes.
-- [ ] Crash before activation leaves old generation readable and resumable.
-- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+- [x] Writes during backfill survive cutover including deletes.
+- [x] Crash before activation leaves old generation readable and resumable.
+- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
+
+See [D08 verification and operator commands](docs/D08.md), the [concurrent rebuild and rollback tests](tests/compat/rebuild.mjs) and the [separate worker probe](scripts/example-worker.mjs). The release is lexical only. D09 adds bilingual BM25 planning.
 
 See Technical-Specification.md and Roadmap.md for contracts and release gates.
 

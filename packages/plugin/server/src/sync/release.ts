@@ -1,0 +1,36 @@
+import { z } from 'zod';
+import { tag } from './contract';
+import type { Sql } from './state';
+
+export const releases = 'discovery_sync.releases';
+export const generations = 'discovery_sync.generations';
+export type Catalog = { stream: string; prefix: string; name: string; mappingHash: string };
+
+export function destination(catalog: Catalog, generation: string) {
+  const suffix = tag.parse(generation);
+  return {
+    generation: suffix, index: catalog.name + '-' + suffix,
+    alias: catalog.prefix + '-release-' + suffix, mappingHash: catalog.mappingHash,
+  };
+}
+
+// All journal producers, workers and backfill batches take SHARE before
+// touching source/state. UPDATE fences them for watermark and cutover.
+// Ordinary readers use MVCC and can still resolve the last committed release.
+export async function release(db: Sql, catalog: Catalog, lock?: 'share' | 'update') {
+  const query = db(releases).where({ stream: catalog.stream }).first();
+  if (lock === 'share') query.forShare();
+  if (lock === 'update') query.forUpdate();
+  const row = z.object({
+    prefix: z.literal(catalog.prefix), mapping_hash: z.literal(catalog.mappingHash),
+    active: tag, previous: tag.nullable(), epoch: z.int32().positive(),
+  }).parse(await query);
+  return Object.freeze({ ...destination(catalog, row.active), previous: row.previous, epoch: row.epoch });
+}
+
+export async function writeTargets(trx: Sql, catalog: Catalog) {
+  const active = await release(trx, catalog, 'share');
+  const retained = await trx(generations).where({ stream: catalog.stream })
+    .whereRaw('keep_until > clock_timestamp()').pluck('tag');
+  return [active.index, ...retained.map(value => destination(catalog, value).index)];
+}

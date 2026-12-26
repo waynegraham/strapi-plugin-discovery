@@ -62,6 +62,8 @@ Use strict mappings. IDs, codes and locales are keyword fields, years are intege
 
 Rebuild into a new physical index from a recorded watermark. Replay changes through a write barrier, compare IDs, locale sets, sample queries and vector coverage, then activate. Resolve a single immutable release per request with a generation-specific read alias. Switch the PostgreSQL pointer transactionally after creating that alias. Keep the prior generation synchronized during a proposed seven-day rollback window. Validate freshness before reversal. Never assume a database transaction also commits an OpenSearch operation.
 
+[D08](D08.md) implements the lexical subset with a fixed D05 mapping fingerprint, monotonically increasing release epoch and generation tag. The original D06 queue name stays stable. The server resolves `publicationSync.release()` once for each read operation. Activation and rollback require the expected epoch and an audit entry. The lexical template has no model or vector fields. Future configuration releases must bind a frozen revision, and vector generations must add model and coverage checks before activation.
+
 ## 4. Retrieval
 
 [D05 Work template v1](D05.md) indexes unstemmed text at each localized path. Use `.exact` for original whole values, English `.folded` for transliteration, and `.stemmed` only for titles and descriptions. `identifier.normalized` is a single keyword with case and decimal digits normalized, preserving separators. Ranking and field weights belong to D09.
