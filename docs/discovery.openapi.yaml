@@ -1,0 +1,163 @@
+openapi: 3.1.0
+info:
+  title: Discovery published Works
+  version: 1.0.0
+paths:
+  /api/discovery/config:
+    get:
+      operationId: discoveryConfig
+      responses:
+        '200':
+          description: Public options in display order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [locales, profiles, limits, facets]
+                properties:
+                  locales: { type: array, items: { $ref: '#/components/schemas/Language' } }
+                  profiles: { type: array, items: { const: lexical } }
+                  limits:
+                    type: object
+                    properties:
+                      query: { const: 256 }
+                      pageSize: { const: 48 }
+                      facets: { const: 12 }
+                      filterValues: { const: 20 }
+                  facets:
+                    type: array
+                    items:
+                      type: object
+                      required: [key, en, ar]
+                      properties:
+                        key: { $ref: '#/components/schemas/Facet' }
+                        en: { type: string }
+                        ar: { type: string }
+        '404': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/discovery/search:
+    post:
+      operationId: searchWorks
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Request' }
+            example:
+              query: Ottoman مصحف
+              locale: ar
+              filters: { institutionIds: [i1], year: [1500, 1600] }
+              facets: [themeIds]
+      responses:
+        '200':
+          description: Visible Works and exact counts across all pages
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Results' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+components:
+  responses:
+    Error:
+      description: Invalid request, unavailable host, changed snapshot, rate limit or engine failure
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error:
+                type: object
+                required: [code, requestId]
+                properties:
+                  code: { type: string }
+                  requestId: { type: string, format: uuid }
+  schemas:
+    Language: { type: string, enum: [ar, en] }
+    Facet: { type: string, enum: [institutionIds, galleryIds, editionIds, materialIds, themeIds, workTypeIds] }
+    Id: { type: string, pattern: '^[A-Za-z0-9_-]{1,255}$' }
+    Ids:
+      type: array
+      minItems: 1
+      maxItems: 20
+      items: { $ref: '#/components/schemas/Id' }
+    Year:
+      description: Inclusive Gregorian years in ascending order
+      type: array
+      minItems: 2
+      maxItems: 2
+      items: { type: integer, format: int32 }
+    Request:
+      type: object
+      additionalProperties: false
+      required: [query]
+      properties:
+        query: { type: string, maxLength: 256, description: Up to 256 UTF-16 code units. Blank selects browse. }
+        locale: { $ref: '#/components/schemas/Language', default: en }
+        profile: { const: lexical }
+        page: { type: integer, minimum: 1, maximum: 1000000, default: 1 }
+        pageSize: { type: integer, minimum: 1, maximum: 48, default: 24 }
+        snapshot: { type: string, format: uuid }
+        facets:
+          type: array
+          uniqueItems: true
+          maxItems: 12
+          items: { $ref: '#/components/schemas/Facet' }
+        filters:
+          type: object
+          additionalProperties: false
+          properties:
+            institutionIds: { $ref: '#/components/schemas/Ids' }
+            galleryIds: { $ref: '#/components/schemas/Ids' }
+            editionIds: { $ref: '#/components/schemas/Ids' }
+            materialIds: { $ref: '#/components/schemas/Ids' }
+            themeIds: { $ref: '#/components/schemas/Ids' }
+            workTypeIds: { $ref: '#/components/schemas/Ids' }
+            year: { $ref: '#/components/schemas/Year' }
+    Results:
+      type: object
+      required: [items, facets, meta]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [documentId, identifier, title, locale, snippet]
+            properties:
+              documentId: { $ref: '#/components/schemas/Id' }
+              identifier: { type: string }
+              title: { type: string }
+              locale: { $ref: '#/components/schemas/Language' }
+              snippet: { type: string }
+              year: { $ref: '#/components/schemas/Year' }
+        facets:
+          type: object
+          propertyNames: { $ref: '#/components/schemas/Facet' }
+          additionalProperties:
+            type: array
+            items:
+              type: object
+              required: [id, label, locale, count]
+              properties:
+                id: { $ref: '#/components/schemas/Id' }
+                label: { type: string }
+                locale: { $ref: '#/components/schemas/Language' }
+                count: { type: integer, minimum: 1 }
+        meta:
+          type: object
+          additionalProperties: false
+          required: [release, effectiveMode, scope, total, page, pageSize, hasMore, snapshot]
+          properties:
+            release: { type: string }
+            effectiveMode: { enum: [lexical, browse] }
+            scope: { const: all }
+            total: { type: integer, minimum: 0 }
+            page: { type: integer, minimum: 1 }
+            pageSize: { type: integer, minimum: 1, maximum: 48 }
+            hasMore: { type: boolean }
+            snapshot: { type: string, format: uuid }

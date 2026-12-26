@@ -4,10 +4,10 @@ import { documentId } from '../projection/document';
 
 type Query = Types.Common_QueryDsl.QueryContainer;
 const languages = ['ar', 'en'] as const;
-const facets = ['institutionIds', 'galleryIds', 'editionIds', 'materialIds', 'themeIds', 'workTypeIds'] as const;
+export const facets = ['institutionIds', 'galleryIds', 'editionIds', 'materialIds', 'themeIds', 'workTypeIds'] as const;
 const ids = z.array(documentId).min(1).max(20);
 const interval = z.tuple([z.int32(), z.int32()]).refine(([start, end]) => start <= end);
-const request = z.strictObject({
+export const request = z.strictObject({
   query: z.string().max(256).trim(),
   filters: z.strictObject({
     institutionIds: ids.optional(), galleryIds: ids.optional(), editionIds: ids.optional(),

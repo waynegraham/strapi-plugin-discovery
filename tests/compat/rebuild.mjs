@@ -172,6 +172,12 @@ export async function testRebuild(app, worker, client, prefix) {
   assert.deepEqual(english.title, { en: 'Updated' });
   assert.equal(english.description, undefined);
   assert.deepEqual(english.authorities[0].label, { en: renamed });
+  const catalog = plugin.service('catalogSearch');
+  const request = { query: renamed, filters: { institutionIds: [institution] }, locale: 'ar',
+    facets: ['institutionIds'], profile: 'lexical', page: 1, pageSize: 24 };
+  const eligible = await catalog.search(request, false);
+  assert.deepEqual(eligible.matches.map(m => m.source.documentId), [changed]);
+  assert.deepEqual(eligible.matches[0].source.authorities[0].label, { en: renamed });
   assert.deepEqual((await get(alias, doc, native)).title, { en: 'Library' });
   await assert.rejects(activate(), /Stale release/);
   await assert.rejects(sync.step('g3'), /Stale rebuild/);
@@ -207,6 +213,9 @@ export async function testRebuild(app, worker, client, prefix) {
   const afterRollback = await search.search({ query: 'd08-new' });
   assert.equal(afterRollback.epoch, 3);
   assert.equal(afterRollback.total, 0);
+  await institutions.unpublish({ documentId: institution });
+  assert.equal((await catalog.search(request, false)).matches.length, 0);
+  console.log('D10 stale authority suppression and published Work visibility passed');
   console.log('D09 release-bound code, authority and withdrawal searches passed after activation and rollback');
   console.log('D08 retained writes, active reconciliation, fresh rollback, audit and expiry passed');
 }

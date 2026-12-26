@@ -37,7 +37,7 @@ export function queryFor(strapi: Core.Strapi, uid: UID.ContentType, selection: S
 
 // Document Service middleware can add fields to a result after selection.
 // Apply the effective schema again, including privacy rules on nested rows.
-function pick(row: unknown, query: Query): unknown {
+export function pick(row: unknown, query: Query): unknown {
   if (row == null) return row;
   if (Array.isArray(row)) return row.map(item => pick(item, query));
   if (typeof row !== 'object') throw new Error('Invalid published relation');

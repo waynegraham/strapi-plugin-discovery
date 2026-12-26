@@ -78,30 +78,30 @@ Rebuild into a new physical index from a recorded watermark. Replay changes thro
 
 ## 5. API and facet semantics
 
-The existing Next.js GET /api/v1/search contract stays in place. A future Works-only adapter will translate eligible requests behind a flag. The proposed Strapi endpoint POST /api/discovery/search accepts this example payload.
+The existing Next.js GET /api/v1/search contract stays in place. A future Works-only adapter will translate eligible requests behind a flag. The [D10 public API](D10.md) supports lexical search and browse on hosts with synchronization enabled. POST /api/discovery/search accepts this example payload.
 
 ```json
-{"query":"Ottoman مصحف","locale":"ar","profile":"balanced","filters":{"institutionIds":["i1"],"year":[1500,1600]},"facets":["themeIds"],"page":1,"pageSize":24}
+{"query":"Ottoman مصحف","locale":"ar","profile":"lexical","filters":{"institutionIds":["i1","i2"],"themeIds":["t1"],"year":[1500,1600]},"facets":["themeIds"],"page":1,"pageSize":20}
 ```
 
-Example response with one candidate.
+Example response with one verified Work.
 
 ```json
-{"items":[{"documentId":"w1","title":"مصحف مذهب","locale":"ar"}],"facets":{"themeIds":[{"id":"t1","label":"فن","count":1}]},"meta":{"release":"r12","effectiveMode":"hybrid","scope":"candidates","candidateCount":1,"hasMore":false,"warnings":[]}}
+{"items":[{"documentId":"w1","identifier":"MS-01","title":"مصحف عثماني","locale":"ar","snippet":"حبر وذهب على ورق","year":[1510,1560]}],"facets":{"themeIds":[{"id":"t1","label":"الخط","locale":"ar","count":1}]},"meta":{"release":"r2","effectiveMode":"lexical","scope":"all","total":1,"page":1,"pageSize":20,"hasMore":false,"snapshot":"67d18162-98d4-4368-9031-5055b647fa67"}}
 ```
 
 Allow only published profiles and configured fields. Limit input to 256 characters, 12 facets, 20 values per filter and 48 hits per page. Reject invalid ranges and unknown keys with 400, rate limits with 429 and backend failures with sanitized 503 plus request ID. Do not expose vectors, index names or raw errors. Return selected locale then published fallback with actual language. Never use raw HTML highlights.
 
-Use OR within a facet and AND across facets. Inclusive interval overlap requires dateStart ≤ requested end and dateEnd ≥ requested start. Exclude unknown dates from constrained searches. Count each work once per bucket under all active filters. Empty queries use filtered browse. Browse and lexical totals cover all matching records. Semantic and hybrid counts describe the entire deduplicated candidate window before pagination. Label this limit in both languages. Keep K fixed across pages, flag exhaustion and reset pagination on revision changes. Use a short-lived opaque snapshot token bound to query, filters and release for continued ranked pages. Recheck visibility on every page.
+Use OR within a facet and AND across facets. Inclusive interval overlap requires dateStart ≤ requested end and dateEnd ≥ requested start. Exclude unknown dates from constrained searches. Count each work once per bucket under all active filters. Empty queries use filtered browse. Browse and lexical totals cover all matching records. For future semantic and hybrid modes, counts describe the entire deduplicated candidate window before pagination. Label this limit in both languages. Keep K fixed across pages, flag exhaustion and reset pagination on revision changes. Use a short-lived opaque snapshot token bound to query, filters and release for continued ranked pages. Recheck visibility on every page.
 
-GET /api/discovery/config returns public labels, facet order, modes and limits. Keep suggestions and related works behind separate opt-in routes after v1. Publish an OpenAPI contract and typed Next.js example.
+GET /api/discovery/config returns public labels, facet order, modes and limits. Keep suggestions and related works behind separate opt-in routes after v1. See the [OpenAPI contract](discovery.openapi.yaml) and [typed Next.js example](../examples/next/discovery.ts).
 
 ## 6. Administrative workflows
 
 | Screen | Behavior |
 |---|---|
 | Health | Compare source, locale and embedding coverage. Show queue age, drift, quarantined jobs and rebuild progress. |
-| Basic Search Playground (D10a) | Try identifiers and bilingual queries, browse, filter by institution, theme and year, and page through the active release. Show elapsed time, total hits, rank, score when applicable, code, localized title, language and safe highlights. Link to Content Manager subject to Work read permission. |
+| [Basic Search Playground (D10a)](D10a.md) | Try identifiers and bilingual queries, browse, filter by institution, theme and year, and page through the active release. Show elapsed time, total hits, rank, score when applicable, code, localized title, language and safe highlights. Link to Content Manager subject to Work read permission. |
 | Fields and facets | Inspect schema, choose public fields, stable IDs, term or year range, label fallback, order, bucket limit and visibility. Flag missing paths. |
 | Languages and vocabulary | Compare analyzer tokens, manage exclusions and scoped rules, preview expansions, detect cycles and duplicate conflicts. |
 | Profiles | Edit boosts, language preference, K and fusion weights. Validate totals and preview against an immutable draft ID. |

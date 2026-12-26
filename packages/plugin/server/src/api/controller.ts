@@ -1,0 +1,93 @@
+import { randomUUID } from 'node:crypto';
+import type { Core } from '@strapi/strapi';
+import type { Context } from 'koa';
+import { workUid } from '../projection/almadar';
+import { hash } from '../sync/state';
+import { configuration, input, output, preview } from './contract';
+import { results } from './results';
+import type { catalogSearch } from './search';
+
+function fail(ctx: Context, status: number, code: string) {
+  ctx.status = status;
+  ctx.body = { error: { code, requestId: randomUUID() } };
+}
+
+export function discovery({ strapi }: { strapi: Core.Strapi }) {
+  const plugin = () => strapi.plugin('discovery');
+  const sessions = new Map<string, { digest: string; expires: number }>();
+  const rates = new Map<string, { count: number; expires: number }>();
+
+  function available(ctx: Context, admin: boolean) {
+    ctx.set('Cache-Control', 'no-store');
+    if (!admin && !plugin().service('publicationSync').enabled()) {
+      fail(ctx, 404, 'unavailable');
+      return false;
+    }
+    const now = Date.now();
+    const key = admin ? 'admin:' + ctx.state.user.id : ctx.ip;
+    let bucket = rates.get(key);
+    if (!bucket || bucket.expires <= now) {
+      for (const [id, entry] of rates) if (entry.expires <= now) rates.delete(id);
+      if (rates.size >= 10000) {
+        fail(ctx, 429, 'rate_limit');
+        return false;
+      }
+      bucket = { count: 0, expires: now + 60000 };
+      rates.set(key, bucket);
+    }
+    if (++bucket.count <= 60) return true;
+    ctx.set('Retry-After', String(Math.ceil((bucket.expires - now) / 1000)));
+    fail(ctx, 429, 'rate_limit');
+    return false;
+  }
+
+  async function execute(ctx: Context, admin: boolean) {
+    if (!available(ctx, admin)) return;
+    const started = performance.now();
+    const parsed = input.safeParse(ctx.request.body);
+    if (!parsed.success || Object.keys(ctx.query).length) return fail(ctx, 400, 'invalid_search');
+    const request = parsed.data;
+    try {
+      const catalog = plugin().service<ReturnType<typeof catalogSearch>>('catalogSearch');
+      const data = await catalog.search(request, admin);
+      if (!data) return fail(ctx, 503, 'missing_index');
+      const { release, matches, local } = data;
+      const { query, filters, locale, pageSize, page } = request;
+      const digest = hash([admin, release, query, filters, locale, pageSize, request.facets,
+        matches.map(m => [m.source.documentId, m.score])])!;
+      const now = Date.now();
+      for (const [id, session] of sessions) if (session.expires <= now) sessions.delete(id);
+      if (request.snapshot && sessions.get(request.snapshot)?.digest !== digest)
+        return fail(ctx, 409, 'results_changed');
+      const snapshot = request.snapshot ?? randomUUID();
+      if (!request.snapshot) {
+        if (sessions.size >= 2000) sessions.delete(sessions.keys().next().value!);
+        sessions.set(snapshot, { digest, expires: now + 120000 });
+      }
+      const { items, facets, total, hasMore } = results(matches, request);
+      const meta = { release, effectiveMode: query ? 'lexical' : 'browse', scope: 'all',
+        total, page, pageSize, hasMore, snapshot };
+      if (!admin) {
+        ctx.body = output.parse({ items: items.map(({ documentId, identifier, title, locale, snippet, year }) =>
+          ({ documentId, identifier, title, locale, snippet, year })), facets, meta });
+        return;
+      }
+      const checker = strapi.plugin('content-manager').service('permission-checker').create({
+        userAbility: ctx.state.userAbility, model: workUid,
+      });
+      const canOpen = checker.can.read() && !checker.requiresEntity.read();
+      ctx.body = preview.parse({
+        items: items.map(item => ({ ...item, canOpen })), facets,
+        meta: { ...meta, elapsedMs: Math.round(performance.now() - started), source: local ? 'snapshot' : 'live' },
+      });
+    } catch {
+      fail(ctx, 503, 'search_unavailable');
+    }
+  }
+
+  return {
+    config(ctx: Context) { if (available(ctx, false)) ctx.body = configuration; },
+    search: (ctx: Context) => execute(ctx, false),
+    preview: (ctx: Context) => execute(ctx, true),
+  };
+}

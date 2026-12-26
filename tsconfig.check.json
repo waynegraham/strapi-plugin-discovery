@@ -11,5 +11,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["packages/plugin/*/src", "worker", "scripts/*.mts"]
+  "include": ["packages/plugin/*/src", "worker", "scripts/*.mts", "examples/next/*.ts"]
 }

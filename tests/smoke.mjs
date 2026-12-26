@@ -7,6 +7,7 @@ import { testPlatformProjection } from './platform-smoke.mjs';
 import { checkAccess } from './access.mjs';
 import { testAnalysis } from './analysis.mjs';
 import { testLexical } from './lexical.mjs';
+import { testApi, testPreview } from './search-api.mjs';
 
 export async function runSmoke(app, origin) {
   const index = process.env.DISCOVERY_TEST_INDEX;
@@ -25,7 +26,7 @@ export async function runSmoke(app, origin) {
   });
   assert.ok(registration.ok, 'Could not register disposable administrator: ' + registration.status);
   const { data: { token } } = await registration.json();
-  await checkAccess(app, origin, token);
+  const viewer = await checkAccess(app, origin, token);
 
   const works = app.documents('api::work.work');
   const alias = index.replace(/-smoke$/, '-works');
@@ -73,7 +74,11 @@ export async function runSmoke(app, origin) {
       const { body } = await client.search({ index, body: { query: { match: { [field]: word } } } });
       assert.deepEqual(body.hits.hits.map(hit => hit._source), [fixture]);
     }
-    await testLexical(app, client, index);
+    if (process.argv[2] === 'browser') await testPreview(app, origin, index, token, viewer);
+    else {
+      await testLexical(app, client, index);
+      await testApi(app, origin, client, token);
+    }
   } finally {
     await client.close();
   }

@@ -141,7 +141,7 @@ export function publicationSync({ strapi }: { strapi: Core.Strapi }) {
     return rows.map(parse);
   }
 
-  return { enable, target, parse, apply, failed, retry, quarantine,
+  return { enable, enabled: () => !!catalog, target, parse, apply, failed, retry, quarantine,
     ...rebuilds(strapi, readers, configured),
     reconcile: () => reconcile(strapi, configured(), readers, false),
     nightly: () => reconcile(strapi, configured(), readers, true),

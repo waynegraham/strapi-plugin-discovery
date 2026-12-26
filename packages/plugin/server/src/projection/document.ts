@@ -9,7 +9,7 @@ const kinds = ['institution', 'gallery', 'edition', 'material', 'theme', 'workTy
 type Kind = typeof kinds[number];
 const authority = z.strictObject({ kind: z.enum(kinds), documentId, label: localized });
 const ids = z.array(documentId).nonempty().optional();
-const source = z.strictObject({
+export const source = z.strictObject({
   documentId, identifier: text.max(255),
   availableLocales: z.array(z.enum(languages)).nonempty(),
   title: localized, description: localized.optional(),

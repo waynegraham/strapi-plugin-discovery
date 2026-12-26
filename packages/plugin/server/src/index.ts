@@ -4,6 +4,8 @@ import { workProjection } from './projection/almadar';
 import { workTemplate } from './search-core/work-template';
 import { publicationSync } from './sync/publication';
 import { workSearch } from './work-search';
+import { catalogSearch } from './api/search';
+import { discovery } from './api/controller';
 
 type Context = { strapi: Core.Strapi };
 const actions = {
@@ -43,8 +45,9 @@ export default {
   async destroy({ strapi }: Context) {
     await strapi.plugin('discovery').service('connection').close();
   },
-  services: { connection, workProjection, publicationSync, workSearch, workMapping: () => ({ template: workTemplate }) },
+  services: { connection, workProjection, publicationSync, workSearch, catalogSearch, workMapping: () => ({ template: workTemplate }) },
   controllers: {
+    discovery,
     overview: ({ strapi }: Context) => ({
       async read(ctx: { body: unknown }) {
         ctx.body = { status: await strapi.plugin('discovery').service('connection').status() };
@@ -58,10 +61,18 @@ export default {
     }),
   },
   routes: {
+    'content-api': {
+      type: 'content-api',
+      routes: [
+        { method: 'GET', path: '/config', handler: 'discovery.config', config: { auth: false } },
+        { method: 'POST', path: '/search', handler: 'discovery.search', config: { auth: false } },
+      ],
+    },
     admin: {
       type: 'admin',
       routes: [
         adminRoute('view', '/status', 'overview.read'),
+        { ...adminRoute('view', '/preview', 'discovery.preview'), method: 'POST' },
         adminRoute('operate', '/operations/status', 'overview.indexing'),
         // Capability checks only. Future writes must enforce the same policy independently.
         adminRoute('judge', '/access/judge', 'overview.access'),

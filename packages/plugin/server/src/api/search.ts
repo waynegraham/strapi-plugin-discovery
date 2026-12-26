@@ -1,0 +1,92 @@
+import type { Core } from '@strapi/strapi';
+import type { Client, Types } from '@opensearch-project/opensearch';
+import { z } from 'zod';
+import { workUid, type workProjection } from '../projection/almadar';
+import { source, type PublicDocument } from '../projection/document';
+import { plan } from '../search-core/lexical';
+import { hash } from '../sync/state';
+import type { publicationSync } from '../sync/publication';
+import { prepareSnapshot } from './snapshot';
+import type { Match } from './results';
+import type { Input } from './contract';
+
+const response = z.object({
+  _scroll_id: z.string().min(1), timed_out: z.literal(false), _shards: z.object({ failed: z.literal(0) }),
+  hits: z.object({
+    total: z.object({ relation: z.literal('eq'), value: z.int().nonnegative() }),
+    hits: z.array(z.object({ _id: z.string(), _index: z.string(), _score: z.number().nonnegative(), _source: source })),
+  }),
+});
+type Target = { index: string; alias: string; records?: Map<string, PublicDocument> };
+
+// D09's candidate window is deliberately bounded. For exact lexical totals we
+// instead traverse one ordered engine snapshot and validate every matched ID.
+async function collect(client: Client, target: Target, query: Types.Common_QueryDsl.QueryContainer,
+  projection: ReturnType<typeof workProjection>) {
+  const seen = new Set<string>();
+  const matches: Match[] = [];
+  let cursor;
+  try {
+    let page = response.parse((await client.search({
+      index: target.alias, scroll: '1m', allow_partial_search_results: false,
+      body: { size: 100, track_total_hits: true, query, sort: [{ _score: 'desc' }, { documentId: 'asc' }] },
+    })).body);
+    const total = page.hits.total.value;
+    for (;;) {
+      cursor = page._scroll_id;
+      const hits = page.hits.hits;
+      if (!hits.length && total) throw new Error('Incomplete matches');
+      const ids = hits.map(hit => {
+        const id = hit._source.documentId;
+        if (hit._index !== target.index || hit._id !== workUid + ':' + id || seen.has(id))
+          throw new Error('Unexpected Work hit');
+        seen.add(id);
+        return id;
+      });
+      if (ids.length) {
+        const current = target.records ?? await projection.readMany(ids);
+        for (const hit of hits) {
+          const record = current.get(hit._source.documentId);
+          // A stale title, translation or label may have produced this hit.
+          // Suppress it from every output until the worker catches up.
+          if (record && hash(record._source) === hash(hit._source))
+            matches.push({ source: record._source, score: hit._score });
+        }
+      }
+      if (seen.size === total) return matches;
+      if (seen.size > total) throw new Error('Invalid match count');
+      page = response.parse((await client.scroll({ scroll_id: cursor, scroll: '1m' })).body);
+    }
+  } finally {
+    if (cursor) await client.clearScroll({ body: { scroll_id: [cursor] } });
+  }
+}
+
+export function catalogSearch({ strapi }: { strapi: Core.Strapi }) {
+  const plugin = () => strapi.plugin('discovery');
+  const sync = () => plugin().service<ReturnType<typeof publicationSync>>('publicationSync');
+  let snapshot: Awaited<ReturnType<typeof prepareSnapshot>> | undefined;
+
+  async function loadSnapshot(prefix: string, rows: unknown) {
+    const endpoint = plugin().config('endpoint');
+    if (sync().enabled() || snapshot || typeof endpoint !== 'string' || !/^http:\/\/127\.0\.0\.1:\d+$/.test(endpoint))
+      throw new Error('Local snapshot unavailable');
+    snapshot = await prepareSnapshot(plugin().service('connection').indexingClient(), prefix, rows);
+    return snapshot.records.size;
+  }
+
+  async function search(input: Input, admin: boolean) {
+    const local = admin ? snapshot : undefined;
+    if (!local && !sync().enabled()) return null;
+    const target = local ?? await sync().release();
+    const release = 'epoch' in target ? 'r' + target.epoch : target.release;
+    const client = plugin().service('connection').readClient();
+    if (!client) throw new Error('No read connection');
+    const { identifier, fallback } = plan({ query: input.query, filters: input.filters });
+    const projection = plugin().service<ReturnType<typeof workProjection>>('workProjection');
+    const run = (query: Types.Common_QueryDsl.QueryContainer) => collect(client, target, query, projection);
+    const exact = identifier ? await run(identifier) : [];
+    return { matches: exact.length ? exact : await run(fallback), release, local: !!local };
+  }
+  return { search, loadSnapshot };
+}

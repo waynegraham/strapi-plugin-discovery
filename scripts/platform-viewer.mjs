@@ -158,9 +158,18 @@ export async function runViewer(stack, project, hash, expected, serve) {
     await app.load();
     await seedViewer(app, hash, () => readCatalog(stack, expected));
     if (serve) {
+      // This copy is derived only from the read-only published projection.
+      // Keep Content Manager usable even when the preview is unavailable.
+      try {
+        const count = await app.plugin('discovery').service('catalogSearch')
+          .loadSnapshot(project + '-playground', readCatalog(stack, expected));
+        console.log('Verified Search Playground Works:', count);
+      } catch {
+        console.warn('Search Playground unavailable. Check the published projection and local OpenSearch, then restart.');
+      }
       await app.listen();
       onViewerStop(process.cwd(), () => app.destroy());
-      console.log('Open http://127.0.0.1:1339/admin and select Content Manager > Work');
+      console.log('Open http://127.0.0.1:1339/admin/plugins/discovery for Search Playground');
       return;
     }
   } catch (error) {

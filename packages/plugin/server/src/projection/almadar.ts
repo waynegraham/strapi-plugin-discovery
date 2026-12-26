@@ -2,7 +2,7 @@ import type { Core } from '@strapi/strapi';
 import { Parser } from 'htmlparser2';
 import { z } from 'zod';
 import { documentId, publicDocument, type Authority } from './document';
-import { publishedReader, queryFor } from './reader';
+import { pick, publishedReader, queryFor } from './reader';
 
 export const workUid = 'api::work.work';
 const text = z.string().nullish();
@@ -129,5 +129,18 @@ export async function linkedWorks(strapi: Core.Strapi, uid: string, id: string) 
 }
 
 export function workProjection({ strapi }: { strapi: Core.Strapi }) {
-  return { project, read: publishedReader(strapi, workUid, selection, project) };
+  async function readMany(ids: string[]) {
+    const query = queryFor(strapi, workUid, selection);
+    const rows = await strapi.documents(workUid).findMany({
+      ...query, status: 'published', filters: { documentId: { $in: ids } }, limit: ids.length,
+    });
+    const current = new Map<string, NonNullable<ReturnType<typeof project>>>();
+    for (const row of rows) {
+      if (!ids.includes(row.documentId) || current.has(row.documentId)) throw new Error('Invalid publication page');
+      const record = project(pick(row, query));
+      if (record) current.set(row.documentId, record);
+    }
+    return current;
+  }
+  return { project, read: publishedReader(strapi, workUid, selection, project), readMany };
 }

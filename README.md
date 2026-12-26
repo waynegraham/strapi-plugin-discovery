@@ -1,14 +1,16 @@
 # Strapi Discovery
 
-Strapi Discovery provides an installable Strapi 5 plugin and an isolated example app. Its bilingual admin page checks the OpenSearch connection. The [D06 worker](docs/D06.md) synchronizes published Works and [D07](docs/D07.md) propagates authority changes and repairs drift. [D08](docs/D08.md) supports resumable rebuilds and rollback. [D09](docs/D09.md) searches the active release by identifier or bilingual BM25 through an internal server service. The public API and interactive Search Lab are later milestones in the [roadmap](docs/Roadmap.md).
+Strapi Discovery is a Strapi 5 plugin for searching published Works in Arabic and English. In **Discovery → [Search Playground](docs/D10a.md)**, try a title or identifier, browse with an empty query, filter by institution, theme or year and open a Work in Content Manager. For the restored catalog, [open the playground on port 1339](http://127.0.0.1:1339/admin/plugins/discovery).
 
-The [Basic Search Playground (D10a)](GitHub-Issues.md#d10a-basic-search-playground) is planned immediately after the D10 search API. It will provide a read-only Strapi Admin screen for testing ranked results and filters before D16 adds side-by-side comparisons and grading.
+The [D10 public API](docs/D10.md) and authenticated playground share [D09 identifier and bilingual BM25 search](docs/D09.md). The [D06 worker](docs/D06.md) synchronizes published Works and [D07](docs/D07.md) propagates authority changes and repairs drift. [D08](docs/D08.md) supports resumable rebuilds and rollback. The [roadmap](docs/Roadmap.md) reserves comparisons and grading for D16.
 
 ## Browse and index a restored platform catalog
 
 After the [D01b restore](docs/D01b.md), run `npm run platform:start` and open [Strapi admin on 1339](http://127.0.0.1:1339/admin). Register a local administrator on first use. Select **Content Manager → Work** or browse the related collections. The first start imports published Works and their eligible links into a persistent viewer database. Later starts reuse it. To import without starting the web server, run `npm run platform:import`.
 
-Run `npm run platform:check` for database checks, the OpenSearch address and counts by relation. Rebuild from the read-only restore with `npm run platform:reindex`. Viewer edits stay local. Run `npm run platform:stop` to shut down Strapi and its Docker services together.
+Startup also prepares a [separate playground index](docs/D10a.md#restored-catalog-on-port-1339) from the read-only restore. Viewer edits stay local and do not change those results. The public API is disabled on the private viewers. Use the disposable example below for live publication tests.
+
+Run `npm run platform:check` for database checks, the OpenSearch address and counts by relation. Rebuild the original viewer index with `npm run platform:reindex`. Run `npm run platform:stop` to shut down Strapi and its Docker services together.
 
 ## Open the local snapshot
 

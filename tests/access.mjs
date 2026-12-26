@@ -33,6 +33,13 @@ export async function checkAccess(app, origin, admin) {
   }
 
   for (const [grant, token] of accounts) {
+    const response = await fetch(origin + '/discovery/preview', {
+      method: 'POST', headers: { 'Content-Type': 'application/json',
+        ...(token && { Authorization: 'Bearer ' + token }) }, body: JSON.stringify({ query: '' }),
+    });
+    const expected = !token ? 401 : grant === 'all' || grant === 'view' ? 503 : 403;
+    assert.equal(response.status, expected, grant + ' accessing preview');
+    if (expected === 503) assert.equal((await response.json()).error.code, 'missing_index');
     for (const [action, path] of Object.entries(paths)) {
       const response = await fetch(origin + '/discovery' + path, {
         headers: token ? { Authorization: 'Bearer ' + token } : {},
@@ -46,5 +53,6 @@ export async function checkAccess(app, origin, admin) {
       else assert.doesNotMatch(await response.text(), /127\.0\.0\.1|authorization:|password/i);
     }
   }
-  console.log('Passed 40 direct route checks across five independent Discovery actions.');
+  console.log('Passed 48 direct route checks across five independent Discovery actions.');
+  return accounts.get('view');
 }

@@ -13,9 +13,9 @@ Plan for one full-time engineer with an Arabic reviewer, English reviewer and pl
 
 [D02 compatibility evidence](D02.md) records the publication matrix and the transactional outbox decision for D06. [D03](D03.md) establishes five independent admin permissions and separate read and indexing connections. [D04](D04.md) defines the public Work projection and withdrawal tests. Editorial review of the language and relation rules remains open.
 
-M2 starts with the [D05 versioned Work template and analyzer evidence](D05.md). Review normalization collisions with Arabic editors before freezing the lexical baseline. [D06](D06.md) synchronizes publication changes. [D07](D07.md) propagates linked authority edits, reconciles publications against OpenSearch and supports quarantine replay. [D08](D08.md) covers resumable rebuilds, cutover and seven-day rollback. [D09](D09.md) adds bilingual BM25 query planning. D10 adds public visibility checks, localized results and facets.
+M2 starts with the [D05 versioned Work template and analyzer evidence](D05.md). Review normalization collisions with Arabic editors before freezing the lexical baseline. [D06](D06.md) synchronizes publication changes. [D07](D07.md) propagates linked authority edits, reconciles publications against OpenSearch and supports quarantine replay. [D08](D08.md) covers resumable rebuilds, cutover and seven-day rollback. [D09](D09.md) adds bilingual BM25 query planning. [D10](D10.md) adds the public search and browse API, visibility checks, localized results and facets.
 
-Immediately after D10, [D10a · Basic Search Playground](../GitHub-Issues.md#d10a-basic-search-playground) lets editors test the active search, inspect ranked matches and open Works in Strapi Admin. Use the disposable host for publication tests and a separate compatible index for the [restored catalog](D01b.md). D16 extends the playground with draft comparisons, grading and evaluation.
+[D10a · Basic Search Playground](D10a.md) lets editors test the active search, inspect ranked matches and open Works in Strapi Admin. Use the disposable host for publication tests and a separate compatible index for the [restored catalog](D01b.md). D16 extends the playground with draft comparisons, grading and evaluation.
 
 ## First five working days
 
