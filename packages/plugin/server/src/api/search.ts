@@ -86,7 +86,8 @@ export function catalogSearch({ strapi }: { strapi: Core.Strapi }) {
     const release = 'epoch' in target ? 'r' + target.epoch : target.release;
     const client = plugin().service('connection').readClient();
     if (!client) throw new Error('No read connection');
-    const { identifier, fallback } = plan({ query: input.query, filters: input.filters });
+    const { identifier, fallback } = plan({ query: input.query, filters: input.filters },
+      'config' in target ? target.config.vocabulary : undefined);
     const projection = plugin().service<ReturnType<typeof workProjection>>('workProjection');
     const run = (query: Types.Common_QueryDsl.QueryContainer) => collect(client, target, query, projection);
     const exact = identifier ? await run(identifier) : [];

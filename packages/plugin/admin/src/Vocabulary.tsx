@@ -1,0 +1,243 @@
+import { useEffect, useState } from 'react';
+import { useFetchClient } from '@strapi/strapi/admin';
+import { useSearchParams } from 'react-router-dom';
+import { Plus } from '@strapi/icons';
+import type { TermInfo } from '../../server/src/api/vocabulary';
+import type { Addition, Rule, Group } from '../../server/src/search-core/vocabulary';
+import type { Label } from './Overview';
+import { Ornament } from './Playground';
+
+type Props = { label: Label; locale: 'ar' | 'en' };
+type Problem = Parameters<Label>[0];
+const endpoint = '/discovery/vocabulary';
+const authorityScopes = ['institution', 'theme', 'gallery', 'edition', 'material', 'workType'] as const;
+const authority = (type: Rule['type']) => type === 'alias' || type === 'historical';
+function problem(error: unknown): Problem {
+  const e = error as { status?: number; response?: { data?: { error?: { code?: string } } } };
+  const code = e.response?.data?.error?.code;
+  switch (code) {
+    case 'vocabulary_cycle': return 'discovery.cycle';
+    case 'vocabulary_duplicate': return 'discovery.duplicate';
+    case 'vocabulary_scope': return 'discovery.badScope';
+    case 'vocabulary_language': return 'discovery.badLanguage';
+  }
+  return e.status === 400 ? 'discovery.invalidRule' : e.status === 409 ? 'discovery.termsChanged'
+    : e.status === 429 ? 'discovery.limited' : 'discovery.termsError';
+}
+
+export function Vocabulary(props: Props) {
+  const [params, navigate] = useSearchParams();
+  const id = params.get('draft');
+  const { get } = useFetchClient();
+  const [info, load] = useState<TermInfo>();
+  const [error, fail] = useState<Problem>();
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    let ignore = false;
+    load(undefined);
+    fail(undefined);
+    void get<TermInfo>(endpoint + (id ? '?revision=' + encodeURIComponent(id) : ''))
+      .then(({ data }) => { if (!ignore) load(data); })
+      .catch(error => { if (!ignore) fail(problem(error)); });
+    return () => { ignore = true; };
+  }, [get, id, attempt]);
+  function open(draft?: string) {
+    navigate({ view: 'vocabulary', ...(draft && { draft }) });
+    retry(n => n + 1);
+  }
+  if (!info || (info.revision ?? null) !== id) return <div className="empty" role={error ? 'alert' : 'status'}>
+    {error ? <><p>{props.label(error)}</p><button className="link" onClick={() => open()}>
+      {props.label('discovery.reload')}</button></> : props.label('discovery.fieldWait')}
+  </div>;
+  return <Editor {...props} info={info} open={open} />;
+}
+
+function Editor({ info, label, locale, open }: Props & { info: TermInfo; open: (draft?: string) => void }) {
+  const { get, post } = useFetchClient();
+  const { revision, submitted, parent, epoch, release, vocabulary } = info;
+  const [rules, setRules] = useState<Rule[]>(() => vocabulary.rules.map(rule => {
+    const { id, from, to, type, scope, language, direction, weight, note, approved } = rule;
+    return { id, from, to, type, scope, language, direction, weight, note, approved };
+  }));
+  const [selected, select] = useState(0);
+  const [source, setSource] = useState<{ digest: string; groups: Group[] }>();
+  const [dirty, touch] = useState(false);
+  const [query, type] = useState('');
+  const [example, show] = useState<{ query: string; additions: Addition[] }>();
+  const [error, fail] = useState<Problem>();
+  const [busy, wait] = useState(false);
+  const rule = rules[selected];
+  const groups = source?.groups ?? vocabulary.groups;
+  const proposal = { rules, revision, importDigest: source?.digest };
+  const pending = revision && !dirty;
+  const number = new Intl.NumberFormat(locale);
+  const clear = () => { fail(undefined); show(undefined); };
+  function change(next: Rule[]) {
+    clear();
+    touch(true);
+    setRules(next);
+  }
+  function add() {
+    select(rules.length);
+    change([...rules, {
+      id: crypto.randomUUID(), from: '', to: '', type: 'equivalent', language: locale,
+      direction: 'forward', scope: 'title', weight: 0.6, note: '', approved: false,
+    }]);
+  }
+  async function run(action: () => Promise<void>) {
+    if (busy) return;
+    wait(true);
+    clear();
+    try { await action(); }
+    catch (error) { fail(problem(error)); }
+    finally { wait(false); }
+  }
+  const save = () => run(async () => {
+    if (pending) {
+      await post('/discovery/revisions/submit', { revision });
+      open(revision);
+    } else {
+      const { data } = await post<{ revision: string }>(endpoint + '/drafts', { ...proposal, parent, epoch });
+      open(data.revision);
+    }
+  });
+  const preview = () => run(async () => {
+    const { data } = await post<NonNullable<typeof example>>(endpoint + '/preview', { ...proposal, release, query });
+    show(data);
+  });
+  const refresh = () => run(async () => {
+    const { data } = await get<NonNullable<typeof source>>(endpoint + '/groups');
+    setSource(data);
+    touch(true);
+  });
+
+  return <div className="editor vocabulary" aria-busy={busy}>
+    <div className="hero row"><Ornament />
+      <div>
+        <div className="intro"><h2>{label('discovery.vocabulary')}</h2>
+          <span className="source">{parent ? <bdi dir="ltr">{release}</bdi> : label('discovery.previewOnly')}</span>
+        </div>
+        <p>{label(parent ? 'discovery.ruleHint' : 'discovery.ruleSandbox')}</p>
+      </div>
+      <div className="intro">
+        <button className="reset" disabled={busy} onClick={() => open()}>
+          {label(revision ? 'discovery.activeSettings' : 'discovery.discard')}</button>
+        {parent && <button className="persist" disabled={busy || (!dirty && (!revision || submitted))} onClick={save}>
+          {label(pending ? submitted ? 'discovery.submitted' : 'discovery.submitDraft' : 'discovery.save')}</button>}
+      </div>
+    </div>
+    {pending && <div className="notice" role="status">{label(submitted ? 'discovery.submitted' : 'discovery.saved')}
+      {' · '}<a href={'?view=vocabulary&draft=' + revision}><bdi dir="ltr">{revision}</bdi></a></div>}
+    {error && <div className="notice warning" role="alert">{label(error)}</div>}
+    <div className="panels">
+      <div className="library">
+        <section className="panel sources">
+          <div className="bar row"><h3>{label('discovery.rules')}</h3>
+            <button className="link intro" disabled={busy || rules.length >= 200} onClick={add}>
+              <Plus />{label('discovery.addRule')}</button></div>
+          {rules.length ? <ol>{rules.map((item, i) => <li key={item.id}>
+            <button className="pick" aria-pressed={selected === i} onClick={() => select(i)}>
+              <span className="tile">{number.format(i + 1)}</span>
+              <span className="caption"><strong><bdi>{item.from || label('discovery.newRule')}</bdi></strong>
+                <small>{label(`discovery.${item.type}`)} · {label(item.approved ? 'discovery.approved' : 'discovery.inactive')}</small>
+              </span></button>
+          </li>)}</ol> : <p className="example">{label('discovery.noRules')}</p>}
+        </section>
+        <section className="panel">
+          <div className="bar row"><h3>{label('discovery.termGroups')}</h3>
+            <span className="pill">{number.format(groups.length)}</span></div>
+          <div className="example">
+            <p>{label(source ? 'discovery.importReady' : info.canImport ? 'discovery.importHint' : 'discovery.noSource')}</p>
+            {info.canImport && <button className="link import" disabled={busy} onClick={refresh}>
+              {label('discovery.importGroups')}</button>}
+            <div className="groupList">{groups.map(g => <details key={g.id}>
+              <summary><bdi>{g.label}</bdi></summary>
+              {g.terms.map((t, i) => <bdi key={i}>{t}</bdi>)}
+            </details>)}</div>
+          </div>
+        </section>
+      </div>
+      <section className="panel">
+        <div className="bar row"><h3>{label('discovery.ruleSettings')}</h3>
+          {rule && <button className="link remove" disabled={busy} onClick={() => {
+            change(rules.filter(r => r !== rule)); select(Math.max(0, selected - 1));
+          }}>{label('discovery.removeRule')}</button>}</div>
+        {rule ? <RuleForm label={label} rule={rule} busy={busy}
+          update={value => change(rules.map(r => r === rule ? { ...r, approved: false, ...value } : r))} />
+          : <div className="example"><p>{label('discovery.startRule')}</p>
+            <button disabled={busy} className="apply" onClick={add}>{label('discovery.addRule')}</button></div>}
+      </section>
+      <section className="panel sample">
+        <div className="bar row"><h3>{label('discovery.expansion')}</h3></div>
+        <div className="example">
+          <form className="inputs" onSubmit={e => { e.preventDefault(); void preview(); }}>
+            <label>{label('discovery.testQuery')}<input dir="auto" maxLength={256} value={query} disabled={busy}
+              onChange={e => { clear(); type(e.target.value); }} /></label>
+            <button className="apply" disabled={busy || !query.trim()}>{label('discovery.previewRules')}</button>
+          </form>
+          <div aria-live="polite">
+            {example && <>
+              <div className="exampleGroup"><small>{label('discovery.exact')}</small>
+                <strong><bdi>{example.query}</bdi></strong></div>
+              <div className="exampleGroup row"><strong>{label('discovery.additions')}</strong>
+                <span className="pill"><bdi dir="ltr">{number.format(example.additions.length)} / {number.format(8)}</bdi></span></div>
+              {example.additions.map((a, i) => <div className="addition" key={i}>
+                <div className="row"><bdi dir={(a.type === 'alias' || a.type === 'historical') ? 'ltr' : 'auto'}>{a.to}</bdi>
+                  <bdi className="code" dir="ltr">×{a.weight}</bdi></div>
+                <small>{label(`discovery.${a.type}`)} · {label(`discovery.scope.${a.scope}`)}</small>
+              </div>)}
+            </>}
+          </div>
+          <p className="explain">{label('discovery.oneHop')}</p>
+        </div>
+      </section>
+    </div>
+  </div>;
+}
+
+function RuleForm({ rule, label, busy, update }: {
+  rule: Rule; label: Label; busy: boolean; update: (value: Partial<Rule>) => void;
+}) {
+  const isId = authority(rule.type);
+  const scopes = isId ? authorityScopes : rule.type === 'related'
+    ? ['title', 'description'] as const : ['work', 'title', 'description'] as const;
+  const needsNote = rule.type === 'historical' || rule.type === 'related';
+  return <fieldset className="inputs settings" disabled={busy}>
+    <div className="pair">
+      <label>{label('discovery.relationship')}<select value={rule.type} name="relationship" onChange={e => {
+        const type = e.target.value as Rule['type'];
+        update({ type, direction: 'forward', scope: authority(type) ? 'institution' : 'title',
+          to: authority(type) === isId ? rule.to : '', approved: false });
+      }}>{(['equivalent', 'related', 'alias', 'historical'] as const).map(t =>
+        <option key={t} value={t}>{label(`discovery.${t}`)}</option>)}</select></label>
+      <label>{label('discovery.sourceLanguage')}<select name="language" value={rule.language}
+        onChange={e => update({ language: e.target.value as Rule['language'] })}>
+        <option value="ar">{label('discovery.arabic')}</option>
+        <option value="en">{label('discovery.english')}</option>
+        <option value="mixed">{label('discovery.mixed')}</option>
+      </select></label>
+    </div>
+    <label>{label('discovery.fromTerm')}<input name="from" dir="auto" maxLength={160} value={rule.from}
+      onChange={e => update({ from: e.target.value })} /></label>
+    <label>{label(isId ? 'discovery.authorityId' : 'discovery.toTerm')}
+      <input name="to" dir={isId ? 'ltr' : 'auto'} maxLength={isId ? 255 : 160} value={rule.to}
+        onChange={e => update({ to: e.target.value })} /></label>
+    <div className="pair">
+      <label>{label('discovery.scope')}<select name="scope" value={rule.scope}
+        onChange={e => update({ scope: e.target.value as Rule['scope'] })}>
+        {scopes.map(s => <option value={s} key={s}>{label(`discovery.scope.${s}`)}</option>)}</select></label>
+      <label>{label('discovery.weight')}<input type="number" min="0.01" max="1" step="0.01" dir="ltr"
+        value={rule.weight || ''} onChange={e => update({ weight: Number(e.target.value) })} /></label>
+    </div>
+    <label>{label('discovery.direction')}<select value={rule.direction} name="direction" disabled={rule.type !== 'equivalent'}
+      onChange={e => update({ direction: e.target.value as Rule['direction'] })}>
+      <option value="forward">{label('discovery.forward')}</option>
+      <option value="both">{label('discovery.both')}</option>
+    </select></label>
+    <label>{label(needsNote ? 'discovery.noteRequired' : 'discovery.ruleNote')}
+      <input name="note" dir="auto" value={rule.note} maxLength={512} onChange={e => update({ note: e.target.value })} /></label>
+    <label className="switch row">{label('discovery.approve')}
+      <input type="checkbox" role="switch" checked={rule.approved} onChange={e => update({ approved: e.target.checked })} />
+    </label>
+  </fieldset>;
+}

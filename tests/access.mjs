@@ -10,7 +10,7 @@ const paths = {
   operate: '/operations/status',
 };
 
-async function login(app, origin, role) {
+export async function login(app, origin, role) {
   const credentials = { email: randomUUID() + '@example.invalid', password: 'Test1!' + randomUUID() };
   await app.admin.services.user.create({
     ...credentials, firstname: 'Test', lastname: 'Member', roles: [role.id], isActive: true,
@@ -40,6 +40,8 @@ export async function checkAccess(app, origin, admin) {
     for (const [action, method, path] of [
       ['edit', 'GET', '/fields'], ['view', 'GET', '/languages'],
       ['view', 'POST', '/languages/analyze'], ['all', 'POST', '/languages/drafts'],
+      ['all', 'GET', '/vocabulary'], ['all', 'GET', '/vocabulary/groups'],
+      ['all', 'POST', '/vocabulary/preview'], ['all', 'POST', '/vocabulary/drafts'],
       ['view', 'GET', '/releases'], ['view', 'GET', '/revisions'],
       ['edit', 'POST', '/revisions'], ['edit', 'POST', '/revisions/submit'],
       ['operate', 'POST', '/releases/stage'], ['operate', 'POST', '/releases/step'],
@@ -49,7 +51,7 @@ export async function checkAccess(app, origin, admin) {
         method, headers: token ? { Authorization: 'Bearer ' + token } : {},
       });
       const expected = !token ? 401 : grant !== 'all' && grant !== action ? 403
-        : path.endsWith('/analyze') ? 400 : 404;
+        : path.endsWith('/analyze') || (path.startsWith('/vocabulary/') && method === 'POST') ? 400 : 404;
       assert.equal(response.status, expected, grant + ' accessing ' + method + ' ' + path);
       if (expected === 404) assert.equal((await response.json()).error.code, 'unavailable');
     }
@@ -73,6 +75,6 @@ export async function checkAccess(app, origin, admin) {
       else assert.doesNotMatch(await response.text(), /127\.0\.0\.1|authorization:|password/i);
     }
   }
-  console.log('Passed 152 direct route checks across five independent Discovery actions.');
+  console.log('Passed 184 direct route checks across five independent Discovery actions.');
   return accounts;
 }

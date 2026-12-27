@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { login } from './access.mjs';
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
@@ -59,10 +60,40 @@ export async function verifyEditor(origin, token) {
     assert.equal(await stems.nth(1).textContent(), 'الكتب');
     assert.deepEqual(await config(), original);
     console.log('D13 live draft, preview block, submission, generation build and protected Arabic preview passed');
+    await page.locator('.sections button').nth(2).press('Enter');
+    const vocab = page.locator('.vocabulary');
+    await vocab.locator('.import').press('Enter');
+    await vocab.getByText(/Published groups loaded/).waitFor();
+    await vocab.locator('.sources button.link').press('Enter');
+    await vocab.locator('[name=relationship]').selectOption('historical');
+    await vocab.locator('[name=from]').fill('Old museum');
+    await vocab.locator('[name=to]').fill('i1');
+    assert.equal(await vocab.locator('[name=direction]').isDisabled(), true);
+    await vocab.getByRole('switch').press('Space');
+    await vocab.locator('form input').fill('Old museum');
+    await vocab.locator('form input').press('Enter');
+    await vocab.getByRole('alert').waitFor();
+    assert.match(await vocab.getByRole('alert').innerText(), /historical rules need a note/);
+    await vocab.locator('[name=note]').fill('Approved museum name');
+    assert.equal(await vocab.getByRole('switch').isChecked(), false);
+    await vocab.getByRole('switch').press('Space');
+    await vocab.locator('form input').press('Enter');
+    await vocab.locator('.addition').waitFor();
+    assert.equal(await vocab.locator('.addition .row bdi').first().textContent(), 'i1');
+    await vocab.locator('.persist').press('Enter');
+    await vocab.locator('.notice a').click();
+    await vocab.getByRole('button', { name: 'Submit for review' }).press('Enter');
+    await vocab.getByRole('button', { name: 'Submitted for review' }).waitFor();
+    assert.equal(await vocab.locator('[name=from]').inputValue(), 'Old museum');
+    assert.deepEqual(await config(), original);
+    console.log('D14 import, scoped historical rule, validation, draft reopen, submit and public isolation passed');
   } finally { await browser.close(); }
 }
 
-export async function verifyOverview(origin, token) {
+export async function verifyOverview(origin, token, app) {
+  // Each locale exercises a complete editing session with its own admin quota.
+  const role = await app.db.query('admin::role').findOne({ where: { code: 'strapi-super-admin' } });
+  const arabicToken = await login(app, origin, role);
   const output = new URL('../test-results/', import.meta.url);
   await mkdir(output, { recursive: true });
   const browser = await chromium.launch();
@@ -79,7 +110,7 @@ export async function verifyOverview(origin, token) {
         localStorage.setItem('jwtToken', JSON.stringify(token));
         localStorage.setItem('isLoggedIn', 'true');
         localStorage.setItem('strapi-admin-language', locale);
-      }, { token, locale });
+      }, { token: locale === 'ar' ? arabicToken : token, locale });
       await page.goto(origin + '/admin/plugins/discovery');
       const button = page.getByRole('button', { name: action, exact: true });
       try {
@@ -166,6 +197,40 @@ export async function verifyOverview(origin, token) {
         assert.deepEqual(await inspector.locator('[data-kind=folded] .token').allTextContents(),
           ['books', 'musee', 'quran', 'مصحف']);
         console.log(locale, 'D13 keyboard navigation, RTL order, isolated field paths, Arabic and English tokens passed');
+        await page.setViewportSize({ width: 1280, height: 980 });
+        await main.locator('.sections button').nth(2).press('Enter');
+        const vocab = main.locator('.vocabulary');
+        await vocab.locator('.sources button.link').press('Enter');
+        const from = vocab.locator('[name=from]');
+        const to = vocab.locator('[name=to]');
+        const [source, target] = locale === 'ar' ? ['ورقة', 'Folio'] : ['Folio', 'ورقة'];
+        await from.fill(source);
+        await page.keyboard.press('Tab');
+        assert.equal(await to.evaluate(el => document.activeElement === el), true);
+        await to.fill(target);
+        await vocab.locator('[name=direction]').selectOption('both');
+        await vocab.locator('[name=note]').fill(locale === 'ar' ? 'وصف المخطوطات' : 'Manuscript descriptions');
+        await vocab.getByRole('switch').press('Space');
+        assert.ok((await vocab.getByRole('switch').boundingBox()).width <= 40);
+        const query = vocab.locator('form input');
+        await query.fill(source);
+        await query.press('Enter');
+        await vocab.locator('.addition').waitFor();
+        assert.equal(await vocab.locator('.addition .row bdi').first().textContent(), target);
+        assert.equal(await vocab.locator('.addition .code').getAttribute('dir'), 'ltr');
+        assert.equal(await vocab.locator('.persist,.import').count(), 0);
+        assert.equal((await from.boundingBox()).x > (await query.boundingBox()).x, locale === 'ar');
+        await page.mouse.move(10, 760);
+        await page.locator('[role=tooltip]').first().waitFor({ state: 'hidden' });
+        await page.screenshot({ path: fileURLToPath(new URL('vocabulary-' + locale + '.png', output)), animations: 'disabled', fullPage: true });
+        await query.fill(target);
+        await query.press('Enter');
+        await vocab.locator('.addition').waitFor();
+        assert.equal(await vocab.locator('.addition .row bdi').first().textContent(), source);
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await vocab.locator('.remove').press('Enter');
+        assert.equal(await vocab.locator('.addition').count(), 0);
+        console.log(locale, 'D14 Tab, Space, Enter, bilingual expansion, RTL ordering, isolated weight and removal passed');
         await main.locator('.sections button').last().focus();
         await page.keyboard.press('Enter');
         const editor = main.locator('.editor');

@@ -247,4 +247,14 @@ export async function testRebuild(app, worker, client, prefix) {
     reason: 'Restore prior analyzer' }, 'publisher');
   assert.equal((await sync.release()).mappingHash, before.mappingHash);
   console.log('D13 worker writes, reconciliation and rollback across different analyzers passed');
+  if (app.contentTypes['api::search-term-group.search-term-group']) {
+    const source = app.documents('api::search-term-group.search-term-group');
+    const terms = [{ text: 'Gilt' }, { text: 'مذهّب' }];
+    const { documentId } = await source.create({ ...published, data: { label: 'Gold', terms } });
+    await source.update({ documentId, data: { label: 'PRIVATE' } });
+    const ctx = { method: 'GET', query: {}, state: { user: { id: 1 } }, set() {} };
+    await plugin.controller('discovery').termGroups(ctx);
+    assert.deepEqual(ctx.body.groups, [{ id: documentId, label: 'Gold', terms: terms.map(t => t.text) }]);
+    console.log('D14 packed platform published term component import passed');
+  }
 }

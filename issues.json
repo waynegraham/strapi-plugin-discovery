@@ -65,7 +65,7 @@
   },
   {
     "title": "[D14] Implement scoped vocabulary editor",
-    "body": "Milestone M3 · Depends on D09, D11\n\nSnapshot approved Search Term Groups without double expansion. Persist approved aliases, directional rules, relationship type, notes and weighted expansions.\n\n### Acceptance criteria\n\n- [ ] One-hop expansion preserves original terms and caps additions at eight.\n- [ ] Cycle, scope and historical label cases prevent unintended equivalence.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
+    "body": "Milestone M3 · Depends on D09, D11\n\nSnapshot approved Search Term Groups without double expansion. Persist approved aliases, directional rules, relationship type, notes and weighted expansions.\n\n### Acceptance criteria\n\n- [x] One-hop expansion preserves original terms and caps additions at eight.\n- [x] Cycle, scope and historical label cases prevent unintended equivalence.\n- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee the [D14 editor, API, screenshots and ranking evidence](docs/D14.md), [rule tests](tests/vocabulary.test.mjs), [integration fixture](tests/vocabulary.mjs) and [browser tests](tests/browser.mjs)."
   },
   {
     "title": "[D15] Create relevance profile controls",

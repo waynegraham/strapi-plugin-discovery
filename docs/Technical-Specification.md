@@ -66,7 +66,7 @@ Rebuild into a new physical index from a recorded watermark. Replay changes thro
 
 ## 4. Retrieval
 
-[D05 Work template v1](D05.md) indexes unstemmed text at each localized path. Use `.exact` for original whole values, English `.folded` for transliteration, and `.stemmed` only for titles and descriptions. `identifier.normalized` is a single keyword with case and decimal digits normalized, preserving separators. [D09](D09.md) implements the internal `work-bm25-v1` planner on these fields. Creator scoring awaits an approved published creator projection. Expansion remains deferred to reviewed rules.
+[D05 Work template v1](D05.md) indexes unstemmed text at each localized path. Use `.exact` for original whole values, English `.folded` for transliteration, and `.stemmed` only for titles and descriptions. `identifier.normalized` is a single keyword with case and decimal digits normalized, preserving separators. [D09](D09.md) implements the internal `work-bm25-v1` planner on these fields. Creator scoring awaits an approved published creator projection. [D14](D14.md) adds reviewed query-time expansions from the same pinned revision.
 
 **Analysis.** Preserve original text. Index exact, normalized unstemmed and lower-weight stemmed variants. Arabic normalization tests cover أ/إ/ا, tashkil, tatweel and ١٢٣/123. Inspect ى/ي and ة/ه collisions explicitly. Protect names from stemming. English uses lowercase, a separate folded variant and curated apostrophe mappings for Qurʾān, Qur’an and Quran. Use actual _analyze output for previews. Test both beneficial matches and false positives with Arabic reviewers.
 
@@ -104,7 +104,7 @@ GET /api/discovery/config returns public labels, facet order, modes and limits. 
 | [Basic Search Playground (D10a)](D10a.md) | Try identifiers and bilingual queries, browse, filter by institution, theme and year, and page through the active release. Show elapsed time, total hits, rank, score when applicable, code, localized title, language and safe highlights. Link to Content Manager subject to Work read permission. |
 | [Fields and facets (D12)](D12.md) | Inspect schema, choose public fields, stable IDs, term or year range, label fallback, order, bucket limit and visibility. Flag missing paths. |
 | [Languages (D13)](D13.md) | Compare exact, normalized, folded and stemmed tokens against their original text. Configure Arabic normalization, Latin folding and protected terms. Require a completed generation bound to the revision for changed analysis. |
-| Vocabulary (D14) | Manage scoped rules, preview expansions, detect cycles and duplicate conflicts. |
+| [Vocabulary (D14)](D14.md) | Snapshot published Search Term Groups, manage scoped rules, preview up to eight one-hop expansions and reject cycles and duplicates. |
 | Profiles | Edit boosts, language preference, K and fusion weights. Validate totals and preview against an immutable draft ID. |
 | Search Lab (D16) | Extend the playground to compare active and draft top ten side by side. Show rank changes, matched terms, rule IDs, branch ranks, timing and degradations. Record grades 0–3. |
 | Releases | Show semantic diff, rebuild cost category, test results, approvals, job state and rollback target. |
@@ -115,7 +115,7 @@ D10a requires an authenticated admin handler with `plugin::discovery.view`. Reus
 
 On the [D01b viewer](D01b.md), build an isolated D05-compatible lexical generation from the allowlisted published snapshot. Preserve Work document IDs for Content Manager links. Label the snapshot and explain that local viewer edits do not update it. Keep synchronization disabled, leave `discovery-platform-works` untouched and expose no public snapshot endpoint. If the compatible index is unavailable, show setup guidance instead of silently switching sources.
 
-Profile, query-time expansion and label edits are query-only. Changes to index-bound Search Term Group synonyms require a rebuild. Changing indexed fields or analysis requires a new generation. Semantic input changes require re-embedding affected text. Model changes require a complete vector generation. A draft requiring a rebuild may only be previewed on its compatible staged generation. Validate imports against schema and environment provider allowlists. Exclude secrets and host addresses from exports.
+Profile, query-time expansion and label edits are query-only. Discovery imports published Search Term Groups as query rules. Changes to the separate platform index’s analyzer-bound synonyms still require a rebuild. Changing indexed fields or analysis requires a new generation. Semantic input changes require re-embedding affected text. Model changes require a complete vector generation. A draft requiring a rebuild may only be previewed on its compatible staged generation. Validate imports against schema and environment provider allowlists. Exclude secrets and host addresses from exports.
 
 ## 7. Verification and operations
 

@@ -252,11 +252,11 @@ Snapshot approved Search Term Groups without double expansion. Persist approved 
 
 ### Acceptance criteria
 
-- [ ] One-hop expansion preserves original terms and caps additions at eight.
-- [ ] Cycle, scope and historical label cases prevent unintended equivalence.
-- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+- [x] One-hop expansion preserves original terms and caps additions at eight.
+- [x] Cycle, scope and historical label cases prevent unintended equivalence.
+- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
-See Technical-Specification.md and Roadmap.md for contracts and release gates.
+See the [D14 editor, API, screenshots and ranking evidence](docs/D14.md), [rule tests](tests/vocabulary.test.mjs), [integration fixture](tests/vocabulary.mjs) and [browser tests](tests/browser.mjs).
 
 ## [D15] Create relevance profile controls
 

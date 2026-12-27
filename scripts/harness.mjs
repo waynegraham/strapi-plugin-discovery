@@ -33,6 +33,19 @@ if (compat) {
       target: 'api::' + kind + '.' + kind };
   }
   writeFileSync(file, JSON.stringify(work));
+  const groups = resolve(root, 'src/api/search-term-group/content-types/search-term-group');
+  mkdirSync(groups, { recursive: true });
+  mkdirSync(resolve(root, 'src/components/search'), { recursive: true });
+  writeFileSync(resolve(root, 'src/components/search/term.json'), JSON.stringify({
+    collectionName: 'components_search_terms', info: { displayName: 'Search Term' },
+    attributes: { text: { type: 'string', required: true, maxLength: 160 } },
+  }));
+  writeFileSync(resolve(groups, 'schema.json'), JSON.stringify({
+    kind: 'collectionType', collectionName: 'search_term_groups', options: { draftAndPublish: true },
+    info: { singularName: 'search-term-group', pluralName: 'search-term-groups', displayName: 'Search Term Group' },
+    attributes: { label: { type: 'string', required: true, maxLength: 160 },
+      terms: { type: 'component', component: 'search.term', repeatable: true, required: true, min: 2, max: 30 } },
+  }));
   cwd = root;
 }
 if (mode === 'start') console.log('This example starts empty. Use npm run platform:start for the restored catalog on port 1339.');

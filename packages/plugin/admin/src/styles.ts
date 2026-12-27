@@ -88,6 +88,26 @@ export const Screen = styled.div`
   .inspector .search {width:100%;margin-top:16px}
   .inspector .languages {background:#103d3c}
   .inspector .languages button[aria-pressed=false] {color:white}
+  .vocabulary .library {display:grid;gap:20px;min-width:0}
+  .vocabulary .pair {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+  .vocabulary .settings {gap:11px}
+  .vocabulary .switch {border-bottom:0;border-top:1px solid var(--rule);padding-bottom:0}
+  .vocabulary .intro.link {gap:5px}
+  .vocabulary .remove {color:#a0392d}
+  .vocabulary .example p {font-size:13px;color:var(--sub);line-height:1.6}
+  .vocabulary .sources ol,.groupList {max-height:300px;overflow:auto}
+  .vocabulary .import {margin-top:12px}
+  .groupList details {padding-top:12px}
+  .groupList summary {color:var(--teal);cursor:pointer;font-weight:600}
+  .groupList details > bdi {display:inline-block;background:#eef5f4;border-radius:6px;padding:3px 6px;margin:5px}
+  .vocabulary .inputs .apply {margin:0}
+  .vocabulary .exampleGroup > strong {display:block;font-size:16px}
+  .vocabulary .exampleGroup > strong bdi {display:inline-block;background:#fff1ce;
+    color:#704917;padding:4px 10px;border-radius:6px;margin-top:6px}
+  .vocabulary .addition {border:1px solid #cce6df;background:#e8f5f1;border-radius:8px;
+    padding:10px 14px;margin-top:10px;color:#115954}
+  .vocabulary .addition .row {font-weight:600;font-size:16px}
+  .vocabulary .explain {margin-top:18px}
   .analysisLayout {display:grid;grid-template-columns:minmax(0,1.8fr) minmax(320px,1fr);align-items:start;gap:22px;margin-top:22px}
   .analysisLayout .empty {border:none}
   .lane {padding:15px 20px;border-bottom:1px solid var(--rule)}
@@ -154,7 +174,7 @@ export const Screen = styled.div`
   .binding bdi {overflow-wrap:anywhere}
   .settings .warning {margin-top:10px;font-size:13px}
   .inputs {display:grid;gap:15px}
-  .inputs input,.inputs select,.extent bdi {line-height:1.5;color:var(--ink);
+  .inputs input:not([type=checkbox]),.inputs select,.extent bdi {line-height:1.5;color:var(--ink);
     font-family:inherit;font-size:14px;font-weight:400;display:block;width:100%;background:white;
     border:1px solid #becbcd;padding:8px 10px;margin-top:6px;border-radius:6px;min-height:39px}
   .inputs input:disabled,.inputs select:disabled,.switch input:disabled {opacity:.65;cursor:default}

@@ -10,6 +10,8 @@ Open [Fields & facets on port 1339](http://127.0.0.1:1339/admin/plugins/discover
 
 Open [Languages on port 1339](http://127.0.0.1:1339/admin/plugins/discovery?view=languages) and select **Analyze** to compare OpenSearch tokens with the original text. Use [Languages on port 1337](http://127.0.0.1:1337/admin/plugins/discovery?view=languages) to save protected terms and normalization settings, then build a separate preview index. See the [D13 guide](docs/D13.md).
 
+Use **Discovery → Vocabulary** to add approved rules and preview one-hop expansions. The [restored viewer on port 1339](http://127.0.0.1:1339/admin/plugins/discovery?view=vocabulary) supports temporary examples. The [disposable editor on port 1337](http://127.0.0.1:1337/admin/plugins/discovery?view=vocabulary) can import published Search Term Groups, save an immutable draft and submit it for review. See the [D14 guide](docs/D14.md).
+
 ## Browse and index a restored platform catalog
 
 After the [D01b restore](docs/D01b.md), run `npm run platform:start` and open [Strapi admin on 1339](http://127.0.0.1:1339/admin). Register a local administrator on first use. Select **Content Manager → Work** or browse the related collections. The first start imports published Works and their eligible links into a persistent viewer database. Later starts reuse it. To import without starting the web server, run `npm run platform:import`.

@@ -10,6 +10,8 @@ import { checkFields, Drift, paths } from '../projection/fields';
 import { Conflict, validateFields } from '../sync/revisions';
 import { inspect, previewFields, proposed } from './fields';
 import { analyze, languages, sample, selection } from './languages';
+import { terms, InvalidVocabulary, previewTerms, saveTerms } from './vocabulary';
+import { z } from 'zod';
 
 function fail(ctx: Context, status: number, code: string) {
   ctx.status = status;
@@ -97,7 +99,30 @@ export function discovery({ strapi }: { strapi: Core.Strapi }) {
     }
   }
 
+  function vocabularyAction<T>(schema: z.ZodType<T>,
+    run: (service: ReturnType<typeof terms>, input: T, actor: string) => unknown) {
+    return async (ctx: Context) => {
+      if (!available(ctx, true)) return;
+      const input = schema.safeParse(ctx.method === 'GET' ? ctx.query : ctx.request.body);
+      if (!input.success || (ctx.method !== 'GET' && Object.keys(ctx.query).length))
+        return fail(ctx, 400, 'invalid_configuration');
+      try {
+        const data = await run(terms(strapi), input.data, 'admin:' + ctx.state.user.id);
+        if (!data) return fail(ctx, 404, 'unavailable');
+        ctx.body = data;
+      } catch (error) {
+        if (error instanceof Conflict) return fail(ctx, 409, 'release_conflict');
+        if (error instanceof InvalidVocabulary) return fail(ctx, 400, 'vocabulary_' + error.message);
+        fail(ctx, 503, 'search_unavailable');
+      }
+    };
+  }
+
   return {
+    vocabulary: vocabularyAction(selection, (service, body) => service.inspect(body.revision)),
+    termGroups: vocabularyAction(z.strictObject({}), service => service.groups()),
+    previewVocabulary: vocabularyAction(previewTerms, (service, body, user) => service.preview(body, user)),
+    saveVocabulary: vocabularyAction(saveTerms, (service, body, user) => service.save(body, user)),
     async languages(ctx: Context) {
       if (!available(ctx, true)) return;
       const parsed = selection.safeParse(ctx.query);

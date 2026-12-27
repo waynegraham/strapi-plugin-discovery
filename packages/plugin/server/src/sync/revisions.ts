@@ -8,6 +8,7 @@ import { facets, lexicalProfile } from '../search-core/lexical';
 import { hash, type Sql } from './state';
 import { release, type Catalog } from './release';
 import { languageSettings } from '../search-core/languages';
+import { vocabulary, type Vocabulary } from '../search-core/vocabulary';
 import { workTemplate } from '../search-core/work-template';
 
 const table = 'discovery_sync.revisions';
@@ -23,6 +24,7 @@ const legacy = z.strictObject({
   mappingHash: z.string().regex(/^[a-f0-9]{64}$/),
   codec,
   analysis: languageSettings.optional(),
+  vocabulary: vocabulary.optional(),
   snippetLength: z.int().min(40).max(500),
   facets: z.array(facet).length(facets.length).refine(list => new Set(list.map(f => f.key)).size === facets.length),
 });
@@ -87,7 +89,7 @@ export function revisions(strapi: Core.Strapi, configured: () => Catalog) {
     return revision(db, configured(), z.uuid().parse(id), false);
   }
 
-  async function save(value: unknown, user: string) {
+  async function persist(value: unknown, user: string, reviewed = false) {
     const request = draft.parse(value);
     const catalog = configured();
     if (request.config.mappingHash !== workTemplate(catalog.prefix, request.config.analysis).body._meta.mappingHash)
@@ -97,6 +99,8 @@ export function revisions(strapi: Core.Strapi, configured: () => Catalog) {
       checkParent(current, request);
       const active = await revision(trx, catalog, current.revisionId);
       if (request.config.schemaVersion < active.config.schemaVersion) throw new Conflict('Legacy layout');
+      if (!reviewed && hash(request.config.vocabulary) !== hash(active.config.vocabulary))
+        throw new Conflict('Use the vocabulary editor');
       validateFields(strapi, request.config);
       const id = randomUUID();
       await trx(table).insert({
@@ -105,6 +109,13 @@ export function revisions(strapi: Core.Strapi, configured: () => Catalog) {
       });
       return revision(trx, catalog, id, false);
     });
+  }
+
+  const save = (value: unknown, user: string) => persist(value, user);
+
+  async function saveVocabulary(base: z.infer<typeof parent>, vocabulary: Vocabulary, user: string) {
+    const active = await revision(db, configured(), base.parent);
+    return persist({ ...base, config: { ...active.config, vocabulary } }, user, true);
   }
 
   async function submit(value: unknown, user: string) {
@@ -133,5 +144,5 @@ export function revisions(strapi: Core.Strapi, configured: () => Catalog) {
     return { revision: saved.id };
   }
 
-  return { read, save, saveLanguages, submit };
+  return { read, save, saveLanguages, saveVocabulary, submit };
 }

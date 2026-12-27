@@ -3,7 +3,8 @@ import type { Client, Types } from '@opensearch-project/opensearch';
 import { z } from 'zod';
 import { workUid } from './projection/almadar';
 import { documentId } from './projection/document';
-import { lexicalProfile, plan } from './search-core/lexical';
+import { lexicalProfile, plan, queryGroups, request } from './search-core/lexical';
+import { expand, vocabulary } from './search-core/vocabulary';
 import type { publicationSync } from './sync/publication';
 
 const windowSize = 100;
@@ -22,10 +23,11 @@ const page = z.object({
 // returning any content or counts. A failed exact lookup cannot trigger fallback.
 export function workSearch({ strapi }: { strapi: Core.Strapi }) {
   async function search(input: unknown) {
-    const { profile, script, identifier, fallback } = plan(input);
+    const parsed = request.parse(input);
     const plugin = strapi.plugin('discovery');
     const sync = plugin.service<ReturnType<typeof publicationSync>>('publicationSync');
     const release = await sync.release();
+    const { profile, script, identifier, fallback } = plan(parsed, release.config?.vocabulary);
     const client: Client | null = plugin.service('connection').readClient();
     if (!client) throw new Error('Search unavailable');
 
@@ -59,5 +61,7 @@ export function workSearch({ strapi }: { strapi: Core.Strapi }) {
     }
     return run(fallback, identifier ? 'lexical' : 'browse');
   }
-  return { plan, profile: lexicalProfile, search };
+  return { plan, profile: lexicalProfile, search,
+    expand: (input: unknown, config: unknown) => expand(queryGroups(request.parse(input).query), vocabulary.parse(config)),
+  };
 }

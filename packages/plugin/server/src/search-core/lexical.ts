@@ -1,6 +1,7 @@
 import type { Types } from '@opensearch-project/opensearch';
 import { z } from 'zod';
 import { documentId } from '../projection/document';
+import { expand, scriptOf, type Addition, type Vocabulary } from './vocabulary';
 
 type Query = Types.Common_QueryDsl.QueryContainer;
 const languages = ['ar', 'en'] as const;
@@ -21,11 +22,12 @@ export const lexicalProfile = Object.freeze({
   folded: 0.85, stemmed: 0.5, secondaryScript: 0.75, maxGroups: 32,
 });
 
-function scriptOf(text: string) {
-  // Decimal digits, punctuation and combining marks alone are neutral.
-  const arabic = /(?=\p{Letter})\p{Script=Arabic}/u.test(text);
-  const latin = /(?=\p{Letter})\p{Script=Latin}/u.test(text);
-  return arabic ? (latin ? 'mixed' : 'ar') : (latin ? 'en' : 'neutral');
+export function queryGroups(text: string) {
+  const tokens = text.split(/\s+/u).filter(word => /[\p{Letter}\p{Number}]/u.test(word));
+  const width = Math.ceil(tokens.length / lexicalProfile.maxGroups);
+  const groups: string[] = [];
+  for (let i = 0; i < tokens.length; i += width) groups.push(tokens.slice(i, i + width).join(' '));
+  return groups;
 }
 
 function eligibility(filters: z.infer<typeof request>['filters']) {
@@ -43,7 +45,7 @@ function eligibility(filters: z.infer<typeof request>['filters']) {
 
 const best = (queries: Query[]): Query => ({ dis_max: { queries, tie_breaker: 0 } });
 
-function lexical(text: string, script: ReturnType<typeof scriptOf>): Query {
+function lexical(text: string, script: ReturnType<typeof scriptOf>, config?: Vocabulary): Query {
   const profile = lexicalProfile;
   const preference = (lang: string) =>
     (script === 'ar' || script === 'en') && lang !== script ? profile.secondaryScript : 1;
@@ -71,19 +73,32 @@ function lexical(text: string, script: ReturnType<typeof scriptOf>): Query {
 
   // Bound the cross-product of terms, fields and analyzers below Lucene's
   // clause limit. Long queries group adjacent words into short phrases.
-  const tokens = text.split(/\s+/u).filter(word => /[\p{Letter}\p{Number}]/u.test(word));
-  const width = Math.ceil(tokens.length / profile.maxGroups);
-  const groups: string[] = [];
-  for (let i = 0; i < tokens.length; i += width) groups.push(tokens.slice(i, i + width).join(' '));
+  const groups = queryGroups(text);
   // A group may match either language. Only its best field or nested label scores.
-  const must = groups.map(token => best([
+  const original = (token: string) => best([
     ...fields(token, 'title', profile.title, true),
     ...fields(token, 'description', profile.description, true),
     { nested: { path: 'authorities', score_mode: 'max', query: best([
       authority(token, ['theme', 'material', 'workType'], profile.subject),
       authority(token, ['institution', 'gallery', 'edition'], profile.institution),
     ]) } },
-  ]));
+  ]);
+  function alternative({ scope, weight, to }: Addition): Query {
+    if (scope === 'work') return { bool: { must: [original(to)], boost: weight } };
+    if (scope === 'title' || scope === 'description')
+      return best(fields(to, scope, profile[scope] * weight, true));
+    return { constant_score: { filter: { term: { [scope + 'Ids']: to } }, boost: weight *
+      (['theme', 'material', 'workType'].includes(scope) ? profile.subject : profile.institution) } };
+  }
+  const additions = config ? expand(groups, config) : [];
+  const must: Query[] = [];
+  for (let i = 0; i < groups.length;) {
+    const choices = additions.filter(a => a.start === i);
+    const length = choices[0]?.length ?? 1;
+    const source = length === 1 ? original(groups[i]) : { bool: { must: groups.slice(i, i + length).map(original) } };
+    must.push(choices.length ? best([source, ...choices.map(alternative)]) : source);
+    i += length;
+  }
   const exact = best(languages.map(lang => ({
     term: { ['title.' + lang + '.exact']: { value: text, boost: profile.exactTitle * preference(lang) } },
   })));
@@ -92,7 +107,7 @@ function lexical(text: string, script: ReturnType<typeof scriptOf>): Query {
 
 // A normalized identifier is a whole keyword. Let the installed D05 normalizer
 // decide equality, including case and decimal digits, without guessing a code format.
-export function plan(input: unknown) {
+export function plan(input: unknown, config?: Vocabulary) {
   const { query, filters } = request.parse(input);
   const script = scriptOf(query);
   const filter = eligibility(filters);
@@ -102,6 +117,6 @@ export function plan(input: unknown) {
   } }) : null;
   return {
     profile: lexicalProfile.id, script, identifier,
-    fallback: scoped(query ? lexical(query, script) : { match_all: {} }),
+    fallback: scoped(query ? lexical(query, script, config) : { match_all: {} }),
   };
 }
