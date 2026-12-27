@@ -364,11 +364,11 @@ Adapt the existing Next.js GET /api/v1/search for flagged Works-only queries. Pr
 
 ### Acceptance criteria
 
-- [ ] English and RTL tests show truthful counts and fallback warnings.
-- [ ] Feature flag restores previous search without rebuilding or losing jobs.
-- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+- [x] English and RTL tests show truthful counts and fallback warnings.
+- [x] Feature flag restores previous search without rebuilding or losing jobs.
+- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
-See Technical-Specification.md and Roadmap.md for contracts and release gates.
+See the [D22 pilot and rollback](docs/D22.md), [platform changes](examples/next/platform.patch), [GET contract](docs/platform-search.openapi.yaml), [typed example](examples/next/platform.ts) and [packed integration and browser tests](tests/compat/pilot.mjs).
 
 ## [D23] Deliver health dashboard and recovery controls
 

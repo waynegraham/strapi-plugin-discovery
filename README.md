@@ -58,6 +58,8 @@ The harness creates its own Compose project with a fresh password, isolated Post
 
 [D21](docs/D21.md) adds stable ranked pages and candidate counts to the public API and **Search playground**. Only explicitly published modes appear. The restored viewer stays lexical. See the [English](docs/images/paging-en.png) and [Arabic](docs/images/paging-ar.png) examples from the isolated vector test.
 
+[D22](docs/D22.md) connects the platform’s Next.js search page to Discovery behind an opt-in staging flag. Select a specific Work type, then **Discovery**. See the [platform patch](examples/next/platform.patch), [GET contract](docs/platform-search.openapi.yaml), [typed example](examples/next/platform.ts) and [Arabic pilot](docs/images/pilot-ar.png).
+
 ## Verify
 
 After the build, run these checks independently. Rebuild after changes to plugin or admin code.

@@ -97,7 +97,7 @@
   },
   {
     "title": "[D22] Integrate Next.js staging pilot",
-    "body": "Milestone M5 · Depends on D21\n\nAdapt the existing Next.js GET /api/v1/search for flagged Works-only queries. Preserve mixed searches, stories and both existing backends. Publish OpenAPI and typed client examples with locale fallback, candidate scope and rollback flag.\n\n### Acceptance criteria\n\n- [ ] English and RTL tests show truthful counts and fallback warnings.\n- [ ] Feature flag restores previous search without rebuilding or losing jobs.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
+    "body": "Milestone M5 · Depends on D21\n\nAdapt the existing Next.js GET /api/v1/search for flagged Works-only queries. Preserve mixed searches, stories and both existing backends. Publish OpenAPI and typed client examples with locale fallback, candidate scope and rollback flag.\n\n### Acceptance criteria\n\n- [x] English and RTL tests show truthful counts and fallback warnings.\n- [x] Feature flag restores previous search without rebuilding or losing jobs.\n- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee the [D22 pilot and rollback](docs/D22.md), [platform changes](examples/next/platform.patch), [GET contract](docs/platform-search.openapi.yaml), [typed example](examples/next/platform.ts) and [packed integration and browser tests](tests/compat/pilot.mjs)."
   },
   {
     "title": "[D23] Deliver health dashboard and recovery controls",

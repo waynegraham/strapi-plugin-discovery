@@ -1,0 +1,832 @@
+diff --git a/apps/frontend/app/[locale]/search/page.tsx b/apps/frontend/app/[locale]/search/page.tsx
+--- a/apps/frontend/app/[locale]/search/page.tsx
++++ b/apps/frontend/app/[locale]/search/page.tsx
+@@ -5,6 +5,7 @@ import { connection } from "next/server";
+ import { SearchPage } from "@/components/search/search-page";
+ import { getDictionary } from "@/lib/i18n/get-dictionary";
+ import { isLocale, localeAlternates, type Locale } from "@/lib/locale";
++import { discoveryProfile } from "@/lib/search/discovery";
+ import { isProductionSite } from "@/lib/site-stage";
+
+ type Props = {
+@@ -44,6 +45,7 @@ export default async function SearchRoutePage({ params }: Props) {
+         emptyImage={dict.works.viewer}
+         locale={validLocale}
+         paginationDict={dict.common.pagination}
++        showDiscovery={!!discoveryProfile()}
+         showBackendToggle={!isProductionSite()}
+       />
+     </Suspense>
+diff --git a/apps/frontend/app/api/v1/search/route.ts b/apps/frontend/app/api/v1/search/route.ts
+--- a/apps/frontend/app/api/v1/search/route.ts
++++ b/apps/frontend/app/api/v1/search/route.ts
+@@ -1,6 +1,7 @@
+ import { type NextRequest, NextResponse } from "next/server";
+ import { isLocale, type Locale } from "@/lib/locale";
+ import { openSearchConfigured, searchOpenSearch } from "@/lib/search/opensearch";
++import { DiscoveryError, searchDiscovery } from "@/lib/search/discovery";
+ import { MAX_SEARCH_QUERY_LENGTH } from "@/lib/search/params";
+ import {
+   parseSearchFilters,
+@@ -58,6 +59,20 @@ export async function GET(request: NextRequest) {
+     filters: parseSearchFilters(searchParams),
+   };
+
++  if (searchParams.get("backend") === "discovery") {
++    const headers = { "Cache-Control": "private, no-store" };
++    try {
++      const pilot = await searchDiscovery(searchParams, options);
++      if (pilot) return NextResponse.json(pilot, { headers });
++    } catch (error) {
++      const status = error instanceof DiscoveryError ? error.status : 503;
++      return NextResponse.json(
++        { error: status === 409 ? "results_changed" : "search_unavailable" },
++        { headers, status },
++      );
++    }
++  }
++
+   // `?backend=opensearch` opts into the OpenSearch backend, where it is configured.
+   const useOpenSearch = searchParams.get("backend") === "opensearch" && openSearchConfigured();
+
+diff --git a/apps/frontend/app/css/2_views/search-page.css b/apps/frontend/app/css/2_views/search-page.css
+--- a/apps/frontend/app/css/2_views/search-page.css
++++ b/apps/frontend/app/css/2_views/search-page.css
+@@ -104,8 +104,16 @@
+
+ /* Results header: count + grid/list switch */
+
++.search-page__scope p {
++  margin: 0 0 var(--figma-spacing-sm);
++  color: var(--text-headings-neutral);
++  font-family: var(--font-body);
++  line-height: 1.5;
++}
++
+ .search-page__results-head {
+   display: flex;
++  flex-wrap: wrap;
+   align-items: center;
+   justify-content: space-between;
+   gap: var(--figma-spacing-md);
+@@ -957,6 +965,7 @@
+
+ .search-page__results-tools {
+   display: flex;
++  flex-wrap: wrap;
+   align-items: center;
+   gap: var(--figma-spacing-lg);
+ }
+@@ -964,4 +973,5 @@
+ /* Joined pair, so it reads as one switch apart from the view switch */
+ .search-backend-toggle {
+   display: flex;
++  flex-wrap: wrap;
+ }
+diff --git a/apps/frontend/components/search/search-page.tsx b/apps/frontend/components/search/search-page.tsx
+--- a/apps/frontend/components/search/search-page.tsx
++++ b/apps/frontend/components/search/search-page.tsx
+@@ -62,7 +62,8 @@ type AppliedSearchState = {
+   view: SearchViewMode;
+   page: number;
+   /** `?backend=opensearch` opts into the OpenSearch backend, to compare it with PostgreSQL. */
+-  backend?: "opensearch";
++  backend?: "opensearch" | "discovery";
++  snapshot?: string;
+ };
+
+ type SearchPageProps = {
+@@ -72,9 +73,11 @@ type SearchPageProps = {
+   paginationDict: PaginationDictionary;
+   /** Shows the PostgreSQL/OpenSearch switch; set only outside production. */
+   showBackendToggle?: boolean;
++  showDiscovery?: boolean;
+ };
+
+ function parseAppliedState(params: URLSearchParams): AppliedSearchState {
++  const backend = params.get("backend");
+   const page = Number(params.get("page") ?? "1");
+
+   return {
+@@ -82,7 +85,8 @@ function parseAppliedState(params: URLSearchParams): AppliedSearchState {
+     filters: parseSearchFilters(params),
+     view: params.get("view") === "list" ? "list" : "grid",
+     page: Number.isFinite(page) && page >= 1 ? Math.floor(page) : 1,
+-    backend: params.get("backend") === "opensearch" ? "opensearch" : undefined,
++    backend: backend === "opensearch" || backend === "discovery" ? backend : undefined,
++    snapshot: backend === "discovery" ? params.get("snapshot") ?? undefined : undefined,
+   };
+ }
+
+@@ -157,6 +161,8 @@ function GridResults({
+       {results.map((result, index) => (
+         <li
+           className="search-page__cell"
++          lang={result.contentLocale}
++          dir={result.contentLocale && (result.contentLocale === "ar" ? "rtl" : "ltr")}
+           key={`${result.type}:${result.id}`}
+           style={resultStagger(index)}
+         >
+@@ -215,6 +221,7 @@ function ListResults({
+       <ul className="search-page__list-rows">
+         {results.map((result, index) => (
+           <li
++            lang={result.contentLocale}
+             key={`${result.type}:${result.id}`}
+             style={resultStagger(index)}
+           >
+@@ -246,6 +253,7 @@ export function SearchPage({
+   locale,
+   paginationDict,
+   showBackendToggle,
++  showDiscovery,
+ }: SearchPageProps) {
+   const fieldId = useId();
+   const router = useRouter();
+@@ -271,6 +279,7 @@ export function SearchPage({
+     params.set("pageSize", String(PAGE_SIZE));
+     serializeSearchFilters(applied.filters, params);
+     if (applied.backend) params.set("backend", applied.backend);
++    if (applied.snapshot) params.set("snapshot", applied.snapshot);
+
+     return params.toString();
+   }, [applied, locale]);
+@@ -279,7 +288,9 @@ export function SearchPage({
+     key: string;
+     data: SearchResponse | null;
+     error: boolean;
++    restart?: boolean;
+   }>({ key: "", data: null, error: false });
++  const [retry, setRetry] = useState(0);
+   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+   const [draft, setDraft] = useState<SearchFilters>(() => applied.filters);
+   const [queryInput, setQueryInput] = useState(applied.query);
+@@ -302,33 +313,29 @@ export function SearchPage({
+     fetch(`/api/v1/search?${apiQuery}`, { signal: controller.signal })
+       .then((response) => {
+         if (!response.ok) {
+-          throw new Error(`Search failed with status ${response.status}`);
++          throw response.status;
+         }
+         return response.json() as Promise<SearchResponse>;
+       })
+       .then((payload) => {
+-        setResult({ key: apiQuery, data: payload, error: false });
++        if (!controller.signal.aborted) setResult({ key: apiQuery, data: payload, error: false });
+       })
+-      .catch(() => {
++      .catch((status) => {
+         if (!controller.signal.aborted) {
+-          setResult((current) => ({
+-            key: apiQuery,
+-            data: current.data,
+-            error: true,
+-          }));
++          setResult({ key: apiQuery, data: null, error: true, restart: status === 409 });
+         }
+       });
+
+     return () => controller.abort();
+-  }, [apiQuery]);
++  }, [apiQuery, retry]);
+
+   const status: "loading" | "ready" | "error" =
+     result.key === apiQuery ? (result.error ? "error" : "ready") : "loading";
+-  const data = result.data;
++  const data = status === "ready" ? result.data : null;
+
+   const navigate = useCallback(
+     (next: Partial<AppliedSearchState>) => {
+-      const merged: AppliedSearchState = { ...applied, page: 1, ...next };
++      const merged: AppliedSearchState = { ...applied, snapshot: undefined, page: 1, ...next };
+       const params = new URLSearchParams();
+
+       if (merged.query) params.set("q", merged.query);
+@@ -336,6 +343,7 @@ export function SearchPage({
+       if (merged.view === "list") params.set("view", "list");
+       if (merged.page > 1) params.set("page", String(merged.page));
+       if (merged.backend) params.set("backend", merged.backend);
++      if (merged.snapshot) params.set("snapshot", merged.snapshot);
+
+       const queryString = params.toString();
+       router.push(
+@@ -352,7 +360,7 @@ export function SearchPage({
+   }
+
+   function changePage(page: number) {
+-    navigate({ page });
++    navigate({ page, snapshot: data?.meta.snapshot });
+     resultsRef.current?.scrollIntoView({ block: "start" });
+   }
+
+@@ -371,11 +379,18 @@ export function SearchPage({
+   const facets = data?.facets ?? [];
+   const activeCount = countActiveFilters(applied.filters);
+   const total = data?.meta.total ?? 0;
+-  const countText =
+-    total === 1
++  const ranked = data?.meta.scope === "candidates";
++  const countText = ranked
++    ? formatMessage(dict.candidateCount, { count: total })
++    : total === 1
+       ? dict.resultsCountOne
+       : formatMessage(dict.resultsCount, { count: total });
+
++  const pilot = applied.backend === "discovery";
++  const canCompare = applied.filters.type.length > 0 && !applied.filters.type.includes("story");
++  const backends = showDiscovery && (canCompare || pilot)
++    ? [...BACKEND_OPTIONS, { label: "Discovery", backend: "discovery" } as const]
++    : BACKEND_OPTIONS;
+   const sidebar = (
+     <SearchFilterSidebar
+       dateTitle={dict.listHeader.date}
+@@ -465,7 +480,7 @@ export function SearchPage({
+             {mobileFiltersOpen ? (
+               <div className="search-page__mobile-filters-panel">
+                 <p className="search-page__mobile-filters-count">
+-                  {formatMessage(dict.panelResultsCount, { count: total })}
++                  {ranked ? countText : formatMessage(dict.panelResultsCount, { count: total })}
+                 </p>
+                 {sidebar}
+               </div>
+@@ -493,21 +508,21 @@ export function SearchPage({
+               <div className="search-page__results-tools">
+                 {showBackendToggle ? (
+                   <div
+-                    aria-label="Search backend"
++                    aria-label={dict.backend}
+                     className="search-backend-toggle"
+                     role="group"
+                   >
+-                    {BACKEND_OPTIONS.map((option) => (
++                    {backends.map((option) => (
+                       <button
+-                        aria-pressed={applied.backend === option.backend}
++                        aria-pressed={(pilot && !data?.meta.scope ? undefined : applied.backend) === option.backend}
+                         className="search-view-toggle__button interactive-focus"
+                         key={option.label}
+                         onClick={() =>
+-                          navigate({ backend: option.backend, page: applied.page })
++                          navigate({ backend: option.backend, page: pilot || option.backend === "discovery" ? 1 : applied.page })
+                         }
+                         type="button"
+                       >
+-                        {option.label}
++                        <bdi dir="ltr">{option.label}</bdi>
+                       </button>
+                     ))}
+                   </div>
+@@ -515,16 +530,37 @@ export function SearchPage({
+                 <SearchViewToggle
+                   dict={dict.view}
+                   onChange={(nextView) =>
+-                    navigate({ view: nextView, page: applied.page })
++                    navigate({ view: nextView, page: applied.page, snapshot: applied.snapshot })
+                   }
+                   view={applied.view}
+                 />
+               </div>
+             </div>
+
++            {pilot && data && (
++              <div role="status" className="search-page__scope">
++                {ranked && data.meta.candidateLimit && (
++                  <p>{formatMessage(dict.candidateScope, { limit: data.meta.candidateLimit })}</p>
++                )}
++                {data.meta.warning && <p>{dict.keywordFallback}</p>}
++                {!data.meta.scope && <p>{dict.pilotSkipped}</p>}
++                {data.results.some(item => item.contentLocale && item.contentLocale !== locale) && (
++                  <p>{dict.localeFallback}</p>
++                )}
++              </div>
++            )}
+             <div className="search-page__results">
+               {status === "error" ? (
+-                <p className="search-page__message">{dict.loadError}</p>
++                <div role="alert" className="search-page__message">
++                  {result.restart ? (
++                    <button type="button" className="interactive-focus" onClick={() => {
++                      if (applied.page !== 1 || applied.snapshot) navigate({ page: 1 });
++                      else setRetry(value => value + 1);
++                    }}>
++                      {dict.restart}
++                    </button>
++                  ) : dict.loadError}
++                </div>
+               ) : status === "loading" ? (
+                 <ResultsSkeleton view={applied.view} />
+               ) : data && data.results.length === 0 ? (
+diff --git a/apps/frontend/components/search/search-result-row.tsx b/apps/frontend/components/search/search-result-row.tsx
+--- a/apps/frontend/components/search/search-result-row.tsx
++++ b/apps/frontend/components/search/search-result-row.tsx
+@@ -24,7 +24,7 @@ export function SearchResultRow({ emptyImage, result }: SearchResultRowProps) {
+           sizes="12.75rem"
+         />
+       </span>
+-      <span className="search-result-row__title">{result.title}</span>
++      <span className="search-result-row__title"><bdi>{result.title}</bdi></span>
+       <span className="search-result-row__place">{result.place}</span>
+       <span className="search-result-row__date">{result.dateDisplay}</span>
+     </Link>
+diff --git a/apps/frontend/lib/i18n/messages/en.json b/apps/frontend/lib/i18n/messages/en.json
+--- a/apps/frontend/lib/i18n/messages/en.json
++++ b/apps/frontend/lib/i18n/messages/en.json
+@@ -421,6 +421,13 @@
+     "resultsLabel": "Search results",
+     "resultsCount": "{count} Results",
+     "resultsCountOne": "1 Result",
++    "candidateCount": "{count} ranked candidates",
++    "candidateScope": "Counts and filters cover up to {limit} Works per search method.",
++    "keywordFallback": "Semantic search is unavailable. Showing keyword matches.",
++    "localeFallback": "Some results are shown in Arabic because English is unavailable.",
++    "pilotSkipped": "These filters or settings require the standard search. Showing PostgreSQL results.",
++    "restart": "Results changed. Restart from the first page",
++    "backend": "Search backend",
+     "panelResultsCount": "Results ({count})",
+     "loading": "Loading results…",
+     "loadError": "Something went wrong while searching. Please try again.",
+diff --git a/apps/frontend/lib/i18n/messages/ar.json b/apps/frontend/lib/i18n/messages/ar.json
+--- a/apps/frontend/lib/i18n/messages/ar.json
++++ b/apps/frontend/lib/i18n/messages/ar.json
+@@ -421,6 +421,13 @@
+     "resultsLabel": "نتائج البحث",
+     "resultsCount": "{count} نتيجة",
+     "resultsCountOne": "نتيجة واحدة",
++    "candidateCount": "{count} من النتائج المرشّحة",
++    "candidateScope": "تشمل الأعداد والمرشّحات ما يصل إلى {limit} عملاً لكل طريقة بحث.",
++    "keywordFallback": "البحث الدلالي غير متاح. نعرض نتائج البحث بالكلمات المفتاحية.",
++    "localeFallback": "تظهر بعض النتائج بالإنجليزية لعدم توفّرها بالعربية.",
++    "pilotSkipped": "تتطلّب هذه المرشّحات أو الإعدادات البحث المعتاد. نعرض نتائج PostgreSQL.",
++    "restart": "تغيّرت النتائج. أعِد البحث من الصفحة الأولى",
++    "backend": "محرّك البحث",
+     "panelResultsCount": "النتائج ({count})",
+     "loading": "جارٍ تحميل النتائج…",
+     "loadError": "حدث خطأ أثناء البحث. يرجى المحاولة مرة أخرى.",
+diff --git a/apps/frontend/lib/search/params.ts b/apps/frontend/lib/search/params.ts
+--- a/apps/frontend/lib/search/params.ts
++++ b/apps/frontend/lib/search/params.ts
+@@ -38,6 +38,7 @@ export type SearchResultItem = {
+   description?: string;
+   slug?: string;
+   iabCode?: string;
++  contentLocale?: Locale;
+   cantaloupeId?: string;
+   /** Source pixel size of the IIIF image, when the CMS knows it. */
+   cantaloupeIntrinsic?: IiifIntrinsicSize;
+@@ -91,6 +92,12 @@ export type SearchResponse = {
+     pageSize: number;
+     total: number;
+     totalPages: number;
++    scope?: "all" | "candidates";
++    effectiveMode?: "lexical" | "browse" | "hybrid" | "semantic";
++    snapshot?: string;
++    candidateLimit?: number;
++    exhausted?: boolean;
++    warning?: "semantic_unavailable";
+   };
+ };
+
+diff --git a/apps/frontend/lib/search/postgres.ts b/apps/frontend/lib/search/postgres.ts
+--- a/apps/frontend/lib/search/postgres.ts
++++ b/apps/frontend/lib/search/postgres.ts
+@@ -208,7 +208,7 @@ function activeHijriDateRangeCondition(
+   return `(${clauses.join(" and ")})`;
+ }
+
+-function buildWorkFilterClause(locale: Locale, filters: SearchFilters): { sql: string; values: unknown[] } {
++export function buildWorkFilterClause(locale: Locale, filters: SearchFilters): { sql: string; values: unknown[] } {
+   const params = buildParameterBag();
+   const clauses: string[] = ["w.published_at is not null"];
+   const placeColumn = `w.${localizedColumn("origin", locale)}`;
+diff --git a/apps/frontend/lib/search/discovery-contract.ts b/apps/frontend/lib/search/discovery-contract.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/frontend/lib/search/discovery-contract.ts
+@@ -0,0 +1,116 @@
++import { z } from "zod";
++import type { SearchOptions } from "./postgres";
++
++export const keys = {
++  workTypeIds: "type", institutionIds: "institution", themeIds: "theme",
++  galleryIds: "gallery", editionIds: "edition", materialIds: "medium",
++} as const;
++export type Key = keyof typeof keys;
++export const terms = Object.keys(keys) as Key[];
++const key = z.enum(terms);
++const language = z.enum(["en", "ar"]);
++const profile = z.enum(["lexical", "hybrid", "semantic"]);
++export const documentId = z.string().regex(/^[a-zA-Z0-9_-]{1,255}$/);
++export const configuration = z.object({
++  release: z.string().min(1),
++  profiles: z.array(profile),
++  facets: z.array(z.object({
++    key: z.enum([...terms, "year"]), visible: z.literal(true).optional(),
++    min: z.int32().nullish(), max: z.int32().nullish(),
++  })),
++});
++const count = z.int().nonnegative();
++const meta = z.strictObject({
++  release: z.string(), total: count, page: count, pageSize: count,
++  hasMore: z.boolean(), snapshot: z.uuid(),
++});
++export const response = z.strictObject({
++  meta: z.discriminatedUnion("scope", [
++    meta.extend({
++      scope: z.literal("all"), effectiveMode: z.enum(["browse", "lexical"]),
++      warning: z.literal("semantic_unavailable").optional(),
++    }),
++    meta.extend({
++      scope: z.literal("candidates"), effectiveMode: z.enum(["hybrid", "semantic"]),
++      candidateLimit: z.int().min(1).max(500), exhausted: z.boolean(),
++    }),
++  ]),
++  items: z.array(z.strictObject({
++    documentId, identifier: z.string().min(1).max(255), locale: language,
++    title: z.string().min(1), snippet: z.string(), year: z.tuple([z.int32(), z.int32()]).optional(),
++  })).max(48),
++  facets: z.partialRecord(key, z.array(z.strictObject({
++    id: documentId, label: z.string(), locale: language, count,
++  }))),
++});
++export type Page = z.infer<typeof response>;
++export type Profile = z.infer<typeof profile>;
++export type Authority = { key: Key; id: string; value: string; aliases: string[] };
++
++const supported = new Set<string>([
++  "backend", "q", "query", "locale", "page", "pageSize", "snapshot", "dateFrom", "dateTo", ...Object.values(keys),
++]);
++
++export function eligible(params: URLSearchParams, { filters, query, pageSize }: SearchOptions) {
++  const { dateFrom, dateTo } = filters;
++  return params.get("backend") === "discovery" && params.getAll("backend").length === 1 &&
++    [...params.keys()].every(name => supported.has(name)) &&
++    query.length <= 256 && pageSize <= 48 && filters.type.length > 0 &&
++    !params.getAll("type").some(value => ["object", "story"].includes(value.trim())) &&
++    !filters.place.length && !filters.hijriDate.length && !filters.date.length &&
++    !params.has("hijriDateFrom") && !params.has("hijriDateTo") &&
++    ((!params.has("dateFrom") && !params.has("dateTo")) ||
++      (dateFrom !== undefined && dateTo !== undefined && dateFrom <= dateTo &&
++        params.getAll("dateFrom").length === 1 && params.getAll("dateTo").length === 1)) &&
++    terms.every(name => filters[keys[name]].length <= 20);
++}
++
++// Never take just the first match for a repeated or ambiguous platform label.
++export function resolveFilters(options: SearchOptions, rows: Authority[]) {
++  const filters: Partial<Record<Key, string[]>> & { year?: [number, number] } = {};
++  for (const key of terms) {
++    const selected = options.filters[keys[key]];
++    if (!selected.length) continue;
++    const ids = new Set<string>();
++    for (const value of selected) {
++      const matching = rows.filter(row => row.key === key && row.aliases.includes(value));
++      if (matching.length !== 1) return null;
++      ids.add(matching[0].id);
++    }
++    filters[key] = [...ids];
++  }
++  const { dateFrom, dateTo } = options.filters;
++  if (dateFrom !== undefined && dateTo !== undefined) filters.year = [dateFrom, dateTo];
++  return filters;
++}
++
++export function translate(config: z.infer<typeof configuration>, filters: ReturnType<typeof resolveFilters>) {
++  if (!filters) return null;
++  const facets = config.facets.flatMap(field => field.key === "year" ? [] : [field.key]);
++  if (terms.some(key => filters[key] && !facets.includes(key))) return null;
++  if (filters.year) {
++    const year = config.facets.find(field => field.key === "year");
++    if ((!year && config.facets.some(field => field.visible)) ||
++      (year?.min != null && filters.year[0] < year.min) || (year?.max != null && filters.year[1] > year.max)) return null;
++  }
++  return { filters, facets };
++}
++
++export function validatePage({ items, meta, facets }: Page, options: SearchOptions, mode: Profile, requested: Key[]) {
++  const { page, pageSize, query } = options;
++  if (meta.page !== page || meta.pageSize !== pageSize ||
++    items.length !== Math.min(pageSize, Math.max(0, meta.total - (page - 1) * pageSize)) ||
++    meta.hasMore !== (page * pageSize < meta.total) ||
++    new Set(items.map(item => item.documentId)).size !== items.length ||
++    requested.some(key => !facets[key]) || Object.keys(facets).length !== requested.length ||
++    requested.some(key => {
++      const buckets = facets[key] ?? [];
++      return buckets.some(term => term.count > meta.total) || new Set(buckets.map(t => t.id)).size !== buckets.length;
++    }) ||
++    (meta.scope === "candidates" && (!query || mode !== meta.effectiveMode ||
++      meta.exhausted === meta.hasMore || meta.total > meta.candidateLimit * (mode === "hybrid" ? 2 : 1))) ||
++    (meta.scope === "all" && (meta.effectiveMode !== (query ? "lexical" : "browse") ||
++      (meta.warning && (mode !== "hybrid" || !query))))) {
++    throw new Error("Invalid Discovery page");
++  }
++}
+diff --git a/apps/frontend/lib/search/discovery-contract.test.ts b/apps/frontend/lib/search/discovery-contract.test.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/frontend/lib/search/discovery-contract.test.ts
+@@ -0,0 +1,67 @@
++import assert from "node:assert/strict";
++import test from "node:test";
++import { eligible, resolveFilters, translate, configuration, response, validatePage, type Authority } from "./discovery-contract";
++import { parseSearchFilters } from "./params";
++
++function input(search: string) {
++  const params = new URLSearchParams(search);
++  const options = {
++    filters: parseSearchFilters(params), query: params.get("q") ?? "", locale: "ar" as const,
++    page: 1, pageSize: Number(params.get("pageSize") ?? 20),
++  };
++  return { params, options };
++}
++const base = "backend=discovery&type=book";
++
++test("Discovery only accepts explicit Works requests with representable filters", () => {
++  const allows = (s: string) => {
++    const { params, options } = input(s);
++    return eligible(params, options);
++  };
++  for (const s of ["", "backend=discovery", "type=book", "type=book&backend=opensearch",
++    "backend=discovery&type=object", "backend=discovery&type=story",
++    ...["type=story", "type=object", "unmapped=one", "place=Cairo", "hijriDateFrom=12", "hijriDate=600-899", "date=pre-1200",
++      "dateFrom=1400", "dateTo=1400", "dateFrom=12&dateTo=11", "dateTo=x", "backend=opensearch",
++      "pageSize=49", "q=" + "أ".repeat(257), "theme=x&".repeat(21)].map(s => base + "&" + s)]) {
++    assert.equal(allows(s), false, s);
++  }
++  assert.ok(allows(base + "&q=" + "أ".repeat(256) + "&pageSize=48&dateFrom=-10&dateTo=0"));
++});
++
++test("Discovery preserves repeated labels, slugs, inclusive years and rejects ambiguous or hidden values", () => {
++  const { options } = input(base + "&institution=أ&institution=ب&theme=زخرفة&medium=حبر&gallery=hall&edition=2025&dateFrom=12&dateTo=12");
++  const rows: Authority[] = [
++    { key: "workTypeIds", id: "w1", value: "book", aliases: ["book"] },
++    { key: "institutionIds", id: "i1", value: "أ", aliases: ["أ"] },
++    { key: "institutionIds", id: "i2", value: "ب", aliases: ["ب"] },
++    { key: "themeIds", id: "t1", value: "ornament", aliases: ["زخرفة", "ornament"] },
++    { key: "materialIds", id: "m1", value: "حبر", aliases: ["حبر"] },
++    { key: "galleryIds", id: "g1", value: "hall", aliases: ["hall"] },
++    { key: "editionIds", id: "e1", value: "2025", aliases: ["2025"] },
++  ];
++  const facets = [...new Set(rows.map(row => row.key))].map(key => ({ key, visible: true }));
++  const config = configuration.parse({ profiles: ["hybrid"], release: "r4", facets: [...facets, { key: "year", min: 12 }] });
++  assert.deepEqual(translate(config, resolveFilters(options, rows))?.filters, {
++    workTypeIds: ["w1"], institutionIds: ["i1", "i2"], themeIds: ["t1"],
++    materialIds: ["m1"], galleryIds: ["g1"], editionIds: ["e1"], year: [12,12],
++  });
++  assert.equal(resolveFilters(options, rows.slice(1)), null);
++  assert.equal(resolveFilters(options, [...rows, { ...rows[2], id: "other" }]), null);
++  assert.equal(translate({ ...config, facets: config.facets.slice(1) }, resolveFilters(options, rows)), null);
++  assert.equal(translate({ ...config, facets: config.facets.slice(0,-1) }, resolveFilters(options, rows)), null);
++});
++
++test("Discovery rejects inconsistent totals, duplicate IDs and private fields", () => {
++  const { options } = input(base + "&q=ink");
++  const item = { identifier: "X", title: "Ink", documentId: "w1", locale: "en", snippet: "" };
++  const data = response.parse({ items: [item], facets: {}, meta: {
++    release: "r3", snapshot: "bfbf8369-8f00-4c55-b754-b2f4eff688af", total: 1, page: 1, pageSize: 20,
++    hasMore: false, candidateLimit: 1, exhausted: true, scope: "candidates", effectiveMode: "hybrid",
++  } });
++  validatePage(data, options, "hybrid", []);
++  assert.throws(() => response.parse({ ...data, items: [{ ...item, vector: [1] }] }));
++  assert.throws(() => validatePage(data, options, "semantic", []));
++  const two = { ...data, meta: { ...data.meta, total: 2 } };
++  assert.throws(() => validatePage(two, options, "hybrid", []));
++  assert.throws(() => validatePage({ ...two, items: [...data.items, ...data.items] }, options, "hybrid", []));
++});
+diff --git a/apps/frontend/lib/search/discovery.ts b/apps/frontend/lib/search/discovery.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/frontend/lib/search/discovery.ts
+@@ -0,0 +1,160 @@
++import "server-only";
++
++import { z } from "zod";
++import { query } from "@/lib/database/postgres";
++import { featureFlags } from "@/lib/feature-flags";
++import { isProductionSite } from "@/lib/site-stage";
++import { publicMediaUrl } from "@/lib/pages/page-normalizers";
++import { formatWorkDateDisplay } from "@/lib/works/format-work-date-display";
++import { FACET_LABELS, localizedDisplayText, resultHref, searchRowIntrinsic } from "./facet-definitions";
++import { buildWorkFilterClause, type SearchOptions } from "./postgres";
++import type { SearchResponse } from "./params";
++import {
++  configuration, documentId, eligible, keys, response, resolveFilters, translate, validatePage,
++  type Authority, type Page, type Profile,
++} from "./discovery-contract";
++
++export class DiscoveryError extends Error {
++  constructor(readonly status: 400 | 409 | 429 | 503) { super("Discovery search failed"); }
++}
++
++export function discoveryProfile(): Profile | undefined {
++  const mode = process.env.DISCOVERY_SEARCH_PROFILE;
++  if (!isProductionSite() && featureFlags.searchWorkTypeFilter &&
++    (mode === "lexical" || mode === "hybrid" || mode === "semantic")) return mode;
++}
++
++// The same published values as PostgreSQL uses in links and filter chips.
++// Reject ambiguous aliases instead of silently dropping or widening a filter.
++async function authorities({ locale }: SearchOptions): Promise<Authority[]> {
++  const lang = locale === "ar" ? "ar" : "en";
++  const { rows } = await query<Authority>(`
++    select 'workTypeIds' as key, document_id as id, slug as value, array[slug] as aliases
++      from work_types where published_at is not null and slug not in ('story','object','')
++    union all select 'themeIds', document_id, coalesce(nullif(trim(slug),''),document_id),
++      array_remove(array[slug,document_id,label_en,label_ar],null)
++      from themes where published_at is not null
++    union all select 'galleryIds', document_id, coalesce(nullif(trim(slug),''),document_id),
++      array_remove(array[slug,document_id,name_en,name_ar],null)
++      from galleries where published_at is not null
++    union all select 'institutionIds', document_id, trim(name_${lang}), array[trim(name_${lang})]
++      from institutions where published_at is not null
++    union all select 'editionIds', document_id, trim(title_${lang}), array[trim(title_${lang})]
++      from biennale_editions where published_at is not null
++    union all select 'materialIds', document_id, name_${lang}, array[name_${lang}]
++      from materials where published_at is not null and type = 'medium'`);
++  return rows.filter(row => row.value && row.value.trim() === row.value &&
++    documentId.safeParse(row.id).success);
++}
++
++async function request(path: string, body?: object) {
++  const origin = process.env.STRAPI_INTERNAL_URL;
++  if (!origin) throw new DiscoveryError(503);
++  const res = await fetch(new URL("/api/discovery/" + path, origin), {
++    method: body ? "POST" : "GET", cache: "no-store", redirect: "error",
++    signal: AbortSignal.timeout(5000),
++    ...(body && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
++  });
++  if (!res.ok) throw new DiscoveryError(res.status === 409 || res.status === 429 ? res.status : 503);
++  return res.json();
++}
++
++async function results(options: SearchOptions, items: Page["items"]) {
++  if (!items.length) return [];
++  const where = buildWorkFilterClause(options.locale, options.filters);
++  const { rows } = await query<{
++    id: string; code: string; title_en: string; title_ar: string | null;
++    gregorian: string; hijri: string; place: string; gregorian_ar: string; hijri_ar: string; place_ar: string;
++    cantaloupe_id: string | null; image_width: number | null; image_height: number | null;
++    thumbnail_url: string | null; info_json_url: string | null;
++  }>(`
++    select w.document_id id, trim(w.iab_code) code, w.title_en, w.title_ar,
++      w.date_display_gregorian_ar gregorian_ar, w.date_display_hijri_ar hijri_ar, w.origin_ar place_ar,
++      w.date_display_gregorian_en gregorian, w.date_display_hijri_en hijri,
++      w.origin_en place, image.*
++    from works w
++    left join lateral (
++      select i.cantaloupe_identifier cantaloupe_id, i.width image_width, i.height image_height,
++             i.thumbnail_url, i.info_json_url
++      from iiif_assets_work_lnk l
++      join iiif_assets a on a.id = l.iiif_asset_id and a.published_at is not null
++      join iiif_images_iiif_asset_lnk il on il.iiif_asset_id = a.id
++      join iiif_images i on i.id = il.iiif_image_id and i.published_at is not null
++        and coalesce(i.is_visible, true)
++      where l.work_id = w.id
++      order by l.iiif_asset_ord, i.sequence, il.iiif_image_ord, i.id limit 1
++    ) image on true
++    where ${where.sql} and w.document_id = any($${where.values.length + 1}::text[])
++      and exists (select 1 from works_work_type_lnk l join work_types t on t.id = l.work_type_id
++        where l.work_id = w.id and t.published_at is not null and t.slug = any($${where.values.length + 2}::text[]))`,
++    [...where.values, items.map(item => item.documentId), options.filters.type]);
++  const byId = new Map(rows.map(row => [row.id, row]));
++  if (rows.length !== items.length) throw new DiscoveryError(409);
++  return items.map(item => {
++    const row = byId.get(item.documentId);
++    if (!row || row.code !== item.identifier || !row[item.locale === "ar" ? "title_ar" : "title_en"]?.trim()) throw new DiscoveryError(409);
++    const type = "work" as const;
++    return {
++      id: row.id, type, iabCode: row.code, title: item.title, contentLocale: item.locale,
++      description: item.snippet || undefined, score: 0,
++      href: resultHref({ type, iab_code: encodeURIComponent(row.code), slug: null }, options.locale),
++      earliestDate: item.year?.[0], latestDate: item.year?.[1],
++      dateDisplay: formatWorkDateDisplay(
++        localizedDisplayText(row.gregorian, row.gregorian_ar, item.locale),
++        localizedDisplayText(row.hijri, row.hijri_ar, item.locale),
++      ),
++      place: localizedDisplayText(row.place, row.place_ar, item.locale) ?? undefined, cantaloupeId: row.cantaloupe_id ?? undefined,
++      ...searchRowIntrinsic(row), infoJsonUrl: row.info_json_url ?? undefined,
++      thumbnailUrl: row.thumbnail_url ? publicMediaUrl(row.thumbnail_url) : undefined,
++    };
++  });
++}
++
++// null means an unsupported first request. Once dispatched, never retry through
++// another backend, including after a visibility failure or expired snapshot.
++export async function searchDiscovery(params: URLSearchParams, options: SearchOptions): Promise<SearchResponse | null> {
++  const mode = discoveryProfile();
++  if (!mode || params.get("backend") !== "discovery") return null;
++  const snapshot = params.get("snapshot") ?? undefined;
++  const unsupported = () => {
++    if (snapshot !== undefined) throw new DiscoveryError(409);
++    return null;
++  };
++  if (!eligible(params, options)) return unsupported();
++  if (snapshot !== undefined && (!z.uuid().safeParse(snapshot).success || params.getAll("snapshot").length > 1))
++    throw new DiscoveryError(400);
++  const { query: text, locale, page, pageSize, filters } = options;
++  if (filters.dateFrom != null && (await query(`
++    select 1 from works where published_at is not null
++    and (earliest_date is null) <> (latest_date is null)
++    and coalesce(earliest_date, latest_date) between $1 and $2 limit 1`,
++    [filters.dateFrom, filters.dateTo])).rows.length) return unsupported();
++
++  const rows = await authorities(options);
++  // A retired or unresolvable selection must work even when Strapi is offline.
++  const resolved = resolveFilters(options, rows);
++  if (!resolved) return unsupported();
++  const config = configuration.parse(await request("config"));
++  const translated = translate(config, resolved);
++  if (!translated || !config.profiles.includes(mode)) return unsupported();
++  if (page > 1 && !snapshot && mode !== "lexical" && text) throw new DiscoveryError(409);
++  const data = response.parse(await request("search", {
++    query: text, locale, profile: mode, page, pageSize, snapshot, ...translated,
++  }));
++  const { meta, items } = data;
++  if (meta.release !== config.release || (snapshot && meta.snapshot !== snapshot)) throw new DiscoveryError(409);
++  validatePage(data, options, mode, translated.facets);
++  const facets = translated.facets.map(name => {
++    const key = keys[name];
++    const terms = (data.facets[name] ?? []).flatMap(term => {
++      const row = rows.find(a => a.key === name && a.id === term.id);
++      if (!row || rows.filter(a => a.key === name && a.aliases.includes(row.value)).length !== 1) return [];
++      return [{ value: row.value, label: term.label, count: term.count }];
++    });
++    return { key, label: FACET_LABELS[locale][key], terms };
++  });
++  return {
++    results: await results(options, items), facets,
++    meta: { ...meta, query: text, locale, totalPages: Math.ceil(meta.total / pageSize) },
++  };
++}
+diff --git a/apps/frontend/package.json b/apps/frontend/package.json
+--- a/apps/frontend/package.json
++++ b/apps/frontend/package.json
+@@ -46,7 +46,8 @@
+     "sanitize-html": "^2.18.0",
+     "swiper": "^14.0.1",
+     "tailwind-merge": "^3.6.0",
+-    "tailwindcss": "^4.3.0"
++    "tailwindcss": "^4.3.0",
++    "zod": "4.6.7"
+   },
+   "devDependencies": {
+     "@types/node": "^20",
+diff --git a/apps/frontend/package-lock.json b/apps/frontend/package-lock.json
+--- a/apps/frontend/package-lock.json
++++ b/apps/frontend/package-lock.json
+@@ -36,7 +36,8 @@
+         "sanitize-html": "^2.18.0",
+         "swiper": "^14.0.1",
+         "tailwind-merge": "^3.6.0",
+-        "tailwindcss": "^4.3.0"
++        "tailwindcss": "^4.3.0",
++        "zod": "4.6.7"
+       },
+       "devDependencies": {
+         "@types/node": "^20",
+@@ -10035,7 +10036,6 @@
+       "version": "4.6.7",
+       "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.7.tgz",
+       "integrity": "sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==",
+-      "dev": true,
+       "license": "MIT",
+       "funding": {
+         "url": "https://github.com/sponsors/colinhacks"
+diff --git a/apps/frontend/README.md b/apps/frontend/README.md
+--- a/apps/frontend/README.md
++++ b/apps/frontend/README.md
+@@ -261,3 +261,11 @@ recognized by `scripts/parse-figma.ts`: `Colours/`, `surface/`, `text/`,
+ If a new token produces an unexpected utility name, check the normalization
+ rules in `scripts/token-naming.ts` and the Tailwind `@theme` mappings in
+ `app/css/0_global/theme.css`.
++
++## Discovery search pilot (D22)
++
++The non-production search page can compare the installed Strapi Discovery plugin with the two existing backends. Leave `DISCOVERY_SEARCH_PROFILE` empty in production. Set the frontend runtime value on an approved staging host only after publishing the matching `lexical`, `hybrid` or `semantic` profile at `STRAPI_INTERNAL_URL`. The frontend needs read access to the same published database. The new backend reads through the public plugin API. It does not change indexing, credentials or ingestion.
++
++Select a specific Work type, apply it and choose **Discovery**. The equivalent request is `GET /api/v1/search?backend=discovery&type=manuscripts&q=ink&locale=ar` with a real Work type slug substituted. Repeat parameters for multiple selections. Preserve the returned snapshot and request settings between pages. On 409 clear results and restart on page one. The response reports the actual content language, candidate scope and any keyword fallback. Discovery supplies order, so its numeric score is always zero.
++
++Unfiltered types, stories, mixed types and untranslatable filters keep PostgreSQL. Explicit `backend=opensearch` retains its existing behavior. Discovery service failures stop the request. For rollback clear the runtime value and recreate only the frontend from its current image. Verify that a fresh search returns the previous response without a snapshot. Leave synchronization and workers running.
+diff --git a/deploy/compose.prod.yml b/deploy/compose.prod.yml
+--- a/deploy/compose.prod.yml
++++ b/deploy/compose.prod.yml
+@@ -69,6 +69,8 @@ services:
+       SEARCH_DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+       SEARCH_DATABASE_SSL: ${DATABASE_SSL:-true}
+       SEARCH_DATABASE_SSL_REJECT_UNAUTHORIZED: ${DATABASE_SSL_REJECT_UNAUTHORIZED:-false}
++      # Staging Works pilot only. An empty runtime profile rolls the frontend back.
++      DISCOVERY_SEARCH_PROFILE: ${DISCOVERY_SEARCH_PROFILE:-}
+       # OpenSearch search backend, answering only requests with
+       # backend=opensearch. Empty leaves it off. Strapi reads the same values
+       # from the env file. See ADR-018.
+diff --git a/deploy/.env.prod.example b/deploy/.env.prod.example
+--- a/deploy/.env.prod.example
++++ b/deploy/.env.prod.example
+@@ -125,6 +125,9 @@ CANTALOUPE_ENDPOINT_API_SECRET=replace-with-long-random-secret
+ CANTALOUPE_CACHE_SERVER_DERIVATIVE_ENABLED=true
+ CANTALOUPE_CACHE_SERVER_DERIVATIVE=FilesystemCache
+
++# Staging only. Empty disables the Discovery backend.
++DISCOVERY_SEARCH_PROFILE=
++
+ # Staging only (ADR-018): the OpenSearch search backend in Compose. To turn it
+ # on, set COMPOSE_PROFILES=opensearch and OPENSEARCH_URL=http://opensearch:9200,
+ # then build the index; see README.md. Leave both empty in production.

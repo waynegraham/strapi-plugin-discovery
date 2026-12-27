@@ -80,7 +80,7 @@ Rebuild into a new physical index from a recorded watermark. Replay changes thro
 
 ## 5. API and facet semantics
 
-The existing Next.js GET /api/v1/search contract stays in place. A future Works-only adapter will translate eligible requests behind a flag. The [D10 public API](D10.md) supports lexical search and browse on hosts with synchronization enabled. POST /api/discovery/search accepts this example payload.
+The existing Next.js GET /api/v1/search contract stays in place. The [D22 adapter](D22.md) translates explicit `backend=discovery` requests for verified specific Work types on non-production hosts with a matching `DISCOVERY_SEARCH_PROFILE`. Preserve mixed results, stories, unsupported selections and both original backends. See the [platform GET contract](platform-search.openapi.yaml) and [typed caller](../examples/next/platform.ts). The [D10 public API](D10.md) supports lexical search and browse on hosts with synchronization enabled. POST /api/discovery/search accepts this example payload.
 
 ```json
 {"query":"Ottoman مصحف","locale":"ar","profile":"lexical","filters":{"institutionIds":["i1","i2"],"themeIds":["t1"],"year":[1500,1600]},"facets":["themeIds"],"page":1,"pageSize":20}

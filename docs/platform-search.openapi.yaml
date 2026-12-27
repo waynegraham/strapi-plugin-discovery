@@ -1,0 +1,159 @@
+openapi: 3.1.0
+info:
+  title: AlMadar Next.js search pilot
+  version: 1.0.0
+  description: >
+    Server runtime DISCOVERY_SEARCH_PROFILE selects a published lexical, hybrid or semantic profile
+    on non-production hosts. Clear it and restart the frontend to restore the previous backend.
+    Selection also requires backend=discovery and only specific published Work type slugs.
+    Mixed searches, stories and unsupported first requests retain platform routing.
+paths:
+  /api/v1/search:
+    get:
+      operationId: searchPlatform
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 500 }, example: manuscript }
+        - { name: query, in: query, description: Alias when q is absent or empty, schema: { type: string, maxLength: 500 } }
+        - { name: locale, in: query, schema: { $ref: '#/components/schemas/Language' } }
+        - { name: backend, in: query, schema: { type: string, enum: [opensearch, discovery] }, example: discovery }
+        - name: type
+          in: query
+          style: form
+          explode: true
+          schema: { $ref: '#/components/schemas/Values' }
+          example: [manuscripts]
+        - { name: institution, in: query, style: form, explode: true, schema: { $ref: '#/components/schemas/Values' } }
+        - { name: theme, in: query, style: form, explode: true, schema: { $ref: '#/components/schemas/Values' } }
+        - { name: medium, in: query, style: form, explode: true, schema: { $ref: '#/components/schemas/Values' } }
+        - { name: gallery, in: query, style: form, explode: true, schema: { $ref: '#/components/schemas/Values' } }
+        - { name: edition, in: query, style: form, explode: true, schema: { $ref: '#/components/schemas/Values' } }
+        - { name: date, in: query, style: form, explode: true, schema: { $ref: '#/components/schemas/Values' } }
+        - { name: hijriDate, in: query, style: form, explode: true, schema: { $ref: '#/components/schemas/Values' } }
+        - { name: place, in: query, style: form, explode: true, schema: { $ref: '#/components/schemas/Values' } }
+        - { name: dateFrom, in: query, schema: { type: integer } }
+        - { name: dateTo, in: query, schema: { type: integer } }
+        - { name: hijriDateFrom, in: query, schema: { type: integer } }
+        - { name: hijriDateTo, in: query, schema: { type: integer } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 10000, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - name: snapshot
+          in: query
+          description: Echo the first page token with unchanged settings for ranked pages. Drop it on restart.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: >
+            scope=candidates covers the unique ranked window. scope=all covers all verified
+            Discovery matches. Without scope the original platform backend answered.
+            Text over 256 characters, sizes over 48, more than 20 selections per facet,
+            ambiguous labels, place, named dates, Hijri or open-ended ranges stay on the platform.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Page' }
+              example:
+                results:
+                  - { id: w1, type: work, title: Manuscript, iabCode: MS-1, contentLocale: en, href: /ar/objects/MS-1, score: 0 }
+                facets:
+                  - key: type
+                    label: النوع
+                    terms: [{ value: manuscripts, label: مخطوطات, count: 1 }]
+                meta:
+                  query: manuscript
+                  locale: ar
+                  release: r4
+                  page: 1
+                  pageSize: 20
+                  total: 1
+                  totalPages: 1
+                  scope: candidates
+                  effectiveMode: hybrid
+                  candidateLimit: 100
+                  exhausted: true
+                  hasMore: false
+                  snapshot: 445bc712-fb59-44b3-a60b-fd91d235363c
+        '400': { description: Invalid locale or snapshot or oversized query, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '409':
+          description: Discard items and facets and restart at page one without a snapshot.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: results_changed }
+        '429': { description: Rate limited }
+        '500': { description: Platform search failed }
+        '503': { description: Discovery unavailable or the publication check failed. No broader retry. }
+components:
+  schemas:
+    Language: { type: string, enum: [en, ar] }
+    Values: { type: array, items: { type: string } }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+    Page:
+      type: object
+      required: [results, facets, meta]
+      properties:
+        results:
+          type: array
+          items:
+            type: object
+            required: [id, type, href, title, score]
+            properties:
+              id: { type: string }
+              type: { type: string, enum: [work, curated-story] }
+              title: { type: string }
+              description: { type: string }
+              contentLocale: { $ref: '#/components/schemas/Language', description: Actual language after published sibling fallback }
+              iabCode: { type: string }
+              href: { type: string }
+              score: { type: number, description: Zero for Discovery. Preserve response order. }
+              thumbnailUrl: { type: string }
+              cantaloupeId: { type: string }
+              infoJsonUrl: { type: string }
+              place: { type: string }
+              dateDisplay: { type: string }
+              earliestDate: { type: integer }
+              latestDate: { type: integer }
+        facets:
+          type: array
+          items:
+            type: object
+            required: [key, label, terms]
+            properties:
+              key: { type: string }
+              label: { type: string }
+              terms:
+                type: array
+                items:
+                  type: object
+                  required: [value, label, count]
+                  properties:
+                    value: { type: string }
+                    label: { type: string }
+                    count: { type: integer, minimum: 0 }
+        meta:
+          type: object
+          required: [query, locale, page, pageSize, total, totalPages]
+          properties:
+            query: { type: string }
+            locale: { $ref: '#/components/schemas/Language' }
+            page: { type: integer }
+            pageSize: { type: integer }
+            total: { type: integer }
+            totalPages: { type: integer }
+            release: { type: string }
+            snapshot: { type: string, format: uuid }
+            hasMore: { type: boolean }
+            scope: { type: string, enum: [all, candidates] }
+            effectiveMode: { type: string, enum: [lexical, browse, hybrid, semantic] }
+            candidateLimit: { type: integer, minimum: 1, maximum: 500 }
+            exhausted: { type: boolean }
+            warning: { type: string, enum: [semantic_unavailable], description: Hybrid degraded to exact keyword results }
+          allOf:
+            - if: { required: [scope] }
+              then: { required: [snapshot, release, effectiveMode, hasMore] }
+            - if: { required: [scope], properties: { scope: { const: candidates } } }
+              then: { required: [candidateLimit, exhausted], properties: { effectiveMode: { enum: [hybrid, semantic] } } }
+            - if: { required: [warning] }
+              then: { required: [scope], properties: { effectiveMode: { const: lexical }, scope: { const: all } } }

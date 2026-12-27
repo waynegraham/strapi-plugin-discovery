@@ -5,8 +5,10 @@ import { resolve } from 'node:path';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 
 const mode = process.argv[2];
-if (!['test', 'browser', 'fusion', 'editor', 'start', 'worker', 'compat', 'benchmark'].includes(mode)) throw new Error('Unknown harness mode');
-const compat = mode === 'compat';
+if (!['test', 'browser', 'fusion', 'editor', 'start', 'worker', 'compat', 'pilot', 'benchmark'].includes(mode)) throw new Error('Unknown harness mode');
+const pilot = mode === 'pilot';
+const compat = mode === 'compat' || pilot;
+if (pilot && !process.argv[3]) throw new Error('Expected a prepared platform host');
 let cwd = 'examples/strapi';
 if (mode === 'benchmark') {
   cwd = '.';
@@ -88,7 +90,7 @@ try {
     DISCOVERY_TEST_EMBEDDING_ENDPOINT: mode === 'worker' && process.argv[3] === '--vectors'
       ? process.env.DISCOVERY_TEST_EMBEDDING_ENDPOINT : undefined,
   };
-  const entry = mode === 'benchmark' ? 'scripts/benchmark.mjs' : compat ? 'tests/compat/run.mjs' : 'scripts/host.mjs';
+  const entry = pilot ? 'tests/compat/pilot.mjs' : mode === 'benchmark' ? 'scripts/benchmark.mjs' : compat ? 'tests/compat/run.mjs' : 'scripts/host.mjs';
   const child = spawn(process.execPath, [resolve(entry), mode], {
     env, cwd, stdio: 'inherit',
   });

@@ -25,6 +25,7 @@
     "test:bundle": "node tests/check-build.mjs",
     "worker": "node scripts/harness.mjs worker",
     "test:integration": "node scripts/harness.mjs test",
+    "test:pilot": "node scripts/harness.mjs pilot",
     "test:compat": "node scripts/harness.mjs compat",
     "prepare:platform": "node scripts/prepare-platform.mjs",
     "test:e2e": "node scripts/harness.mjs browser && node scripts/harness.mjs editor && node scripts/harness.mjs fusion",
