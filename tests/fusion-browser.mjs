@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { auditScreen } from './acceptance/accessibility.mjs';
 import { chromium } from 'playwright';
 import { fileURLToPath } from 'node:url';
 
@@ -36,6 +37,7 @@ export async function verifyFusion(origin, token) {
       assert.equal((await lanes.first().boundingBox()).x > (await lanes.last().boundingBox()).x, locale === 'ar');
       assert.match(await lab.locator('.draft .record .code[dir=ltr]').first().textContent(), /^D18-/);
       await page.mouse.move(12, 1000);
+      await auditScreen(page, 'fusion', locale);
       await page.screenshot({ path: fileURLToPath(new URL('../test-results/fusion-' + locale + '.png', import.meta.url)),
         animations: 'disabled' });
       await lab.locator('.hideRanks input').press('Space');
@@ -64,6 +66,7 @@ export async function verifyFusion(origin, token) {
       assert.ok(first.some(code => code.startsWith('PAGE-')));
       const filters = await page.locator('.filters').boundingBox();
       assert.equal(filters.x > (await matches.boundingBox()).x, locale === 'ar');
+      await auditScreen(page, 'paging', locale);
       await page.screenshot({ path: fileURLToPath(new URL('../test-results/paging-' + locale + '.png', import.meta.url)),
         animations: 'disabled' });
       await matches.locator('.pager button').last().press('Enter');

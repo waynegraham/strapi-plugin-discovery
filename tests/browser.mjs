@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { auditScreen } from './acceptance/accessibility.mjs';
 import { chromium } from 'playwright';
 import { login } from './access.mjs';
 import { mkdir } from 'node:fs/promises';
@@ -186,6 +187,7 @@ export async function verifyOverview(origin, app) {
         assert.equal(await main.locator('.score').count(), 5);
         assert.equal(await main.locator('.code').first().getAttribute('dir'), 'ltr');
         assert.match(await main.locator('h4 a').first().getAttribute('href'), /collection-types\/api::work.work\/sample/);
+        await auditScreen(page, 'playground', locale);
         await page.screenshot({ path: fileURLToPath(new URL('playground-' + locale + '.png', output)), animations: 'disabled' });
         await submit('MS-1200');
         assert.equal(await main.locator('.record').count(), 1);
@@ -228,6 +230,7 @@ export async function verifyOverview(origin, app) {
         assert.equal(first.x > second.x, locale === 'ar');
         await page.mouse.move(10, 760);
         await page.locator('[role=tooltip]').first().waitFor({ state: 'hidden' });
+        await auditScreen(page, 'languages', locale);
         await page.screenshot({ path: fileURLToPath(new URL('languages-' + locale + '.png', output)), animations: 'disabled', fullPage: true });
         await languages.last().press('Space');
         await input.press('Enter');
@@ -260,6 +263,7 @@ export async function verifyOverview(origin, app) {
         assert.equal((await from.boundingBox()).x > (await query.boundingBox()).x, locale === 'ar');
         await page.mouse.move(10, 760);
         await page.locator('[role=tooltip]').first().waitFor({ state: 'hidden' });
+        await auditScreen(page, 'vocabulary', locale);
         await page.screenshot({ path: fileURLToPath(new URL('vocabulary-' + locale + '.png', output)), animations: 'disabled', fullPage: true });
         await query.fill(target);
         await query.press('Enter');
@@ -299,6 +303,7 @@ export async function verifyOverview(origin, app) {
         assert.equal((await slider.boundingBox()).x > (await previewInput.boundingBox()).x, locale === 'ar');
         await page.mouse.move(10, 760);
         await page.locator('[role=tooltip]').first().waitFor({ state: 'hidden' });
+        await auditScreen(page, 'profiles', locale);
         await page.screenshot({ path: fileURLToPath(new URL('profiles-' + locale + '.png', output)), animations: 'disabled', fullPage: true });
         await profile.locator('[name=preference]').selectOption('equal');
         assert.equal(await profile.locator('.record').count(), 0);
@@ -332,6 +337,7 @@ export async function verifyOverview(origin, app) {
         await lab.locator('.actions .reset').last().press('Enter');
         await lab.locator('.measures').waitFor();
         await page.mouse.move(12, 770);
+        await auditScreen(page, 'lab', locale);
         await page.screenshot({ path: fileURLToPath(new URL('lab-' + locale + '.png', output)), animations: 'disabled', fullPage: true });
         const downloading = page.waitForEvent('download');
         await lab.locator('.baseline button').press('Enter');
@@ -389,6 +395,7 @@ export async function verifyOverview(origin, app) {
         assert.equal(await editor.locator('.choices').first().locator('div').count(), 2);
         await page.mouse.move(10, 760);
         await page.locator('[role=tooltip]').first().waitFor({ state: 'hidden' });
+        await auditScreen(page, 'fields', locale);
         await page.screenshot({ path: fileURLToPath(new URL('fields-' + locale + '.png', output)), animations: 'disabled' });
         await editor.getByRole('switch').press('Space');
         await displayed.first().waitFor();

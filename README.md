@@ -62,6 +62,8 @@ Open **Discovery → [Health](http://127.0.0.1:1337/admin/plugins/discovery?view
 
 [D22](docs/D22.md) connects the platform’s Next.js search page to Discovery behind an opt-in staging flag. Select a specific Work type, then **Discovery**. See the [platform patch](examples/next/platform.patch), [GET contract](docs/platform-search.openapi.yaml), [typed example](examples/next/platform.ts) and [Arabic pilot](docs/images/pilot-ar.png).
 
+[D24](docs/D24.md) records bilingual relevance, load, accessibility and role checks. Discovery keeps BM25 as the default. The production platform continues to use PostgreSQL. The local results leave hybrid capacity, independent grading, manual contrast checks and staging approval open.
+
 ## Verify
 
 After the build, run these checks independently. Rebuild after changes to plugin or admin code.
@@ -75,6 +77,7 @@ After the build, run these checks independently. Rebuild after changes to plugin
 | `npm run test:embedding` | Opt-in real E5 tokenizer, truncation, pooling and local HTTPS test. See [D17 setup](docs/D17.md). |
 | `npm run test:vector-worker` | Real E5, a separate worker, PostgreSQL and OpenSearch in an isolated test with synthetic publications. Requires the same local artifacts as `test:embedding`. |
 | `npm run benchmark:semantic` | [D19 evaluation](docs/D19.md) using two network-isolated CPU model runs and four disposable OpenSearch indexes. Writes a report under `test-results/`. |
+| `npm run test:acceptance` | Opt-in D24 run with the local E5 image, 1,000 synthetic Works, a separate worker and 15 minutes of warm traffic. See [cold starts, scoring and blind review](docs/D24.md). |
 | `npm run test:integration` | Real Strapi, PostgreSQL and OpenSearch, all five admin permissions, [Arabic and English analyzer cases](tests/fixtures/analysis.json), source preservation, [filtered identifiers and bilingual ranking evidence](docs/D09.md) |
 | `npm run test:compat` | [D02 publication and rollback matrix](docs/D02.md), alias and vector checks, [D04 projections](docs/D04.md), [D06 queue and withdrawals](docs/D06.md), [D07 authority updates and repair](docs/D07.md) and [D08 rebuild, crash recovery and rollback](docs/D08.md). Also supports a packed plugin with the platform lockfile. |
 | `npm run worker` | Launches a separate worker process, checks real publication and removal in disposable OpenSearch, then exits without opening an HTTP listener |

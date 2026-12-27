@@ -1,0 +1,1930 @@
+{
+  "corpusVersion": "d24-synthetic-v1",
+  "querySetVersion": "d24-targets-v1",
+  "activeId": "work-bm25-v1",
+  "draftId": "e5-balanced-rrf-k100",
+  "release": "r2",
+  "engine": "3.9.0",
+  "node": "v24.24.0",
+  "model": "36729e46b999e25859653bdf81efe0471b9bb57a1e30758545201bb4b259bd24",
+  "mappingHash": "04a411c61ddd64320394c0d708353a29fef128e05b7d3a3f891de57afa8bb10d",
+  "generation": "g24",
+  "hardware": {
+    "cpu": "AMD Ryzen 5 5600X 6-Core Processor             ",
+    "logical": 12,
+    "memoryGiB": 64
+  },
+  "coverage": {
+    "total": 1000,
+    "en": 980,
+    "ar": 980,
+    "vectorAr": 980,
+    "vectorEn": 980
+  },
+  "evidence": "synthetic-single-target",
+  "codes": {
+    "total": 1000,
+    "first": 1000
+  },
+  "heldOut": {
+    "split": "blind",
+    "queries": 60,
+    "overall": {
+      "count": 60,
+      "active": {
+        "ndcg10": 0.35,
+        "mrr": 0.35,
+        "recall20": 0.35,
+        "zero": 0.65
+      },
+      "draft": {
+        "ndcg10": 0.707523,
+        "mrr": 0.698189,
+        "recall20": 0.816667,
+        "zero": 0
+      },
+      "delta": {
+        "ndcg10": 0.357523,
+        "mrr": 0.348189,
+        "recall20": 0.466667,
+        "zero": -0.65
+      },
+      "relativeGain": 1.021495,
+      "delta95": [
+        0.286111,
+        0.424357
+      ]
+    },
+    "byLanguage": {
+      "en": {
+        "count": 30,
+        "active": {
+          "ndcg10": 0.366667,
+          "mrr": 0.366667,
+          "recall20": 0.366667,
+          "zero": 0.633333
+        },
+        "draft": {
+          "ndcg10": 0.716667,
+          "mrr": 0.715556,
+          "recall20": 0.8,
+          "zero": 0
+        },
+        "delta": {
+          "ndcg10": 0.35,
+          "mrr": 0.348889,
+          "recall20": 0.433333,
+          "zero": -0.633333
+        },
+        "relativeGain": 0.954545,
+        "delta95": [
+          0.220588,
+          0.46875
+        ]
+      },
+      "ar": {
+        "count": 20,
+        "active": {
+          "ndcg10": 0,
+          "mrr": 0,
+          "recall20": 0,
+          "zero": 1
+        },
+        "draft": {
+          "ndcg10": 0.54757,
+          "mrr": 0.521233,
+          "recall20": 0.75,
+          "zero": 0
+        },
+        "delta": {
+          "ndcg10": 0.54757,
+          "mrr": 0.521233,
+          "recall20": 0.75,
+          "zero": -1
+        },
+        "relativeGain": null,
+        "delta95": [
+          0.384121,
+          0.765172
+        ]
+      },
+      "mixed": {
+        "count": 10,
+        "active": {
+          "ndcg10": 1,
+          "mrr": 1,
+          "recall20": 1,
+          "zero": 0
+        },
+        "draft": {
+          "ndcg10": 1,
+          "mrr": 1,
+          "recall20": 1,
+          "zero": 0
+        },
+        "delta": {
+          "ndcg10": 0,
+          "mrr": 0,
+          "recall20": 0,
+          "zero": 0
+        },
+        "relativeGain": 0,
+        "delta95": [
+          0,
+          0
+        ]
+      }
+    },
+    "byTask": {
+      "known": {
+        "count": 10,
+        "active": {
+          "ndcg10": 1,
+          "mrr": 1,
+          "recall20": 1,
+          "zero": 0
+        },
+        "draft": {
+          "ndcg10": 1,
+          "mrr": 1,
+          "recall20": 1,
+          "zero": 0
+        },
+        "delta": {
+          "ndcg10": 0,
+          "mrr": 0,
+          "recall20": 0,
+          "zero": 0
+        },
+        "relativeGain": 0,
+        "delta95": [
+          0,
+          0
+        ]
+      },
+      "morphology": {
+        "count": 10,
+        "active": {
+          "ndcg10": 0,
+          "mrr": 0,
+          "recall20": 0,
+          "zero": 1
+        },
+        "draft": {
+          "ndcg10": 0.863093,
+          "mrr": 0.855263,
+          "recall20": 1,
+          "zero": 0
+        },
+        "delta": {
+          "ndcg10": 0.863093,
+          "mrr": 0.855263,
+          "recall20": 1,
+          "zero": -1
+        },
+        "relativeGain": null,
+        "delta95": [
+          0.663093,
+          1
+        ]
+      },
+      "spelling": {
+        "count": 10,
+        "active": {
+          "ndcg10": 0.1,
+          "mrr": 0.1,
+          "recall20": 0.1,
+          "zero": 0.9
+        },
+        "draft": {
+          "ndcg10": 0.95,
+          "mrr": 0.933333,
+          "recall20": 1,
+          "zero": 0
+        },
+        "delta": {
+          "ndcg10": 0.85,
+          "mrr": 0.833333,
+          "recall20": 0.9,
+          "zero": -0.9
+        },
+        "relativeGain": 8.5,
+        "delta95": [
+          0.6,
+          1
+        ]
+      },
+      "mixed": {
+        "count": 10,
+        "active": {
+          "ndcg10": 1,
+          "mrr": 1,
+          "recall20": 1,
+          "zero": 0
+        },
+        "draft": {
+          "ndcg10": 1,
+          "mrr": 1,
+          "recall20": 1,
+          "zero": 0
+        },
+        "delta": {
+          "ndcg10": 0,
+          "mrr": 0,
+          "recall20": 0,
+          "zero": 0
+        },
+        "relativeGain": 0,
+        "delta95": [
+          0,
+          0
+        ]
+      },
+      "cross": {
+        "count": 10,
+        "active": {
+          "ndcg10": 0,
+          "mrr": 0,
+          "recall20": 0,
+          "zero": 1
+        },
+        "draft": {
+          "ndcg10": 0,
+          "mrr": 0.00625,
+          "recall20": 0.1,
+          "zero": 0
+        },
+        "delta": {
+          "ndcg10": 0,
+          "mrr": 0.00625,
+          "recall20": 0.1,
+          "zero": -1
+        },
+        "relativeGain": null,
+        "delta95": [
+          0,
+          0
+        ]
+      },
+      "thematic": {
+        "count": 10,
+        "active": {
+          "ndcg10": 0,
+          "mrr": 0,
+          "recall20": 0,
+          "zero": 1
+        },
+        "draft": {
+          "ndcg10": 0.432047,
+          "mrr": 0.394286,
+          "recall20": 0.8,
+          "zero": 0
+        },
+        "delta": {
+          "ndcg10": 0.432047,
+          "mrr": 0.394286,
+          "recall20": 0.8,
+          "zero": -1
+        },
+        "relativeGain": null,
+        "delta95": [
+          0.168954,
+          0.698714
+        ]
+      }
+    },
+    "byDirection": {
+      "ar-en": {
+        "count": 5,
+        "active": {
+          "ndcg10": 0,
+          "mrr": 0,
+          "recall20": 0,
+          "zero": 1
+        },
+        "draft": {
+          "ndcg10": 0,
+          "mrr": 0.0125,
+          "recall20": 0.2,
+          "zero": 0
+        },
+        "delta": {
+          "ndcg10": 0,
+          "mrr": 0.0125,
+          "recall20": 0.2,
+          "zero": -1
+        },
+        "relativeGain": null,
+        "delta95": [
+          0,
+          0
+        ]
+      },
+      "en-ar": {
+        "count": 5,
+        "active": {
+          "ndcg10": 0,
+          "mrr": 0,
+          "recall20": 0,
+          "zero": 1
+        },
+        "draft": {
+          "ndcg10": 0,
+          "mrr": 0,
+          "recall20": 0,
+          "zero": 0
+        },
+        "delta": {
+          "ndcg10": 0,
+          "mrr": 0,
+          "recall20": 0,
+          "zero": -1
+        },
+        "relativeGain": null,
+        "delta95": [
+          0,
+          0
+        ]
+      }
+    },
+    "discovery": {
+      "count": 20,
+      "active": {
+        "ndcg10": 0,
+        "mrr": 0,
+        "recall20": 0,
+        "zero": 1
+      },
+      "draft": {
+        "ndcg10": 0.216024,
+        "mrr": 0.200268,
+        "recall20": 0.45,
+        "zero": 0
+      },
+      "delta": {
+        "ndcg10": 0.216024,
+        "mrr": 0.200268,
+        "recall20": 0.45,
+        "zero": -1
+      },
+      "relativeGain": null,
+      "delta95": [
+        0.084477,
+        0.349357
+      ]
+    },
+    "missingKnown": [],
+    "regressions": [],
+    "fallback": null,
+    "meetsRelevanceScreen": false
+  },
+  "details": [
+    {
+      "id": "f1-known",
+      "target": "D24-0001",
+      "lexicalRank": 1,
+      "trialRank": 1,
+      "activeEmpty": false,
+      "trialEmpty": false,
+      "fallback": false
+    },
+    {
+      "id": "f1-morphology",
+      "target": "D24-0001",
+      "lexicalRank": null,
+      "trialRank": 1,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f1-spelling",
+      "target": "D24-0001",
+      "lexicalRank": null,
+      "trialRank": 1,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f1-mixed",
+      "target": "D24-0001",
+      "lexicalRank": 1,
+      "trialRank": 1,
+      "activeEmpty": false,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": 1,
+          "weight": 0.6,
+          "value": 0.009836065573770491
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f1-cross",
+      "target": "D24-0002",
+      "lexicalRank": null,
+      "trialRank": null,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false
+    },
+    {
+      "id": "f1-thematic",
+      "target": "D24-0001",
+      "lexicalRank": null,
+      "trialRank": 2,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 2,
+          "weight": 0.4,
+          "value": 0.0064516129032258064
+        }
+      }
+    },
+    {
+      "id": "f6-known",
+      "target": "D24-0126",
+      "lexicalRank": 1,
+      "trialRank": 1,
+      "activeEmpty": false,
+      "trialEmpty": false,
+      "fallback": false
+    },
+    {
+      "id": "f6-morphology",
+      "target": "D24-0126",
+      "lexicalRank": null,
+      "trialRank": 1,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f6-spelling",
+      "target": "D24-0126",
+      "lexicalRank": 1,
+      "trialRank": 1,
+      "activeEmpty": false,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": 1,
+          "weight": 0.6,
+          "value": 0.009836065573770491
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f6-mixed",
+      "target": "D24-0126",
+      "lexicalRank": 1,
+      "trialRank": 1,
+      "activeEmpty": false,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": 1,
+          "weight": 0.6,
+          "value": 0.009836065573770491
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f6-cross",
+      "target": "D24-0127",
+      "lexicalRank": null,
+      "trialRank": null,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 99,
+          "weight": 0.4,
+          "value": 0.002515723270440252
+        }
+      }
+    },
+    {
+      "id": "f6-thematic",
+      "target": "D24-0126",
+      "lexicalRank": null,
+      "trialRank": 20,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 20,
+          "weight": 0.4,
+          "value": 0.005
+        }
+      }
+    },
+    {
+      "id": "f11-known",
+      "target": "D24-0251",
+      "lexicalRank": 1,
+      "trialRank": 1,
+      "activeEmpty": false,
+      "trialEmpty": false,
+      "fallback": false
+    },
+    {
+      "id": "f11-morphology",
+      "target": "D24-0251",
+      "lexicalRank": null,
+      "trialRank": 19,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 19,
+          "weight": 0.4,
+          "value": 0.005063291139240506
+        }
+      }
+    },
+    {
+      "id": "f11-spelling",
+      "target": "D24-0251",
+      "lexicalRank": null,
+      "trialRank": 1,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f11-mixed",
+      "target": "D24-0251",
+      "lexicalRank": 1,
+      "trialRank": 1,
+      "activeEmpty": false,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": 1,
+          "weight": 0.6,
+          "value": 0.009836065573770491
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f11-cross",
+      "target": "D24-0252",
+      "lexicalRank": null,
+      "trialRank": null,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 36,
+          "weight": 0.4,
+          "value": 0.004166666666666667
+        }
+      }
+    },
+    {
+      "id": "f11-thematic",
+      "target": "D24-0251",
+      "lexicalRank": null,
+      "trialRank": 7,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 7,
+          "weight": 0.4,
+          "value": 0.005970149253731343
+        }
+      }
+    },
+    {
+      "id": "f16-known",
+      "target": "D24-0376",
+      "lexicalRank": 1,
+      "trialRank": 1,
+      "activeEmpty": false,
+      "trialEmpty": false,
+      "fallback": false
+    },
+    {
+      "id": "f16-morphology",
+      "target": "D24-0376",
+      "lexicalRank": null,
+      "trialRank": 1,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f16-spelling",
+      "target": "D24-0376",
+      "lexicalRank": null,
+      "trialRank": 1,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f16-mixed",
+      "target": "D24-0376",
+      "lexicalRank": 1,
+      "trialRank": 1,
+      "activeEmpty": false,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": 1,
+          "weight": 0.6,
+          "value": 0.009836065573770491
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f16-cross",
+      "target": "D24-0377",
+      "lexicalRank": null,
+      "trialRank": null,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 27,
+          "weight": 0.4,
+          "value": 0.004597701149425287
+        }
+      }
+    },
+    {
+      "id": "f16-thematic",
+      "target": "D24-0376",
+      "lexicalRank": null,
+      "trialRank": 12,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 12,
+          "weight": 0.4,
+          "value": 0.005555555555555556
+        }
+      }
+    },
+    {
+      "id": "f17-known",
+      "target": "D24-0401",
+      "lexicalRank": 1,
+      "trialRank": 1,
+      "activeEmpty": false,
+      "trialEmpty": false,
+      "fallback": false
+    },
+    {
+      "id": "f17-morphology",
+      "target": "D24-0401",
+      "lexicalRank": null,
+      "trialRank": 1,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f17-spelling",
+      "target": "D24-0401",
+      "lexicalRank": null,
+      "trialRank": 1,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f17-mixed",
+      "target": "D24-0401",
+      "lexicalRank": 1,
+      "trialRank": 1,
+      "activeEmpty": false,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": 1,
+          "weight": 0.6,
+          "value": 0.009836065573770491
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f17-cross",
+      "target": "D24-0402",
+      "lexicalRank": null,
+      "trialRank": null,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 99,
+          "weight": 0.4,
+          "value": 0.002515723270440252
+        }
+      }
+    },
+    {
+      "id": "f17-thematic",
+      "target": "D24-0401",
+      "lexicalRank": null,
+      "trialRank": 1,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f22-known",
+      "target": "D24-0526",
+      "lexicalRank": 1,
+      "trialRank": 1,
+      "activeEmpty": false,
+      "trialEmpty": false,
+      "fallback": false
+    },
+    {
+      "id": "f22-morphology",
+      "target": "D24-0526",
+      "lexicalRank": null,
+      "trialRank": 2,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 2,
+          "weight": 0.4,
+          "value": 0.0064516129032258064
+        }
+      }
+    },
+    {
+      "id": "f22-spelling",
+      "target": "D24-0526",
+      "lexicalRank": null,
+      "trialRank": 1,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f22-mixed",
+      "target": "D24-0526",
+      "lexicalRank": 1,
+      "trialRank": 1,
+      "activeEmpty": false,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": 1,
+          "weight": 0.6,
+          "value": 0.009836065573770491
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f22-cross",
+      "target": "D24-0527",
+      "lexicalRank": null,
+      "trialRank": null,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false
+    },
+    {
+      "id": "f22-thematic",
+      "target": "D24-0526",
+      "lexicalRank": null,
+      "trialRank": 1,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f27-known",
+      "target": "D24-0651",
+      "lexicalRank": 1,
+      "trialRank": 1,
+      "activeEmpty": false,
+      "trialEmpty": false,
+      "fallback": false
+    },
+    {
+      "id": "f27-morphology",
+      "target": "D24-0651",
+      "lexicalRank": null,
+      "trialRank": 1,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f27-spelling",
+      "target": "D24-0651",
+      "lexicalRank": null,
+      "trialRank": 3,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 3,
+          "weight": 0.4,
+          "value": 0.006349206349206349
+        }
+      }
+    },
+    {
+      "id": "f27-mixed",
+      "target": "D24-0651",
+      "lexicalRank": 1,
+      "trialRank": 1,
+      "activeEmpty": false,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": 1,
+          "weight": 0.6,
+          "value": 0.009836065573770491
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f27-cross",
+      "target": "D24-0652",
+      "lexicalRank": null,
+      "trialRank": 16,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 16,
+          "weight": 0.4,
+          "value": 0.005263157894736842
+        }
+      }
+    },
+    {
+      "id": "f27-thematic",
+      "target": "D24-0651",
+      "lexicalRank": null,
+      "trialRank": null,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 54,
+          "weight": 0.4,
+          "value": 0.0035087719298245615
+        }
+      }
+    },
+    {
+      "id": "f32-known",
+      "target": "D24-0776",
+      "lexicalRank": 1,
+      "trialRank": 1,
+      "activeEmpty": false,
+      "trialEmpty": false,
+      "fallback": false
+    },
+    {
+      "id": "f32-morphology",
+      "target": "D24-0776",
+      "lexicalRank": null,
+      "trialRank": 1,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f32-spelling",
+      "target": "D24-0776",
+      "lexicalRank": null,
+      "trialRank": 1,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f32-mixed",
+      "target": "D24-0776",
+      "lexicalRank": 1,
+      "trialRank": 1,
+      "activeEmpty": false,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": 1,
+          "weight": 0.6,
+          "value": 0.009836065573770491
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f32-cross",
+      "target": "D24-0777",
+      "lexicalRank": null,
+      "trialRank": null,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 27,
+          "weight": 0.4,
+          "value": 0.004597701149425287
+        }
+      }
+    },
+    {
+      "id": "f32-thematic",
+      "target": "D24-0776",
+      "lexicalRank": null,
+      "trialRank": 1,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f33-known",
+      "target": "D24-0801",
+      "lexicalRank": 1,
+      "trialRank": 1,
+      "activeEmpty": false,
+      "trialEmpty": false,
+      "fallback": false
+    },
+    {
+      "id": "f33-morphology",
+      "target": "D24-0801",
+      "lexicalRank": null,
+      "trialRank": 1,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f33-spelling",
+      "target": "D24-0801",
+      "lexicalRank": null,
+      "trialRank": 1,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f33-mixed",
+      "target": "D24-0801",
+      "lexicalRank": 1,
+      "trialRank": 1,
+      "activeEmpty": false,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": 1,
+          "weight": 0.6,
+          "value": 0.009836065573770491
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f33-cross",
+      "target": "D24-0802",
+      "lexicalRank": null,
+      "trialRank": null,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false
+    },
+    {
+      "id": "f33-thematic",
+      "target": "D24-0801",
+      "lexicalRank": null,
+      "trialRank": 6,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 6,
+          "weight": 0.4,
+          "value": 0.006060606060606061
+        }
+      }
+    },
+    {
+      "id": "f38-known",
+      "target": "D24-0926",
+      "lexicalRank": 1,
+      "trialRank": 1,
+      "activeEmpty": false,
+      "trialEmpty": false,
+      "fallback": false
+    },
+    {
+      "id": "f38-morphology",
+      "target": "D24-0926",
+      "lexicalRank": null,
+      "trialRank": 1,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f38-spelling",
+      "target": "D24-0926",
+      "lexicalRank": null,
+      "trialRank": 1,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f38-mixed",
+      "target": "D24-0926",
+      "lexicalRank": 1,
+      "trialRank": 1,
+      "activeEmpty": false,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": 1,
+          "weight": 0.6,
+          "value": 0.009836065573770491
+        },
+        "semantic": {
+          "rank": 1,
+          "weight": 0.4,
+          "value": 0.006557377049180328
+        }
+      }
+    },
+    {
+      "id": "f38-cross",
+      "target": "D24-0927",
+      "lexicalRank": null,
+      "trialRank": null,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false
+    },
+    {
+      "id": "f38-thematic",
+      "target": "D24-0926",
+      "lexicalRank": null,
+      "trialRank": null,
+      "activeEmpty": true,
+      "trialEmpty": false,
+      "fallback": false,
+      "contribution": {
+        "lexical": {
+          "rank": null,
+          "weight": 0.6,
+          "value": 0
+        },
+        "semantic": {
+          "rank": 43,
+          "weight": 0.4,
+          "value": 0.0038834951456310682
+        }
+      }
+    }
+  ],
+  "development": {
+    "split": "dev",
+    "queries": 180,
+    "overall": {
+      "count": 180,
+      "active": {
+        "ndcg10": 0.35,
+        "mrr": 0.35,
+        "recall20": 0.35,
+        "zero": 0.65
+      },
+      "draft": {
+        "ndcg10": 0.701605,
+        "mrr": 0.693601,
+        "recall20": 0.766667,
+        "zero": 0
+      },
+      "delta": {
+        "ndcg10": 0.351605,
+        "mrr": 0.343601,
+        "recall20": 0.416667,
+        "zero": -0.65
+      },
+      "relativeGain": 1.004586,
+      "delta95": [
+        0.313562,
+        0.388449
+      ]
+    },
+    "byLanguage": {
+      "en": {
+        "count": 90,
+        "active": {
+          "ndcg10": 0.366667,
+          "mrr": 0.366667,
+          "recall20": 0.366667,
+          "zero": 0.633333
+        },
+        "draft": {
+          "ndcg10": 0.705856,
+          "mrr": 0.691041,
+          "recall20": 0.766667,
+          "zero": 0
+        },
+        "delta": {
+          "ndcg10": 0.33919,
+          "mrr": 0.324374,
+          "recall20": 0.4,
+          "zero": -0.633333
+        },
+        "relativeGain": 0.925063,
+        "delta95": [
+          0.286139,
+          0.389563
+        ]
+      },
+      "ar": {
+        "count": 60,
+        "active": {
+          "ndcg10": 0,
+          "mrr": 0,
+          "recall20": 0,
+          "zero": 1
+        },
+        "draft": {
+          "ndcg10": 0.546031,
+          "mrr": 0.54424,
+          "recall20": 0.65,
+          "zero": 0
+        },
+        "delta": {
+          "ndcg10": 0.546031,
+          "mrr": 0.54424,
+          "recall20": 0.65,
+          "zero": -1
+        },
+        "relativeGain": null,
+        "delta95": [
+          0.444504,
+          0.656014
+        ]
+      },
+      "mixed": {
+        "count": 30,
+        "active": {
+          "ndcg10": 1,
+          "mrr": 1,
+          "recall20": 1,
+          "zero": 0
+        },
+        "draft": {
+          "ndcg10": 1,
+          "mrr": 1,
+          "recall20": 1,
+          "zero": 0
+        },
+        "delta": {
+          "ndcg10": 0,
+          "mrr": 0,
+          "recall20": 0,
+          "zero": 0
+        },
+        "relativeGain": 0,
+        "delta95": [
+          0,
+          0
+        ]
+      }
+    },
+    "byTask": {
+      "known": {
+        "count": 30,
+        "active": {
+          "ndcg10": 1,
+          "mrr": 1,
+          "recall20": 1,
+          "zero": 0
+        },
+        "draft": {
+          "ndcg10": 1,
+          "mrr": 1,
+          "recall20": 1,
+          "zero": 0
+        },
+        "delta": {
+          "ndcg10": 0,
+          "mrr": 0,
+          "recall20": 0,
+          "zero": 0
+        },
+        "relativeGain": 0,
+        "delta95": [
+          0,
+          0
+        ]
+      },
+      "morphology": {
+        "count": 30,
+        "active": {
+          "ndcg10": 0,
+          "mrr": 0,
+          "recall20": 0,
+          "zero": 1
+        },
+        "draft": {
+          "ndcg10": 0.875395,
+          "mrr": 0.870985,
+          "recall20": 0.966667,
+          "zero": 0
+        },
+        "delta": {
+          "ndcg10": 0.875395,
+          "mrr": 0.870985,
+          "recall20": 0.966667,
+          "zero": -1
+        },
+        "relativeGain": null,
+        "delta95": [
+          0.750791,
+          0.975395
+        ]
+      },
+      "spelling": {
+        "count": 30,
+        "active": {
+          "ndcg10": 0.1,
+          "mrr": 0.1,
+          "recall20": 0.1,
+          "zero": 0.9
+        },
+        "draft": {
+          "ndcg10": 0.987698,
+          "mrr": 0.983333,
+          "recall20": 1,
+          "zero": 0
+        },
+        "delta": {
+          "ndcg10": 0.887698,
+          "mrr": 0.883333,
+          "recall20": 0.9,
+          "zero": -0.9
+        },
+        "relativeGain": 8.876977,
+        "delta95": [
+          0.766667,
+          0.987698
+        ]
+      },
+      "mixed": {
+        "count": 30,
+        "active": {
+          "ndcg10": 1,
+          "mrr": 1,
+          "recall20": 1,
+          "zero": 0
+        },
+        "draft": {
+          "ndcg10": 1,
+          "mrr": 1,
+          "recall20": 1,
+          "zero": 0
+        },
+        "delta": {
+          "ndcg10": 0,
+          "mrr": 0,
+          "recall20": 0,
+          "zero": 0
+        },
+        "relativeGain": 0,
+        "delta95": [
+          0,
+          0
+        ]
+      },
+      "cross": {
+        "count": 30,
+        "active": {
+          "ndcg10": 0,
+          "mrr": 0,
+          "recall20": 0,
+          "zero": 1
+        },
+        "draft": {
+          "ndcg10": 0,
+          "mrr": 0,
+          "recall20": 0,
+          "zero": 0
+        },
+        "delta": {
+          "ndcg10": 0,
+          "mrr": 0,
+          "recall20": 0,
+          "zero": -1
+        },
+        "relativeGain": null,
+        "delta95": [
+          0,
+          0
+        ]
+      },
+      "thematic": {
+        "count": 30,
+        "active": {
+          "ndcg10": 0,
+          "mrr": 0,
+          "recall20": 0,
+          "zero": 1
+        },
+        "draft": {
+          "ndcg10": 0.346538,
+          "mrr": 0.307285,
+          "recall20": 0.633333,
+          "zero": 0
+        },
+        "delta": {
+          "ndcg10": 0.346538,
+          "mrr": 0.307285,
+          "recall20": 0.633333,
+          "zero": -1
+        },
+        "relativeGain": null,
+        "delta95": [
+          0.207766,
+          0.490387
+        ]
+      }
+    },
+    "byDirection": {
+      "en-ar": {
+        "count": 15,
+        "active": {
+          "ndcg10": 0,
+          "mrr": 0,
+          "recall20": 0,
+          "zero": 1
+        },
+        "draft": {
+          "ndcg10": 0,
+          "mrr": 0,
+          "recall20": 0,
+          "zero": 0
+        },
+        "delta": {
+          "ndcg10": 0,
+          "mrr": 0,
+          "recall20": 0,
+          "zero": -1
+        },
+        "relativeGain": null,
+        "delta95": [
+          0,
+          0
+        ]
+      },
+      "ar-en": {
+        "count": 15,
+        "active": {
+          "ndcg10": 0,
+          "mrr": 0,
+          "recall20": 0,
+          "zero": 1
+        },
+        "draft": {
+          "ndcg10": 0,
+          "mrr": 0,
+          "recall20": 0,
+          "zero": 0
+        },
+        "delta": {
+          "ndcg10": 0,
+          "mrr": 0,
+          "recall20": 0,
+          "zero": -1
+        },
+        "relativeGain": null,
+        "delta95": [
+          0,
+          0
+        ]
+      }
+    },
+    "discovery": {
+      "count": 60,
+      "active": {
+        "ndcg10": 0,
+        "mrr": 0,
+        "recall20": 0,
+        "zero": 1
+      },
+      "draft": {
+        "ndcg10": 0.173269,
+        "mrr": 0.153642,
+        "recall20": 0.316667,
+        "zero": 0
+      },
+      "delta": {
+        "ndcg10": 0.173269,
+        "mrr": 0.153642,
+        "recall20": 0.316667,
+        "zero": -1
+      },
+      "relativeGain": null,
+      "delta95": [
+        0.103883,
+        0.245193
+      ]
+    },
+    "missingKnown": [],
+    "regressions": [],
+    "fallback": null,
+    "meetsRelevanceScreen": false
+  },
+  "traffic": {
+    "clients": 10,
+    "intervalMs": 12000,
+    "elapsedMs": 900003,
+    "firstRequests": [
+      {
+        "id": "f2-morphology",
+        "profile": "lexical",
+        "outcome": "ok",
+        "ms": 58
+      },
+      {
+        "id": "f2-morphology",
+        "profile": "hybrid",
+        "outcome": "ok",
+        "ms": 107
+      }
+    ],
+    "lexical": {
+      "count": 375,
+      "p50": 59,
+      "p95": 102,
+      "p99": 131,
+      "max": 249,
+      "attempts": 375,
+      "requestP95": 102,
+      "errors": 0,
+      "limited": 0,
+      "fallback": {
+        "count": 0,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "budget": 300,
+      "withinBudget": true,
+      "allServed": true
+    },
+    "hybrid": {
+      "count": 75,
+      "p50": 171,
+      "p95": 292,
+      "p99": 342,
+      "max": 342,
+      "attempts": 375,
+      "requestP95": 205,
+      "errors": 0,
+      "limited": 0,
+      "fallback": {
+        "count": 300,
+        "p50": 71,
+        "p95": 120,
+        "p99": 166,
+        "max": 251
+      },
+      "budget": 900,
+      "withinBudget": true,
+      "allServed": false
+    },
+    "indexing": {
+      "updates": 25,
+      "timely": 25,
+      "unconfirmed": 0,
+      "p95": 1509,
+      "max": 1513,
+      "withinBudget": true
+    },
+    "scan": {
+      "scanned": 1000,
+      "drift": 0,
+      "pending": 0,
+      "queued": 0,
+      "edges": 0,
+      "quarantined": 0,
+      "persistent": false
+    },
+    "complete": true,
+    "paired": true,
+    "meetsLocalScreen": false
+  },
+  "coldProcesses": [
+    {
+      "id": "f2-morphology",
+      "profile": "lexical",
+      "startupMs": 2833,
+      "ms": 192
+    },
+    {
+      "id": "f2-morphology",
+      "profile": "hybrid",
+      "startupMs": 2913,
+      "ms": 337
+    }
+  ],
+  "defaultMode": "lexical",
+  "production": "postgresql",
+  "decision": "hold",
+  "outstanding": [
+    "independent-judgments",
+    "staging-load",
+    "editorial-and-operator-sign-off"
+  ]
+}

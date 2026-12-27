@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { auditScreen } from '../acceptance/accessibility.mjs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -152,6 +153,7 @@ async function browserTest(origin) {
       assert.equal(sidebar.x > (await scope.boundingBox()).x, lang === 'ar');
       if (lang === 'ar') await scope.getByText(/بالإنجليزية/).waitFor();
       await page.evaluate(() => document.fonts.ready);
+      await auditScreen(page, 'pilot', lang);
       await page.screenshot({ path: fileURLToPath(new URL('../../test-results/pilot-' + lang + '.png', import.meta.url)), animations: 'disabled' });
       await page.locator('.search-pagination__step').last().press('Enter');
       await page.waitForURL(/snapshot=/);
@@ -169,6 +171,7 @@ async function browserTest(origin) {
       await page.goto(url.replace('Manuscript', 'manuscript') + '&backend=discovery');
       await scope.getByText(lang === 'ar' ? /البحث الدلالي/ : /Semantic search/).waitFor();
       assert.match(await count(), /25/);
+      await auditScreen(page, 'pilot-fallback', lang);
       await page.screenshot({ path: fileURLToPath(new URL('../../test-results/pilot-fallback-' + lang + '.png', import.meta.url)), animations: 'disabled' });
       await page.close();
       console.log('D22', lang, 'keyboard, layout, count, paging and fallback passed');

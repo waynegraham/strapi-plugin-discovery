@@ -23,7 +23,7 @@ M4 starts with [D17](D17.md), a pinned private E5 endpoint and an opt-in server 
 
 M5 starts with [D20](D20.md). Search Lab reviewers can compare keyword, hybrid and semantic drafts against the active keyword profile. Hybrid ranking exposes each contribution and reports degraded results separately. [D21](D21.md) adds opt-in candidate counts and stable ranked pages to Discovery and the Playground. [D22](D22.md) adds a runtime-gated Next.js Works pilot with bilingual scope labels and same-image rollback. The disposable integration uses the actual platform schemas. An authorized staging rollout and operator and editorial review remain open.
 
-M6 starts with [D23](D23.md). The bilingual Health screen reports publication drift, index and embedding coverage, queue age, quarantine, rebuild progress and public request metrics. Operators can retry the current failed version, run reconciliation and stage a replacement generation. D24 covers the bilingual acceptance and performance gates.
+M6 starts with [D23](D23.md). The bilingual Health screen reports publication drift, index and embedding coverage, queue age, quarantine, rebuild progress and public request metrics. Operators can retry the current failed version, run reconciliation and stage a replacement generation. [D24](D24.md) records a local acceptance run and a hold decision. The local hybrid service fell back under concurrent traffic. Keep BM25 as the Discovery default and PostgreSQL in production. Two independent judgments per held-out pool, manual contrast review, representative staging measurements and sign-off remain open.
 
 ## First five working days
 

@@ -1,0 +1,385 @@
+{
+  "failures": 0,
+  "manual": 17,
+  "rows": [
+    {
+      "screen": "playground",
+      "locale": "en",
+      "version": "4.12.1",
+      "direction": "ltr",
+      "passes": 20,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 2,
+          "elements": [
+            "h2 in .intro",
+            "p in .hero"
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "playground",
+      "locale": "ar",
+      "version": "4.12.1",
+      "direction": "rtl",
+      "passes": 20,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1,
+          "elements": [
+            "h2 in .intro"
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "languages",
+      "locale": "en",
+      "version": "4.12.1",
+      "direction": "ltr",
+      "passes": 18,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 2,
+          "elements": [
+            "h2 in .intro",
+            "p in .hero"
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "languages",
+      "locale": "ar",
+      "version": "4.12.1",
+      "direction": "rtl",
+      "passes": 18,
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "screen": "vocabulary",
+      "locale": "en",
+      "version": "4.12.1",
+      "direction": "ltr",
+      "passes": 19,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 2,
+          "elements": [
+            "h2 in .intro",
+            "p in .hero"
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "vocabulary",
+      "locale": "ar",
+      "version": "4.12.1",
+      "direction": "rtl",
+      "passes": 19,
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "screen": "profiles",
+      "locale": "en",
+      "version": "4.12.1",
+      "direction": "ltr",
+      "passes": 20,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 2,
+          "elements": [
+            "h2 in .intro",
+            "p in .hero"
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "profiles",
+      "locale": "ar",
+      "version": "4.12.1",
+      "direction": "rtl",
+      "passes": 20,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1,
+          "elements": [
+            "h2 in .intro"
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "lab",
+      "locale": "en",
+      "version": "4.12.1",
+      "direction": "ltr",
+      "passes": 19,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 4,
+          "elements": [
+            "button in .template",
+            "h2 in .row",
+            "label",
+            "p in .hero"
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "lab",
+      "locale": "ar",
+      "version": "4.12.1",
+      "direction": "rtl",
+      "passes": 19,
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "screen": "fields",
+      "locale": "en",
+      "version": "4.12.1",
+      "direction": "ltr",
+      "passes": 19,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 2,
+          "elements": [
+            "h2 in .intro",
+            "p in .hero"
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "fields",
+      "locale": "ar",
+      "version": "4.12.1",
+      "direction": "rtl",
+      "passes": 19,
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "screen": "fusion",
+      "locale": "en",
+      "version": "4.12.1",
+      "direction": "ltr",
+      "passes": 19,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 4,
+          "elements": [
+            "button in .template",
+            "h2 in .row",
+            "label",
+            "p in .hero"
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "fusion",
+      "locale": "ar",
+      "version": "4.12.1",
+      "direction": "rtl",
+      "passes": 19,
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "screen": "paging",
+      "locale": "en",
+      "version": "4.12.1",
+      "direction": "ltr",
+      "passes": 20,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 2,
+          "elements": [
+            "h2 in .intro",
+            "span in .pager"
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "paging",
+      "locale": "ar",
+      "version": "4.12.1",
+      "direction": "rtl",
+      "passes": 20,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 2,
+          "elements": [
+            "h2 in .intro",
+            "span in .pager"
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "health",
+      "locale": "en",
+      "version": "4.12.1",
+      "direction": "ltr",
+      "passes": 19,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 12,
+          "elements": [
+            "b in .attention",
+            "bdi in .release",
+            "div in .totals",
+            "h2 in .intro",
+            "p in .hero",
+            "strong in .attention",
+            "strong in .totals"
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "health",
+      "locale": "ar",
+      "version": "4.12.1",
+      "direction": "rtl",
+      "passes": 19,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 8,
+          "elements": [
+            "b in .attention",
+            "bdi in .release",
+            "div in .totals",
+            "p in .hero",
+            "strong in .attention",
+            "strong in .totals"
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "pilot",
+      "locale": "en",
+      "version": "4.12.1",
+      "direction": "ltr",
+      "passes": 23,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 46,
+          "elements": [
+            "p in .object-image-empty-state__body",
+            "p in .object-image-empty-state__title"
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "pilot",
+      "locale": "ar",
+      "version": "4.12.1",
+      "direction": "rtl",
+      "passes": 23,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 46,
+          "elements": [
+            "p in .object-image-empty-state__body",
+            "p in .object-image-empty-state__title"
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "pilot-fallback",
+      "locale": "en",
+      "version": "4.12.1",
+      "direction": "ltr",
+      "passes": 23,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 46,
+          "elements": [
+            "p in .object-image-empty-state__body",
+            "p in .object-image-empty-state__title"
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "pilot-fallback",
+      "locale": "ar",
+      "version": "4.12.1",
+      "direction": "rtl",
+      "passes": 23,
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 46,
+          "elements": [
+            "p in .object-image-empty-state__body",
+            "p in .object-image-empty-state__title"
+          ]
+        }
+      ]
+    }
+  ]
+}

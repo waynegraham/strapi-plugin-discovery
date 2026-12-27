@@ -392,11 +392,11 @@ Run blind relevance review, role checks, accessibility and load scenarios from R
 
 ### Acceptance criteria
 
-- [ ] Publish per-direction metrics, regressions and keyboard and RTL evidence.
+- [x] Publish per-direction metrics, regressions and keyboard and RTL evidence.
 - [ ] Record p95, indexing delay and default-mode decision with reviewer sign-off.
-- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
-See Technical-Specification.md and Roadmap.md for contracts and release gates.
+See the [D24 local measurements and release record](docs/D24.md), [synthetic target comparison](docs/d24-report.json), [accessibility scans](docs/d24-accessibility.json) and [blind review workflow](scripts/study.mts). Keep BM25 as the Discovery default and PostgreSQL in production. Independent editorial grades, manual contrast verification, staging measurements and reviewer sign-off remain open.
 
 ## [D25] Rehearse recovery and package v1
 

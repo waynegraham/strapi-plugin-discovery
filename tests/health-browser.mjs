@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { auditScreen } from './acceptance/accessibility.mjs';
 import { chromium } from 'playwright';
 import { fileURLToPath } from 'node:url';
 
@@ -34,6 +35,7 @@ export async function verifyHealth(origin, operator, viewer, documentId) {
         const cards = panel.locator('.healthGrid article');
         assert.equal((await cards.first().boundingBox()).x > (await cards.last().boundingBox()).x, locale === 'ar');
         assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth));
+        await auditScreen(page, 'health', locale);
         const refresh = panel.locator('.hero button').first();
         await refresh.press('Tab');
         assert.ok(await panel.locator('.repair').evaluate(el => el === document.activeElement));

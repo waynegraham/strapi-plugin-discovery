@@ -123,7 +123,7 @@ Profile, query-time expansion and label edits are query-only. Discovery imports 
 
 Use private TLS endpoints and separate read and indexing identities. Configure cluster credentials, approved model endpoints, quotas and timeouts outside the admin UI. Record aggregate latency, errors, fallback and zero-result rates by mode and language. [D23](D23.md) reports these metrics per Strapi process over a bounded 15-minute window. Keep job identities separate from aggregate telemetry. Disable raw query logging by default, including proxies. Back up plugin tables with Strapi and test restore into an isolated environment.
 
-Release evidence and provisional thresholds are in Roadmap.md. Run integration tests against the pinned engine, including filtered vector recall against exhaustive scoring on small fixtures. Test crash recovery during activation and stale-vector rejection after a withdrawal. Retain a feature-flag rollback to the previous application search independent of plugin rollback.
+The [D24 evidence](D24.md) separates synthetic target metrics from independent judgments, first requests from warm traffic and delivered hybrid results from keyword fallback. The offline coordinator holds blind rankings outside the admin and public APIs. [Roadmap.md](Roadmap.md#evaluation-plan) defines the provisional thresholds. Run integration tests against the pinned engine, including filtered vector recall against exhaustive scoring on small fixtures. Test crash recovery during activation and stale-vector rejection after a withdrawal. Retain a feature-flag rollback to the previous application search independent of plugin rollback.
 
 ### Implementation references
 

@@ -105,7 +105,7 @@
   },
   {
     "title": "[D24] Run bilingual acceptance and performance gates",
-    "body": "Milestone M6 · Depends on D22, D23\n\nRun blind relevance review, role checks, accessibility and load scenarios from Roadmap.md.\n\n### Acceptance criteria\n\n- [ ] Publish per-direction metrics, regressions and keyboard and RTL evidence.\n- [ ] Record p95, indexing delay and default-mode decision with reviewer sign-off.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
+    "body": "Milestone M6 · Depends on D22, D23\n\nRun blind relevance review, role checks, accessibility and load scenarios from Roadmap.md.\n\n### Acceptance criteria\n\n- [x] Publish per-direction metrics, regressions and keyboard and RTL evidence.\n- [ ] Record p95, indexing delay and default-mode decision with reviewer sign-off.\n- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee the [D24 local measurements and release record](docs/D24.md), [synthetic target comparison](docs/d24-report.json), [accessibility scans](docs/d24-accessibility.json) and [blind review workflow](scripts/study.mts). Keep BM25 as the Discovery default and PostgreSQL in production. Independent editorial grades, manual contrast verification, staging measurements and reviewer sign-off remain open."
   },
   {
     "title": "[D25] Rehearse recovery and package v1",

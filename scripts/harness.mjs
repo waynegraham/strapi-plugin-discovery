@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 
 const mode = process.argv[2];
-if (!['test', 'browser', 'fusion', 'editor', 'start', 'worker', 'compat', 'pilot', 'benchmark'].includes(mode)) throw new Error('Unknown harness mode');
+if (!['test', 'acceptance', 'browser', 'fusion', 'editor', 'start', 'worker', 'compat', 'pilot', 'benchmark'].includes(mode)) throw new Error('Unknown harness mode');
 const pilot = mode === 'pilot';
 const compat = mode === 'compat' || pilot;
 if (pilot && !process.argv[3]) throw new Error('Expected a prepared platform host');
@@ -25,6 +25,9 @@ if (mode === 'benchmark') {
   mkdirSync(resolve(root, 'public/uploads'), { recursive: true });
   const file = resolve(root, 'src/api/work/content-types/work/schema.json');
   const work = JSON.parse(readFileSync(file, 'utf8'));
+  // Deliberately stress both directions. The real platform requires titleEn.
+  // Only this disposable fixture permits Arabic-only titles.
+  if (mode === 'acceptance') work.attributes.titleEn.required = false;
   for (const [kind, link, label] of [['institution', 'institution', 'name'], ['theme', 'themes', 'label']]) {
     const directory = resolve(root, 'src/api', kind, 'content-types', kind);
     mkdirSync(directory, { recursive: true });
@@ -85,9 +88,9 @@ try {
     DISCOVERY_PORT: mode === 'start' ? '1337' : '0',
     DISCOVERY_TEST_ENDPOINT: 'http://127.0.0.1:' + port('opensearch', '9200'),
     DISCOVERY_TEST_INDEX: project + '-smoke',
-    DISCOVERY_TEST_SYNC: mode === 'worker' || mode === 'start' ? '1' : '0',
+    DISCOVERY_TEST_SYNC: mode === 'worker' || mode === 'acceptance' || mode === 'start' ? '1' : '0',
     DISCOVERY_ENGINE_VERSION: version,
-    DISCOVERY_TEST_EMBEDDING_ENDPOINT: mode === 'worker' && process.argv[3] === '--vectors'
+    DISCOVERY_TEST_EMBEDDING_ENDPOINT: (mode === 'worker' || mode === 'acceptance') && process.argv[3] === '--vectors'
       ? process.env.DISCOVERY_TEST_EMBEDDING_ENDPOINT : undefined,
   };
   const entry = pilot ? 'tests/compat/pilot.mjs' : mode === 'benchmark' ? 'scripts/benchmark.mjs' : compat ? 'tests/compat/run.mjs' : 'scripts/host.mjs';

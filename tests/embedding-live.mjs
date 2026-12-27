@@ -9,8 +9,10 @@ import { setTimeout as pause } from 'node:timers/promises';
 import plugin from 'strapi-plugin-discovery/strapi-server';
 import { certificate } from './certificate.mjs';
 
-const worker = process.argv[2] === '--worker';
-const model = realpathSync(process.argv[worker ? 3 : 2] ?? '.tools/e5-d1287505');
+const acceptance = process.argv[2] === '--acceptance';
+const worker = acceptance || process.argv[2] === '--worker';
+const cold = acceptance && process.argv[3] === '--cold-only';
+const model = realpathSync(process.argv[cold ? 4 : worker ? 3 : 2] ?? '.tools/e5-d1287505');
 const mount = (from, to) => ['--mount', 'type=bind,source=' + from + ',target=' + to + ',readonly'];
 const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8', timeout: 120000 }).trim();
 const image = 'discovery-e5:d17';
@@ -78,8 +80,9 @@ try {
   }
   assert.notDeepEqual(ar.vector, en.vector);
   if (worker) {
-    execFileSync(process.execPath, ['scripts/harness.mjs', 'worker', '--vectors'], {
-      stdio: 'inherit', env: { ...process.env, DISCOVERY_TEST_EMBEDDING_ENDPOINT: origin },
+    execFileSync(process.execPath, ['scripts/harness.mjs', acceptance ? 'acceptance' : 'worker', '--vectors'], {
+      stdio: 'inherit', env: { ...process.env, DISCOVERY_TEST_EMBEDDING_ENDPOINT: origin,
+        DISCOVERY_TEST_COLD_ONLY: cold ? '1' : '0' },
     });
   }
   const logs = docker('logs', id);

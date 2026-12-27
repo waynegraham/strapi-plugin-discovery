@@ -12,6 +12,7 @@ import { releases } from './api/releases';
 import { laboratory } from './api/lab';
 import { fuse } from './search-core/ranking';
 import { nearest, rankWorks } from './search-core/retrieval';
+import { measure } from './search-core/metrics';
 import { evaluate, querySet } from './search-core/evaluation';
 
 type Context = { strapi: Core.Strapi };
@@ -54,7 +55,7 @@ export default {
     await strapi.plugin('discovery').service('connection').close();
   },
   services: { connection, embedding, workProjection, publicationSync, workSearch, semanticSearch, catalogSearch, laboratory,
-    evaluation: () => ({ evaluate, fuse, nearest, rankWorks, importSet: (value: unknown) => querySet.parse(value) }),
+    evaluation: () => ({ evaluate, measure, fuse, nearest, rankWorks, importSet: (value: unknown) => querySet.parse(value) }),
     workMapping: () => ({ template: workTemplate }) },
   controllers: {
     discovery,
