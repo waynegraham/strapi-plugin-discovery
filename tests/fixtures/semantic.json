@@ -1,0 +1,78 @@
+{
+  "corpusVersion": "d19-works-v1",
+  "querySetVersion": "d19-targets-v1",
+  "groups": [
+    [
+      ["Brass astrolabe with a rotating star map", null, "ar", "أداة فلكية نحاسية برسم متحرك للنجوم"],
+      [null, "بوصلة جيب لتحديد اتجاه القبلة", "en", "portable instrument to locate the direction of Mecca"],
+      ["Marble sundial for a courtyard", "مزولة رخامية لفناء الدار", "mixed", "marble ساعة شمسية"],
+      ["Blue celestial globe", "كرة سماوية زرقاء", "ar", "مجسم أزرق للسماء"]
+    ],
+    [
+      ["Silver inlaid writing box", null, "ar", "علبة لأدوات الخط مطعمة بالفضة"],
+      [null, "دواة خزفية لحفظ الحبر الأسود", "en", "pottery container for black ink"],
+      ["A reed pen with a carved ivory handle", "قلم قصب بمقبض عاجي منحوت", "mixed", "ivory قلم الخط"],
+      ["Gold scissors for cutting paper", "مقص ذهبي لقص الورق", "en", "gilded paper shears"]
+    ],
+    [
+      ["Silk carpet depicting a formal garden", null, "ar", "سجادة من الحرير تصور حديقة"],
+      [null, "حزام من الصوف الأحمر عليه زخارف هندسية", "en", "red wool belt with geometric motifs"],
+      ["Embroidered wedding veil", "طرحة عرس مطرزة", "mixed", "embroidered حجاب العروس"],
+      ["Indigo cotton tent", "خيمة قطنية بلون النيلة", "ar", "مأوى من القطن الأزرق"]
+    ],
+    [
+      ["Glass bottle for rose perfume", null, "ar", "قارورة زجاجية لعطر الورد"],
+      [null, "مبخرة برونزية على هيئة أسد", "en", "bronze lion shaped incense burner"],
+      ["Enamelled mosque lamp", "مصباح مسجد مزخرف بالمينا", "mixed", "mosque قنديل بالمينا"],
+      ["Cut crystal goblet", "كأس من البلور المحفور", "en", "drinking cup of carved crystal"]
+    ],
+    [
+      ["Map of the Red Sea trade routes", null, "ar", "خريطة لمسالك التجارة في البحر الأحمر"],
+      [null, "مخطط لمدينة بغداد وأسوارها", "en", "city plan showing the walls of Baghdad"],
+      ["Pilot's chart of Indian Ocean islands", "خريطة ملاحية لجزر المحيط الهندي", "mixed", "islands خريطة الملاحة الهندية"],
+      ["Illustrated pilgrimage itinerary", "دليل مصور لطريق الحج", "ar", "رسوم لمحطات رحلة الحجاج"]
+    ],
+    [
+      ["Qurʾān leaf in early Kufic script", null, "ar", "ورقة من مصحف بالخط الكوفي المبكر"],
+      [null, "صفحة من كتاب في الطب توضح تشريح العين", "en", "medical manuscript diagram of the eye"],
+      ["Gilded poetry anthology", "ديوان شعر مذهّب", "mixed", "golden ديوان شعر"],
+      ["Treatise on arithmetic", "رسالة في علم الحساب", "en", "book explaining calculations"]
+    ],
+    [
+      ["Ceramic bowl painted with swimming fish", null, "ar", "وعاء خزفي مرسوم عليه سمك يسبح"],
+      [null, "صحن أزرق مزين بأزهار التوليب", "en", "blue dish decorated with tulips"],
+      ["Lustreware jar with birds", "جرة ذات بريق معدني عليها طيور", "mixed", "birds على جرة خزفية"],
+      ["Glazed tile with a cypress tree", "بلاطة مزججة عليها شجرة سرو", "ar", "سروة على قطعة من البلاط"]
+    ],
+    [
+      ["Carved cedar door with a star pattern", null, "ar", "باب من خشب الأرز بنقوش نجمية"],
+      [null, "نافذة من الجص والزجاج الملون", "en", "plaster window with stained glass"],
+      ["Wooden pulpit from a Friday mosque", "منبر خشبي من مسجد جامع", "mixed", "wooden منبر الجمعة"],
+      ["Marble fountain basin", "حوض نافورة رخامي", "en", "stone pool for a water jet"]
+    ],
+    [
+      ["Portrait of a falconer on horseback", null, "ar", "صورة لصقار يمتطي حصاناً"],
+      [null, "رسم مصغر لموسيقي يعزف على العود", "en", "miniature of a musician playing a lute"],
+      ["Royal banquet in a pavilion", "وليمة ملكية في جناح الحديقة", "mixed", "royal feast في الحديقة"],
+      ["A painter teaching his pupil", "رسام يعلّم تلميذه", "ar", "درس في الرسم بين معلم وطالب"]
+    ],
+    [
+      ["Steel helmet with a nasal guard", null, "ar", "خوذة فولاذية مع واق للأنف"],
+      [null, "درع مستدير من جلد وحيد القرن", "en", "round shield made from rhinoceros hide"],
+      ["Curved sword with a jade hilt", "سيف مقوس بمقبض من اليشم", "mixed", "jade مقبض سيف"],
+      ["Leather quiver of arrows", "جعبة سهام جلدية", "en", "archer's leather case"]
+    ],
+    [
+      ["Gold dinar minted in Damascus", null, "ar", "دينار ذهبي ضرب في دمشق"],
+      [null, "درهم فضي من دار السك في القاهرة", "en", "silver coin struck in Cairo"],
+      ["Copper weights for a merchant's balance", "أثقال نحاسية لميزان تاجر", "mixed", "copper أوزان الميزان"],
+      ["Seal ring with a lapis stone", "خاتم ختم بفص لازورد", "ar", "لازورد في خاتم للتوقيع"]
+    ],
+    [
+      ["Jade cup carved as a dragon", null, "ar", "كأس يشم على شكل تنين"],
+      [null, "عقد من اللؤلؤ والزمرد", "en", "necklace of pearls and emeralds"],
+      ["Turquoise earrings with silver hooks", "أقراط فيروز بخطافات فضية", "mixed", "silver حلق فيروز"],
+      ["Gold bracelet set with rubies", "سوار ذهبي مرصع بالياقوت", "en", "ruby bangle for the wrist"]
+    ]
+  ]
+}

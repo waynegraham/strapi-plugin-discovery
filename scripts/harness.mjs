@@ -5,10 +5,12 @@ import { resolve } from 'node:path';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 
 const mode = process.argv[2];
-if (!['test', 'browser', 'editor', 'start', 'worker', 'compat'].includes(mode)) throw new Error('Unknown harness mode');
+if (!['test', 'browser', 'editor', 'start', 'worker', 'compat', 'benchmark'].includes(mode)) throw new Error('Unknown harness mode');
 const compat = mode === 'compat';
 let cwd = 'examples/strapi';
-if (compat) {
+if (mode === 'benchmark') {
+  cwd = '.';
+} else if (compat) {
   const { compatibilityHost } = await import('../tests/compat/host.mjs');
   cwd = compatibilityHost(...process.argv.slice(3));
 } else {
@@ -86,7 +88,7 @@ try {
     DISCOVERY_TEST_EMBEDDING_ENDPOINT: mode === 'worker' && process.argv[3] === '--vectors'
       ? process.env.DISCOVERY_TEST_EMBEDDING_ENDPOINT : undefined,
   };
-  const entry = compat ? 'tests/compat/run.mjs' : 'scripts/host.mjs';
+  const entry = mode === 'benchmark' ? 'scripts/benchmark.mjs' : compat ? 'tests/compat/run.mjs' : 'scripts/host.mjs';
   const child = spawn(process.execPath, [resolve(entry), mode], {
     env, cwd, stdio: 'inherit',
   });

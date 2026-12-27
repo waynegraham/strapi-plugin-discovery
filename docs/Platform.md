@@ -52,6 +52,8 @@ The [D17 service](D17.md) is opt-in and external to the Strapi process. The clie
 
 [D18](D18.md) adds private PostgreSQL checkpoints and a vector cache to the synchronization schema. Explicitly rebuild a new Discovery generation for vector testing. Upgrade all writers first and configure D17 on the worker only. Keep the restored viewer and the platform's existing search index separate.
 
+[D19](D19.md) is server-only. A host using semantic retrieval needs an approved inference binding and scoped read access to the active generation alias, including mapping metadata. The benchmark uses synthetic fixtures, isolated models and disposable indexes. The platform route, existing aliases and viewer data stay unchanged.
+
 ## Compatibility checks for D10 and D22
 
 The platform accepts up to 500 UTF-16 code units and 100 results per page, defaulting to 20. Discovery accepts 256 UTF-16 code units and at most 48 hits. Route out-of-contract requests through the existing backend before issuing a Discovery request. Do the same for unsupported filters, including Hijri ranges until a mapping is approved. Never truncate a query or drop a filter. A failed visibility check must still fail closed.

@@ -4,11 +4,13 @@ import { embedding } from './embedding';
 import { workProjection } from './projection/almadar';
 import { workTemplate } from './search-core/work-template';
 import { publicationSync } from './sync/publication';
+import { semanticSearch } from './semantic-search';
 import { workSearch } from './work-search';
 import { catalogSearch } from './api/search';
 import { discovery } from './api/controller';
 import { releases } from './api/releases';
 import { laboratory } from './api/lab';
+import { nearest, rankWorks } from './search-core/retrieval';
 import { evaluate, querySet } from './search-core/evaluation';
 
 type Context = { strapi: Core.Strapi };
@@ -50,8 +52,8 @@ export default {
   async destroy({ strapi }: Context) {
     await strapi.plugin('discovery').service('connection').close();
   },
-  services: { connection, embedding, workProjection, publicationSync, workSearch, catalogSearch, laboratory,
-    evaluation: () => ({ evaluate, importSet: (value: unknown) => querySet.parse(value) }),
+  services: { connection, embedding, workProjection, publicationSync, workSearch, semanticSearch, catalogSearch, laboratory,
+    evaluation: () => ({ evaluate, nearest, rankWorks, importSet: (value: unknown) => querySet.parse(value) }),
     workMapping: () => ({ template: workTemplate }) },
   controllers: {
     discovery,

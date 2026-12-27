@@ -17,6 +17,8 @@
     "evaluate": "node scripts/evaluate.mjs",
     "test:vector-worker": "node tests/embedding-live.mjs --worker",
     "test:embedding": "node tests/embedding-live.mjs",
+    "prepare:semantic": "node scripts/prepare-embedding.mjs && node scripts/prepare-embedding.mjs bge",
+    "benchmark:semantic": "node scripts/harness.mjs benchmark",
     "prepare:embedding": "node scripts/prepare-embedding.mjs",
     "build:plugin": "npm run build -w strapi-plugin-discovery",
     "build": "npm run build:plugin && npm run build -w discovery-host",

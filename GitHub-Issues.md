@@ -322,11 +322,11 @@ Implement prefiltered vector retrieval and compare E5 Base and BGE-M3 with a com
 
 ### Acceptance criteria
 
-- [ ] Report filtered recall against exhaustive sample, latency, memory and cross-language scores.
-- [ ] One work receives one semantic rank and decision record documents tradeoffs.
-- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+- [x] Report filtered recall against exhaustive sample, latency, memory and cross-language scores.
+- [x] One work receives one semantic rank and decision record documents tradeoffs.
+- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
-See Technical-Specification.md and Roadmap.md for contracts and release gates.
+See the [D19 decision and measurements](docs/D19.md), [fixture](tests/fixtures/semantic.json), [retrieval tests](tests/semantic.test.mjs), [frozen report checks](tests/semantic-report.test.mjs) and [real worker probe](scripts/example-worker.mjs).
 
 ## [D20] Implement weighted rank fusion and fallback
 

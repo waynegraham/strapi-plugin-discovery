@@ -3,12 +3,13 @@ import { workUid } from '../projection/almadar';
 import type { PublicDocument } from '../projection/document';
 import { workPassage } from '../projection/embedding';
 import { cachedResult, fingerprint, model } from '../search-core/embeddings';
+import { fields } from '../search-core/retrieval';
 import { tag } from './contract';
 import { hash, type Sql } from './state';
 
 export const jobs = 'discovery_sync.vector_jobs';
 export const cache = 'discovery_sync.vector_cache';
-export const fields = { ar: 'vectorAr', en: 'vectorEn' } as const;
+export { fields };
 const field = { type: 'knn_vector' as const, dimension: model.dimensions,
   method: { name: 'hnsw' as const, engine: 'lucene' as const, space_type: 'cosinesimil' as const } };
 const mapping = {

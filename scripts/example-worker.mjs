@@ -62,18 +62,23 @@ export async function runExample(app, probe) {
     const current = await plugin.service('publicationSync').release();
     assert.equal(current.generation, 'g2');
     await waitFor('ar,en', current.alias);
+    const semantic = plugin.service('semanticSearch');
+    if (vectors) {
+      const result = await semantic.search({ query: 'كتاب' });
+      assert.equal(result.epoch, current.epoch);
+      assert.deepEqual(result.items.map(hit => [hit.documentId, hit.rank]), [[documentId, 1]]);
+    }
     await works.update({ documentId, data: { titleAr: null }, status: 'published' });
     await waitFor('en', current.alias);
     await waitFor('en');
     if (vectors) {
       await client.indices.refresh({ index: current.index });
-      const query = await plugin.service('embedding').query('Book');
-      const { body } = await client.search({ index: current.alias, body: {
-        query: { knn: { vectorEn: { vector: query.vector, k: 1 } } },
-      } });
-      assert.equal(body.hits.hits[0]._id, id);
-      assert.deepEqual(body.hits.hits[0]._source.title, { en: 'Book' });
-      assert.doesNotMatch(JSON.stringify(body.hits.hits[0]._source), /vector|كتاب/);
+      const result = await semantic.search({ query: 'Book' });
+      assert.deepEqual(result.items.map(hit => [hit.documentId, hit.locale]), [[documentId, 'en']]);
+      assert.doesNotMatch(JSON.stringify(result), /vector|كتاب|_source|_index/);
+      const excluded = await semantic.search({ query: 'Book', filters: { year: [1000, 1800] } });
+      assert.deepEqual(excluded.items, []);
+      console.log('D19 real E5 one Work rank, English-only result and unknown-year exclusion passed');
       const ar = await client.count({ index: current.alias, body: { query: { exists: { field: 'vectorAr' } } } });
       assert.equal(ar.body.count, 0);
       console.log('D18 separate worker indexed real E5 vectors and preserved only English after withdrawal');

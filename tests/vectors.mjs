@@ -10,7 +10,8 @@ export async function testVectors(app, client) {
   const plugin = app.plugin('discovery');
   const sync = plugin.service('publicationSync');
   const service = plugin.service('embedding');
-  const { enabled, passages } = service;
+  const { enabled, passages, query } = service;
+  const semantic = plugin.service('semanticSearch');
   const db = app.db.connection;
   const stream = sync.target();
   const works = app.documents(uid);
@@ -114,10 +115,21 @@ export async function testVectors(app, client) {
     assert.equal(cached.missing, 0);
     assert.equal(cached.works, initial.works);
     assert.equal(await job(), 'idle');
-    await change({ earliestDate: 1800 });
+    await change({ earliestDate: 1800, latestDate: 1850 });
     assert.equal(await job(), 'idle');
     await check(true, true);
-    await change({ titleAr: 'تحديث عربي ١٨' });
+    const unit = Array(768).fill(0);
+    unit[0] = 1;
+    service.query = async () => ({ fingerprint: service.fingerprint, vector: unit });
+    const matching = () => semantic.search({ query: 'manuscript', filters: { year: [1850, 1850] } });
+    const found = await matching();
+    assert.deepEqual(found.items.map(hit => [hit.documentId, hit.rank]), [[documentId, 1]]);
+    assert.equal(found.epoch, (await sync.release()).epoch);
+    assert.doesNotMatch(JSON.stringify(found), /_source|_index|vector|PRIVATE/);
+    await works.update({ ...publish, documentId, data: { titleAr: 'تحديث عربي ١٨' } });
+    assert.deepEqual((await matching()).items, []);
+    assert.equal(await apply(), 'indexed');
+    console.log('D19 filtered bilingual deduplication, inclusive years and stale hit suppression passed');
     await check(false, true);
     assert.equal(await job(), 'embedded');
     assert.deepEqual(calls.slice(count), ['تحديث عربي ١٨']);
@@ -176,6 +188,7 @@ export async function testVectors(app, client) {
     const next = await sync.release();
     assert.equal(next.generation, 'g19');
     assert.equal(next.modelFingerprint, undefined);
+    await assert.rejects(matching(), /Semantic search unavailable/);
     await check(false, false);
     await change({ titleEn: 'Delayed across deletion' });
     await pause(async () => {
@@ -189,6 +202,6 @@ export async function testVectors(app, client) {
     assert.equal((await client.exists({ index, id })).body, false);
     console.log('D18 reordered results, withdrawal, quarantine replay, cutover and mirrored removal passed');
   } finally {
-    Object.assign(service, { enabled, passages });
+    Object.assign(service, { enabled, passages, query });
   }
 }

@@ -1,12 +1,13 @@
 import type { Types } from '@opensearch-project/opensearch';
 import { z } from 'zod';
+import { eligibility } from './retrieval';
 import { documentId } from '../projection/document';
 import { expand, scriptOf, type Addition, type Vocabulary } from './vocabulary';
 import { defaults, type Ranking, type Signal } from './ranking';
 
 type Query = Types.Common_QueryDsl.QueryContainer;
 const languages = ['ar', 'en'] as const;
-export const facets = ['institutionIds', 'galleryIds', 'editionIds', 'materialIds', 'themeIds', 'workTypeIds'] as const;
+export { facets } from './retrieval';
 const ids = z.array(documentId).min(1).max(20);
 const interval = z.tuple([z.int32(), z.int32()]).refine(([start, end]) => start <= end);
 export const request = z.strictObject({
@@ -29,19 +30,6 @@ export function queryGroups(text: string) {
   const groups: string[] = [];
   for (let i = 0; i < tokens.length; i += width) groups.push(tokens.slice(i, i + width).join(' '));
   return groups;
-}
-
-function eligibility(filters: z.infer<typeof request>['filters']) {
-  const clauses: Query[] = [{ terms: { availableLocales: [...languages] } }];
-  for (const field of facets) {
-    const values = filters[field];
-    if (values) clauses.push({ terms: { [field]: values } });
-  }
-  if (filters.year) {
-    const [start, end] = filters.year;
-    clauses.push({ range: { dateStart: { lte: end } } }, { range: { dateEnd: { gte: start } } });
-  }
-  return clauses;
 }
 
 const best = (queries: Query[]): Query => ({ dis_max: { queries, tie_breaker: 0 } });

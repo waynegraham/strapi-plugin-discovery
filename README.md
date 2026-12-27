@@ -52,6 +52,8 @@ The harness creates its own Compose project with a fresh password, isolated Post
 
 [D17](docs/D17.md) packages multilingual E5 Base as a private CPU service and adds a server-only Strapi client. It is disabled by default. To run the local model test after building the plugin, use `npm run prepare:embedding` (explicit 1.13 GB download), `docker build -t discovery-e5:d17 ./inference` and `npm run test:embedding`. Existing search and the private viewers remain lexical. [D18](docs/D18.md) adds an opt-in vector rebuild for synchronized Works. Existing generations stay unchanged until an operator stages and activates a new one.
 
+[D19](docs/D19.md) adds internal filtered retrieval and an offline comparison of E5 and BGE-M3. After the plugin and inference image builds, run `npm run prepare:semantic` to verify both model exports or download missing artifacts (about 3.4 GB total). Then run `npm run benchmark:semantic` on synthetic Works. The public API and Search Lab stay lexical.
+
 ## Verify
 
 After the build, run these checks independently. Rebuild after changes to plugin or admin code.
@@ -64,6 +66,7 @@ After the build, run these checks independently. Rebuild after changes to plugin
 | `npm test` | Compiled plugin settings, TLS and credential isolation, both catalogs, import boundaries, the [D04 public Work snapshot](docs/D04.md) and [D05 mapping version](docs/D05.md). Requires the OpenSSL CLI on PATH. |
 | `npm run test:embedding` | Opt-in real E5 tokenizer, truncation, pooling and local HTTPS test. See [D17 setup](docs/D17.md). |
 | `npm run test:vector-worker` | Real E5, a separate worker, PostgreSQL and OpenSearch in an isolated test with synthetic publications. Requires the same local artifacts as `test:embedding`. |
+| `npm run benchmark:semantic` | [D19 evaluation](docs/D19.md) using two network-isolated CPU model runs and four disposable OpenSearch indexes. Writes a report under `test-results/`. |
 | `npm run test:integration` | Real Strapi, PostgreSQL and OpenSearch, all five admin permissions, [Arabic and English analyzer cases](tests/fixtures/analysis.json), source preservation, [filtered identifiers and bilingual ranking evidence](docs/D09.md) |
 | `npm run test:compat` | [D02 publication and rollback matrix](docs/D02.md), alias and vector checks, [D04 projections](docs/D04.md), [D06 queue and withdrawals](docs/D06.md), [D07 authority updates and repair](docs/D07.md) and [D08 rebuild, crash recovery and rollback](docs/D08.md). Also supports a packed plugin with the platform lockfile. |
 | `npm run worker` | Launches a separate worker process, checks real publication and removal in disposable OpenSearch, then exits without opening an HTTP listener |

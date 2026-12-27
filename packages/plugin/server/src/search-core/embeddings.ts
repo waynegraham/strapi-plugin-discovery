@@ -46,7 +46,7 @@ export function passageText(title: string, subjects: string[], description?: str
   return prepare('passage', parts.filter(Boolean).join('\n'), truncated);
 }
 
-const vector = z.array(z.number()).length(model.dimensions).refine(values =>
+export const vector = z.array(z.number()).length(model.dimensions).refine(values =>
   Math.abs(Math.hypot(...values) - 1) < 0.0001);
 const numeric = z.strictObject({
   inputTokens: z.int().positive().max(byteLimit), usedTokens: z.int().positive(), truncated: z.boolean(), vector,
