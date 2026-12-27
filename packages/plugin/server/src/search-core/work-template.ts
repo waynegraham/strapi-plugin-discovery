@@ -1,15 +1,20 @@
 import { createHash } from 'node:crypto';
 import type { API } from '@opensearch-project/opensearch';
 import { z } from 'zod';
+import { defaults, languageSettings, type LanguageSettings } from './languages';
 
 // Bump for any change to fields or tokenization. Never update an installed version.
 const version = 1;
 export const namespace = z.string().max(96).regex(/^discovery-[a-z0-9]+(?:-[a-z0-9]+)*$/);
 
-function analysis() {
+function analysis(options: LanguageSettings) {
   // Arabic runs in mixed English text should behave like those in Arabic fields.
-  const normalized = ['lowercase', 'decimal_digit', 'arabic_normalization'];
-  const folded = [...normalized, 'asciifolding'];
+  const normalized = ['lowercase', 'decimal_digit', ...(options.normalizeArabic ? ['arabic_normalization'] : [])];
+  const folded = [...normalized, ...(options.foldAccents ? ['asciifolding'] : [])];
+  const { ar, en } = options.protected;
+  const marker = (terms: string[]) => ({
+    type: 'keyword_marker' as const, ignore_case: true, keywords: terms.map(term => term.toLowerCase()).sort(),
+  });
   const standard = (filter: string[], char_filter: string[] = []) =>
     ({ type: 'custom' as const, tokenizer: 'standard', char_filter, filter });
 
@@ -23,13 +28,15 @@ function analysis() {
     filter: {
       ar_stem: { type: 'stemmer' as const, language: 'arabic' as const },
       en_stem: { type: 'stemmer' as const, language: 'english' as const },
+      ...(ar.length && { ar_keep: marker(ar) }),
+      ...(en.length && { en_keep: marker(en) }),
     },
     analyzer: {
       ar_normalized: standard(normalized),
-      ar_stemmed: standard([...normalized, 'ar_stem']),
+      ar_stemmed: standard([...(ar.length ? ['ar_keep'] : []), ...normalized, 'ar_stem']),
       en_normalized: standard(normalized),
       en_folded: standard(folded, ['transliteration']),
-      en_stemmed: standard([...folded, 'en_stem'], ['transliteration']),
+      en_stemmed: standard([...(en.length ? ['en_keep'] : []), ...folded, 'en_stem'], ['transliteration']),
     },
     normalizer: {
       code: { type: 'custom' as const, filter: ['lowercase', 'decimal_digit'] },
@@ -51,11 +58,11 @@ function localized(stem: boolean) {
   return { type: 'object' as const, dynamic: 'strict' as const, properties: { ar: field('ar'), en: field('en') } };
 }
 
-function definition() {
+function definition(options: LanguageSettings) {
   const keyword = { type: 'keyword' } as const;
   const year = { type: 'integer', coerce: false } as const;
   return {
-    settings: { analysis: analysis() },
+    settings: { analysis: analysis(options) },
     mappings: {
       dynamic: 'strict' as const,
       properties: {
@@ -75,10 +82,10 @@ function definition() {
 }
 
 // A pure request builder. Installation belongs to generation creation, never plugin startup.
-export function workTemplate(prefix: string) {
+export function workTemplate(prefix: string, options: LanguageSettings = defaults) {
   if (!namespace.safeParse(prefix).success) throw new Error('Invalid Discovery index namespace');
   const name = prefix + '-works-v' + version;
-  const schema = definition();
+  const schema = definition(languageSettings.parse(options));
   const mappingHash = createHash('sha256').update(JSON.stringify(schema)).digest('hex');
   const metadata = { version, mappingHash };
   return {

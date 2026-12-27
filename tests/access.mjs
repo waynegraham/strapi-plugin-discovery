@@ -38,7 +38,8 @@ export async function checkAccess(app, origin, admin) {
     });
     assert.equal(fieldPreview.status, !token ? 401 : grant === 'all' ? 400 : 403, grant + ' previewing fields');
     for (const [action, method, path] of [
-      ['edit', 'GET', '/fields'],
+      ['edit', 'GET', '/fields'], ['view', 'GET', '/languages'],
+      ['view', 'POST', '/languages/analyze'], ['all', 'POST', '/languages/drafts'],
       ['view', 'GET', '/releases'], ['view', 'GET', '/revisions'],
       ['edit', 'POST', '/revisions'], ['edit', 'POST', '/revisions/submit'],
       ['operate', 'POST', '/releases/stage'], ['operate', 'POST', '/releases/step'],
@@ -47,7 +48,8 @@ export async function checkAccess(app, origin, admin) {
       const response = await fetch(origin + '/discovery' + path, {
         method, headers: token ? { Authorization: 'Bearer ' + token } : {},
       });
-      const expected = !token ? 401 : grant === 'all' || grant === action ? 404 : 403;
+      const expected = !token ? 401 : grant !== 'all' && grant !== action ? 403
+        : path.endsWith('/analyze') ? 400 : 404;
       assert.equal(response.status, expected, grant + ' accessing ' + method + ' ' + path);
       if (expected === 404) assert.equal((await response.json()).error.code, 'unavailable');
     }
@@ -71,6 +73,6 @@ export async function checkAccess(app, origin, admin) {
       else assert.doesNotMatch(await response.text(), /127\.0\.0\.1|authorization:|password/i);
     }
   }
-  console.log('Passed 128 direct route checks across five independent Discovery actions.');
+  console.log('Passed 152 direct route checks across five independent Discovery actions.');
   return accounts;
 }

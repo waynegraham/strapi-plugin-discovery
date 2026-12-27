@@ -225,4 +225,26 @@ export async function testRebuild(app, worker, client, prefix) {
   console.log('D10 stale authority suppression and published Work visibility passed');
   console.log('D09 release-bound code, authority and withdrawal searches passed after activation and rollback');
   console.log('D08 retained writes, active reconciliation, fresh rollback, audit and expiry passed');
+
+  await drain();
+  const before = await sync.release();
+  const base = { parent: before.revisionId, epoch: before.epoch };
+  const draft = await sync.revisions.saveLanguages({ ...base, analysis: {
+    normalizeArabic: true, foldAccents: true, protected: { ar: ['الكتب'], en: ['Books'] },
+  } }, 'editor');
+  await sync.revisions.submit(draft, 'editor');
+  await sync.begin('g13', draft.revision);
+  while (!(await sync.step('g13')).ready) { /* copy all */ }
+  await sync.publish({ ...base, ...draft, generation: 'g13', reason: 'Protected terms' }, 'publisher');
+  const after = await sync.release();
+  assert.notEqual(after.mappingHash, before.mappingHash);
+  await works.update({ ...published, documentId: changed, data: { titleEn: 'Books', titleAr: 'الكتب' } });
+  await drain();
+  for (const index of [before.alias, after.alias])
+    assert.deepEqual((await get(index, changed)).title, { en: 'Books', ar: 'الكتب' });
+  assert.equal((await sync.reconcile()).drift, 0);
+  await sync.rollback({ parent: after.revisionId, epoch: after.epoch, generation: before.generation,
+    reason: 'Restore prior analyzer' }, 'publisher');
+  assert.equal((await sync.release()).mappingHash, before.mappingHash);
+  console.log('D13 worker writes, reconciliation and rollback across different analyzers passed');
 }

@@ -94,5 +94,6 @@ export function catalogSearch({ strapi }: { strapi: Core.Strapi }) {
       snippetLength: 'config' in target ? target.config.snippetLength : 200,
       layout };
   }
-  return { search, loadSnapshot, snapshotRelease: () => snapshot?.release };
+  return { search, loadSnapshot, snapshotRelease: () => snapshot?.release,
+    snapshotTarget: () => snapshot && { release: snapshot.release, index: snapshot.index, mappingHash: snapshot.mappingHash } };
 }

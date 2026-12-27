@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { tag } from '../sync/contract';
 import type { publicationSync } from '../sync/publication';
 import { publication, reversal } from '../sync/rebuild';
-import { Conflict, draft, revisionKey } from '../sync/revisions';
+import { Conflict, draft, languageDraft, revisionKey } from '../sync/revisions';
 import { Drift } from '../projection/fields';
 
 function fail(ctx: Context, status: number, code: string) {
@@ -45,6 +45,7 @@ export function releases({ strapi }: { strapi: Core.Strapi }) {
     }),
     read: handler(revisionKey, (service, body) => service.revisions.read(body.revision)),
     save: handler(draft, (service, body, user) => service.revisions.save(body, user)),
+    saveLanguages: handler(languageDraft, (service, body, user) => service.revisions.saveLanguages(body, user)),
     submit: handler(revisionKey, (service, body, user) => service.revisions.submit(body, user)),
     stage: handler(revisionKey.extend({ generation: tag }), (service, body) => service.begin(body.generation, body.revision)),
     step: handler(z.strictObject({ generation: tag }), (service, body) => service.step(body.generation)),

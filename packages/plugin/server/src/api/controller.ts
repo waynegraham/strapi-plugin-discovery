@@ -9,6 +9,7 @@ import { InvalidFilters, type catalogSearch } from './search';
 import { checkFields, Drift, paths } from '../projection/fields';
 import { Conflict, validateFields } from '../sync/revisions';
 import { inspect, previewFields, proposed } from './fields';
+import { analyze, languages, sample, selection } from './languages';
 
 function fail(ctx: Context, status: number, code: string) {
   ctx.status = status;
@@ -97,6 +98,30 @@ export function discovery({ strapi }: { strapi: Core.Strapi }) {
   }
 
   return {
+    async languages(ctx: Context) {
+      if (!available(ctx, true)) return;
+      const parsed = selection.safeParse(ctx.query);
+      if (!parsed.success) return fail(ctx, 400, 'invalid_configuration');
+      try {
+        const result = await languages(strapi, parsed.data.revision);
+        if (!result) return fail(ctx, 404, 'unavailable');
+        ctx.body = result.info;
+      } catch (error) {
+        if (error instanceof Conflict) return fail(ctx, 409, 'release_conflict');
+        fail(ctx, 503, 'search_unavailable');
+      }
+    },
+    async analyze(ctx: Context) {
+      if (!available(ctx, true)) return;
+      const parsed = sample.safeParse(ctx.request.body);
+      if (!parsed.success || Object.keys(ctx.query).length) return fail(ctx, 400, 'invalid_configuration');
+      try {
+        ctx.body = await analyze(strapi, parsed.data);
+      } catch (error) {
+        if (error instanceof Conflict) return fail(ctx, 409, 'release_conflict');
+        fail(ctx, 503, 'search_unavailable');
+      }
+    },
     async fields(ctx: Context) {
       if (!available(ctx, true)) return;
       if (Object.keys(ctx.query).length) return fail(ctx, 400, 'invalid_configuration');

@@ -6,6 +6,19 @@ import fixture from './fixtures/work.public.json' with { type: 'json' };
 const { template } = plugin.services.workMapping();
 const prefix = 'discovery-pilot';
 
+test('language options keep D05 defaults stable and only allow bounded keyword markers', () => {
+  const defaults = { normalizeArabic: true, foldAccents: true, protected: { ar: [], en: [] } };
+  const fingerprint = options => template(prefix, options).body._meta.mappingHash;
+  assert.equal(fingerprint(), fingerprint(defaults));
+  const terms = en => ({ ...defaults, protected: { ar: ['الكتب'], en } });
+  assert.equal(fingerprint(terms(['Books', 'Keys'])), fingerprint(terms(['keys', 'books'])));
+  for (const options of [terms([]), { ...defaults, normalizeArabic: false }, { ...defaults, foldAccents: false }])
+    assert.notEqual(fingerprint(options), fingerprint());
+  for (const invalid of [terms(['A', 'a']), terms(['two words']), terms(['*']), terms(['a'.repeat(65)]),
+    terms(Array.from({ length: 101 }, (_, i) => 'a' + i)), { ...defaults, filter: [] }, { ...defaults, foldAccents: 1 }])
+    assert.throws(() => template(prefix, invalid));
+});
+
 test('versioned template is deterministic, create-only and bound to a Discovery namespace', () => {
   const request = template(prefix);
   assert.equal(request.name, 'discovery-pilot-works-v1');

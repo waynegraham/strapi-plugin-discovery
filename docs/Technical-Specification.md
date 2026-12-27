@@ -103,7 +103,8 @@ GET /api/discovery/config returns public labels, facet order, modes and limits. 
 | Health | Compare source, locale and embedding coverage. Show queue age, drift, quarantined jobs and rebuild progress. |
 | [Basic Search Playground (D10a)](D10a.md) | Try identifiers and bilingual queries, browse, filter by institution, theme and year, and page through the active release. Show elapsed time, total hits, rank, score when applicable, code, localized title, language and safe highlights. Link to Content Manager subject to Work read permission. |
 | [Fields and facets (D12)](D12.md) | Inspect schema, choose public fields, stable IDs, term or year range, label fallback, order, bucket limit and visibility. Flag missing paths. |
-| Languages and vocabulary | Compare analyzer tokens, manage exclusions and scoped rules, preview expansions, detect cycles and duplicate conflicts. |
+| [Languages (D13)](D13.md) | Compare exact, normalized, folded and stemmed tokens against their original text. Configure Arabic normalization, Latin folding and protected terms. Require a completed generation bound to the revision for changed analysis. |
+| Vocabulary (D14) | Manage scoped rules, preview expansions, detect cycles and duplicate conflicts. |
 | Profiles | Edit boosts, language preference, K and fusion weights. Validate totals and preview against an immutable draft ID. |
 | Search Lab (D16) | Extend the playground to compare active and draft top ten side by side. Show rank changes, matched terms, rule IDs, branch ranks, timing and degradations. Record grades 0–3. |
 | Releases | Show semantic diff, rebuild cost category, test results, approvals, job state and rollback target. |

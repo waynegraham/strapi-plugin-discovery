@@ -4,6 +4,7 @@ import { workUid } from '../projection/almadar';
 import { documentId } from '../projection/document';
 import { indexIds, inventory } from './inventory';
 import { release, type Catalog } from './release';
+import { revision } from './revisions';
 import { hash, invalidate, links, replaceLinks, state, storedLinks, type Reader } from './state';
 
 const scans = 'discovery_sync.scans';
@@ -37,13 +38,14 @@ export async function publishedIds(strapi: Core.Strapi, uid: string) {
 }
 
 export async function reconcile(strapi: Core.Strapi, catalog: Catalog, readers: Map<string, Reader>, nightly: boolean) {
-  const { stream: generation, mappingHash } = catalog;
+  const { stream: generation } = catalog;
   const { db } = strapi;
   if (db.inTransaction()) throw new Error('Reconciliation requires its own transaction');
   return db.transaction(async ({ trx }) => {
     // A partial inventory or concurrent write conflict rolls back every repair.
     await trx.raw('set transaction isolation level repeatable read');
-    const { index } = await release(trx, catalog, 'share');
+    const { index, revisionId } = await release(trx, catalog, 'share');
+    const { config: { mappingHash } } = await revision(trx, catalog, revisionId);
     const lock = await trx.raw('select pg_try_advisory_xact_lock(hashtext(?)) as held', ['scan:' + generation]);
     if (!lock.rows[0].held) return null;
     const previous = await trx(scans).where({ generation }).first();

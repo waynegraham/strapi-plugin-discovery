@@ -33,6 +33,8 @@ export async function release(db: Sql, catalog: Catalog, lock?: 'share' | 'updat
 export async function writeTargets(trx: Sql, catalog: Catalog) {
   const active = await release(trx, catalog, 'share');
   const retained = await trx(generations).where({ stream: catalog.stream })
-    .whereRaw('keep_until > clock_timestamp()').pluck('tag');
-  return [active.index, ...retained.map(value => destination(catalog, value).index)];
+    .whereRaw('keep_until > clock_timestamp()').select('tag', 'revision_id');
+  return [active, ...retained.map(row => ({
+    index: destination(catalog, row.tag).index, revisionId: z.uuid().parse(row.revision_id),
+  }))];
 }

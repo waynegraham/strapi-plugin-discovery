@@ -11,7 +11,7 @@ import { captureAuthority } from './authority';
 import { hash, invalidate, links, replaceLinks, state, storedLinks, type Reader } from './state';
 import { reconcile } from './reconcile';
 import { rebuilds } from './rebuild';
-import { revisions } from './revisions';
+import { revision, revisions } from './revisions';
 import { release, writeTargets, type Catalog } from './release';
 
 const authorities = new Set<string>(Object.values(authorityUids));
@@ -105,8 +105,10 @@ export function publicationSync({ strapi }: { strapi: Core.Strapi }) {
       const record = await readers.get(job.uid)!(job.documentId);
       const client = strapi.plugin('discovery').service('connection').indexingClient();
       if (!client) throw new Error('Indexing unavailable');
-      for (const generation of indices)
-        await write(client, { ...job, generation }, record, configured().mappingHash);
+      for (const { index: generation, revisionId } of indices) {
+        const { config } = await revision(trx, configured(), revisionId);
+        await write(client, { ...job, generation }, record, config.mappingHash);
+      }
       await replaceLinks(trx, key, links(record));
       await trx(state).where(key).update({
         applied: job.version, last_error: null, updated_at: trx.fn.now(),

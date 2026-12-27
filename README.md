@@ -8,6 +8,8 @@ The [D10 public API](docs/D10.md) and authenticated playground share [D09 identi
 
 Open [Fields & facets on port 1339](http://127.0.0.1:1339/admin/plugins/discovery?view=fields) to preview filter order, English and Arabic labels, visibility, term limits and year bounds on the restored catalog. For **Save draft** and **Submit for review**, use [the editor on port 1337](http://127.0.0.1:1337/admin/plugins/discovery?view=fields) after `npm start`. See the [D12 guide](docs/D12.md).
 
+Open [Languages on port 1339](http://127.0.0.1:1339/admin/plugins/discovery?view=languages) and select **Analyze** to compare OpenSearch tokens with the original text. Use [Languages on port 1337](http://127.0.0.1:1337/admin/plugins/discovery?view=languages) to save protected terms and normalization settings, then build a separate preview index. See the [D13 guide](docs/D13.md).
+
 ## Browse and index a restored platform catalog
 
 After the [D01b restore](docs/D01b.md), run `npm run platform:start` and open [Strapi admin on 1339](http://127.0.0.1:1339/admin). Register a local administrator on first use. Select **Content Manager → Work** or browse the related collections. The first start imports published Works and their eligible links into a persistent viewer database. Later starts reuse it. To import without starting the web server, run `npm run platform:import`.

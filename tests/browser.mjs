@@ -37,6 +37,28 @@ export async function verifyEditor(origin, token) {
     await editor.getByRole('button', { name: 'Submitted for review' }).waitFor();
     assert.deepEqual(await config(), original);
     console.log('D12 live save, reopen, submit and public configuration isolation passed');
+    await page.locator('.sections button').nth(1).press('Enter');
+    const inspect = page.locator('.inspector');
+    const analyze = inspect.locator('.search button');
+    await analyze.press('Enter');
+    const stems = inspect.locator('[data-kind=stemmed] .token');
+    await stems.nth(1).waitFor();
+    assert.equal(await stems.nth(1).textContent(), 'كتب');
+    await inspect.locator('textarea[lang=ar]').fill('الكتب');
+    assert.equal(await analyze.isDisabled(), true);
+    assert.equal(await stems.count(), 0);
+    await inspect.locator('.apply').press('Enter');
+    await inspect.locator('.notice a').waitFor();
+    assert.equal(await analyze.isDisabled(), true);
+    await inspect.locator('.notice a').click();
+    await inspect.getByRole('button', { name: 'Submit for review' }).press('Enter');
+    await inspect.getByRole('button', { name: 'Build preview index' }).press('Enter');
+    await inspect.locator('.search button:enabled').waitFor();
+    await analyze.press('Enter');
+    await stems.nth(1).waitFor();
+    assert.equal(await stems.nth(1).textContent(), 'الكتب');
+    assert.deepEqual(await config(), original);
+    console.log('D13 live draft, preview block, submission, generation build and protected Arabic preview passed');
   } finally { await browser.close(); }
 }
 
@@ -117,6 +139,33 @@ export async function verifyOverview(origin, token) {
         assert.match(await main.getByRole('alert').innerText(), /platform:start/);
         await main.locator('.empty button').click();
         await main.locator('.record').first().waitFor();
+        await main.locator('.sections button').nth(1).press('Enter');
+        const inspector = main.locator('.inspector');
+        const input = inspector.locator('.search input');
+        const languages = inspector.locator('.hero .languages button');
+        await languages.last().focus();
+        await page.keyboard.press('Tab');
+        assert.ok(await input.evaluate(el => el === document.activeElement));
+        await page.keyboard.press('Enter');
+        const original = inspector.locator('[data-kind=exact] .token');
+        await original.waitFor();
+        assert.equal(await original.textContent(), await input.inputValue());
+        assert.deepEqual(await inspector.locator('[data-kind=normalized] .token').allTextContents(),
+          ['اوقاف', 'الكتب', 'علي', 'علي', '123']);
+        assert.equal(await inspector.locator('.lane .code[dir=ltr]').count(), 3);
+        assert.equal(await inspector.locator('textarea:disabled').count(), 2);
+        assert.equal(await inspector.locator('.apply').count(), 0);
+        const [first, second] = await Promise.all([languages.first().boundingBox(), languages.last().boundingBox()]);
+        assert.equal(first.x > second.x, locale === 'ar');
+        await page.mouse.move(10, 760);
+        await page.locator('[role=tooltip]').first().waitFor({ state: 'hidden' });
+        await page.screenshot({ path: fileURLToPath(new URL('languages-' + locale + '.png', output)), animations: 'disabled', fullPage: true });
+        await languages.last().press('Space');
+        await input.press('Enter');
+        await inspector.locator('[data-kind=folded]').waitFor();
+        assert.deepEqual(await inspector.locator('[data-kind=folded] .token').allTextContents(),
+          ['books', 'musee', 'quran', 'مصحف']);
+        console.log(locale, 'D13 keyboard navigation, RTL order, isolated field paths, Arabic and English tokens passed');
         await main.locator('.sections button').last().focus();
         await page.keyboard.press('Enter');
         const editor = main.locator('.editor');

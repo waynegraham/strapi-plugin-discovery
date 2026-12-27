@@ -65,5 +65,5 @@ export async function prepareSnapshot(client: Client, prefix: string, rows: unkn
   const { body } = await client.indices.getAlias({ name: alias });
   if (Object.keys(body).length !== 1 || Object.keys(body[index]?.aliases?.[alias] ?? { invalid: true }).length)
     throw new Error('Unexpected snapshot alias');
-  return { index, alias, records, release: 'snapshot-' + digest.slice(0, 12) };
+  return { index, alias, records, mappingHash, release: 'snapshot-' + digest.slice(0, 12) };
 }

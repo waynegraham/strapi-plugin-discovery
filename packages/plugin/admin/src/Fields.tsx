@@ -35,7 +35,8 @@ export function Fields({ label, locale }: Props) {
       if (id && info.draft) {
         draft = (await get<Saved>('/discovery/revisions?revision=' + encodeURIComponent(id))).data;
         if (draft.base_epoch !== info.draft.epoch || draft.parent !== info.draft.parent ||
-          draft.config.schemaVersion !== 2 || draft.config.codec !== info.draft.config.codec) {
+          draft.config.schemaVersion !== 2 || draft.config.codec !== info.draft.config.codec ||
+          draft.config.mappingHash !== info.draft.config.mappingHash) {
           if (!ignore) fail('discovery.stale');
           return;
         }

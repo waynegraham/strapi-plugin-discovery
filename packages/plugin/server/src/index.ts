@@ -76,6 +76,9 @@ export default {
       routes: [
         adminRoute('view', '/status', 'overview.read'),
         adminRoute('view', '/preview', 'discovery.preview', 'POST'),
+        adminRoute('view', '/languages', 'discovery.languages'),
+        adminRoute('view', '/languages/analyze', 'discovery.analyze', 'POST'),
+        adminRoute('edit', '/languages/drafts', 'releases.saveLanguages', 'POST', true),
         adminRoute('edit', '/fields', 'discovery.fields'),
         adminRoute('edit', '/fields/preview', 'discovery.previewFields', 'POST', true),
         adminRoute('view', '/releases', 'releases.active'),

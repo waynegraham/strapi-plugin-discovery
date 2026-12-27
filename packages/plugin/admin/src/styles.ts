@@ -84,7 +84,32 @@ export const Screen = styled.div`
   .pager button {background:white;color:var(--teal);border:1px solid var(--rule)}
   .empty {padding:40px;text-align:center}
   .empty button {margin-top:12px}
-  .languages.sections {margin-inline-start:10px;gap:2px}
+  .languages.sections {margin-inline-start:10px;gap:2px;flex-wrap:wrap}
+  .inspector .search {width:100%;margin-top:16px}
+  .inspector .languages {background:#103d3c}
+  .inspector .languages button[aria-pressed=false] {color:white}
+  .analysisLayout {display:grid;grid-template-columns:minmax(0,1.8fr) minmax(320px,1fr);align-items:start;gap:22px;margin-top:22px}
+  .analysisLayout .empty {border:none}
+  .lane {padding:15px 20px;border-bottom:1px solid var(--rule)}
+  .lane ol,.wordLists {display:flex;gap:10px;margin-top:10px}
+  .lane ol {list-style:none;flex-wrap:wrap}
+  .lane li {display:grid;gap:3px;text-align:center;min-width:0;overflow-wrap:anywhere}
+  .token {padding:4px 14px;background:#e8f5f1;border:1px solid #cce6df;border-radius:7px;
+    color:#115954;font-size:17px;font-weight:600;white-space:pre-wrap}
+  .lane[data-kind=exact] .token {background:#fff5dc;border-color:#f3dfb2;color:#664b19}
+  .footnote,.analysisLayout p {color:var(--sub);font-size:13px;line-height:1.55}
+  .footnote {padding:15px 20px}
+  .inspector .settings {padding-top:0}
+  .inspector h4 {margin:17px 0 5px;font-size:15px}
+  .wordLists label {min-width:0;flex:1}
+  .wordLists textarea {display:block;background:white;color:var(--ink);border:1px solid #b5c8c9;
+    width:100%;line-height:1.5;font-family:inherit;font-size:15px;
+    resize:vertical;border-radius:6px;padding:8px;margin-top:5px}
+  .wordLists textarea:disabled {background:#f6f8f8}
+  .impact {padding:14px 20px;background:#f3f8f7;border-top:1px solid var(--rule);border-radius:0 0 12px 12px}
+  @media(max-width:920px) {
+    .analysisLayout {grid-template-columns:1fr}
+  }
   .sections button {display:flex;align-items:center;gap:7px;min-height:32px}
   .sections svg,.editor button svg {width:16px;height:16px;fill:currentColor;flex-shrink:0}
   .editor .hero {padding:23px 26px}

@@ -105,17 +105,19 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
       if (!saved) throw new Conflict('Unknown generation');
       const row = build.parse(saved);
       if (!row.build_id || row.base_epoch !== current.epoch) throw new Conflict('Stale rebuild');
-      if ((await revision(trx, catalog, row.revision_id)).config.codec !== row.codec)
+      const { config } = await revision(trx, catalog, row.revision_id);
+      if (config.codec !== row.codec)
         throw new Conflict('Incompatible revision');
+      ctx.catalog = { ...catalog, mappingHash: config.mappingHash };
       if (!row.prepared && !(await client.indices.exists({ index: target.index })).body) {
-        const template = workTemplate(catalog.prefix).body.template;
+        const template = workTemplate(catalog.prefix, config.analysis).body.template;
         await client.indices.create({ index: target.index, body: {
           ...template,
           settings: { ...template.settings, codec: row.codec },
           mappings: { ...template.mappings, _meta: { ...template.mappings._meta, buildId: row.build_id } },
         } });
       }
-      await checkIndex(client, target.index, catalog, row.build_id);
+      await checkIndex(client, target.index, ctx.catalog, row.build_id);
       await checkCodec(client, target.index, row.codec);
       if (!row.prepared) {
         for (const uid of readers.keys()) {
@@ -164,6 +166,9 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
         ? await candidate(trx, catalog, revisionId, current) : await revision(trx, catalog, revisionId);
       validateFields(strapi, selected.config);
       const ctx = context(generation);
+      ctx.catalog = { ...catalog, mappingHash: selected.config.mappingHash };
+      if (same && (await revision(trx, catalog, current.revisionId)).config.mappingHash !== ctx.catalog.mappingHash)
+        throw new Conflict('Incompatible mapping');
       const { target, key, client } = ctx;
       const saved = await trx(generations).where(key).first();
       if (!saved) throw new Conflict('Unknown generation');
@@ -176,7 +181,7 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
       } else if (!same && !(await trx(generations).where(key)
         .whereRaw('keep_until > clock_timestamp()').first())) throw new Conflict('Rollback unavailable');
 
-      await checkIndex(client, target.index, catalog, row.build_id);
+      await checkIndex(client, target.index, ctx.catalog, row.build_id);
       await checkCodec(client, target.index, row.codec);
       let replayed = 0;
       if (activating) {
@@ -187,7 +192,7 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
         await copy(trx, ctx, changes);
         replayed = changes.length;
       }
-      const report = same ? {} : await validate(strapi, trx, readers, client, target.index, catalog);
+      const report = same ? {} : await validate(strapi, trx, readers, client, target.index, ctx.catalog);
       await ensureAlias(client, target.index, target.alias, activating);
 
       const next = { active: generation, previous: current.generation, epoch: epoch + 1,
@@ -210,11 +215,38 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
     // The immutable UUID pins this lookup even if another transaction
     // advances the pointer after the first SELECT.
     const selected = await revision(db.connection, catalog, current.revisionId);
-    return Object.freeze({ ...current, config: selected.config });
+    return Object.freeze({ ...current, mappingHash: selected.config.mappingHash, config: selected.config });
+  }
+
+  async function languageTarget(id?: string) {
+    const catalog = configured();
+    const current = await resolve();
+    const draft = id ? await candidate(db.connection, catalog, id, current, false) : undefined;
+    const config = draft?.config ?? current.config;
+    const rebuild = config.mappingHash !== current.mappingHash || config.codec !== current.config.codec;
+    const base = { stream: catalog.stream };
+    // A partially copied generation is resumable, never a preview target.
+    const rows = await db.connection(generations).where(rebuild
+      ? { ...base, revision_id: id, base_epoch: current.epoch } : { ...base, tag: current.generation })
+      .orderBy('tag', 'desc');
+    let generation: string | undefined;
+    let target;
+    for (const saved of rows) {
+      const row = build.parse(saved);
+      const name = tag.parse(saved.tag);
+      generation ??= name;
+      if (row.codec !== config.codec || !row.prepared || (rebuild && (!draft?.submitted_at || !row.build_id)) ||
+        await db.connection(pending).where({ ...base, tag: name }).first()) continue;
+      generation = name;
+      target = { index: destination(catalog, name).index, mappingHash: config.mappingHash, buildId: row.build_id };
+      break;
+    }
+    return { target, analysis: config.analysis, release: 'r' + current.epoch, rebuild, generation,
+      parent: current.revisionId, epoch: current.epoch, revision: id, submitted: !!draft?.submitted_at };
   }
 
   return {
-    begin, step, release: resolve,
+    begin, step, release: resolve, languageTarget,
     switchRelease: async (input: unknown) => commit(decision.parse(input)),
     publish: (input: unknown, user: string) => commit({ ...publication.parse(input),
       operation: 'publish', actor: actor.parse(user) }),

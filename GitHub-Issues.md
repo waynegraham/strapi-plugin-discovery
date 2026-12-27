@@ -238,11 +238,11 @@ Show engine tokens, protected terms, normalization options and rebuild impact.
 
 ### Acceptance criteria
 
-- [ ] Arabic tokens match engine output and original forms remain visible.
-- [ ] Unbuilt analyzer draft cannot preview against incompatible generation.
-- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+- [x] Arabic tokens match engine output and original forms remain visible.
+- [x] Unbuilt analyzer draft cannot preview against incompatible generation.
+- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
-See Technical-Specification.md and Roadmap.md for contracts and release gates.
+See the [D13 guide, screenshots and results](docs/D13.md), [engine comparisons](tests/languages.mjs), [worker checks](tests/compat/rebuild.mjs) and [browser tests](tests/browser.mjs).
 
 ## [D14] Implement scoped vocabulary editor
 

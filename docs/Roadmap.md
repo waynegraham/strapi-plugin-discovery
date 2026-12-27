@@ -17,7 +17,7 @@ M2 starts with the [D05 versioned Work template and analyzer evidence](D05.md). 
 
 [D10a · Basic Search Playground](D10a.md) lets editors test the active search, inspect ranked matches and open Works in Strapi Admin. Use the disposable host for publication tests and a separate compatible index for the [restored catalog](D01b.md). D16 extends the playground with draft comparisons, grading and evaluation.
 
-M3 starts with [D11 drafts and releases](D11.md). Editors can submit immutable lexical snapshots through the admin API. Operators can stage a compatible generation. Publishers can activate or reverse a release with an expected revision and epoch. [D12](D12.md) lets editors configure term and year filters, preview their order on published Works and submit a draft for review.
+M3 starts with [D11 drafts and releases](D11.md). Editors can submit immutable lexical snapshots through the admin API. Operators can stage a compatible generation. Publishers can activate or reverse a release with an expected revision and epoch. [D12](D12.md) lets editors configure term and year filters, preview their order on published Works and submit a draft for review. [D13](D13.md) shows actual OpenSearch tokens alongside the original forms. Changes to language analysis require a separate compatible index before preview and release.
 
 ## First five working days
 

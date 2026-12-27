@@ -7,6 +7,8 @@ import { configuration } from '../api/contract';
 import { facets, lexicalProfile } from '../search-core/lexical';
 import { hash, type Sql } from './state';
 import { release, type Catalog } from './release';
+import { languageSettings } from '../search-core/languages';
+import { workTemplate } from '../search-core/work-template';
 
 const table = 'discovery_sync.revisions';
 const facet = z.strictObject({ key: z.enum(facets), ar: label, en: label });
@@ -20,6 +22,7 @@ const legacy = z.strictObject({
   profile: z.literal(lexicalProfile.id),
   mappingHash: z.string().regex(/^[a-f0-9]{64}$/),
   codec,
+  analysis: languageSettings.optional(),
   snippetLength: z.int().min(40).max(500),
   facets: z.array(facet).length(facets.length).refine(list => new Set(list.map(f => f.key)).size === facets.length),
 });
@@ -42,6 +45,7 @@ export function baseline(mappingHash: string) {
 export class Conflict extends Error {}
 export const parent = z.strictObject({ parent: z.uuid(), epoch: z.int32().positive() });
 export const draft = parent.extend({ config: settings });
+export const languageDraft = parent.extend({ analysis: languageSettings });
 export const revisionKey = z.strictObject({ revision: z.uuid() });
 export const reason = z.string().trim().min(1).max(512);
 export const actor = z.string().trim().min(1).max(128);
@@ -57,7 +61,8 @@ export async function revision(db: Sql, catalog: Catalog, id: string, submitted 
   const row = await db(table).where({ stream: catalog.stream, id }).first();
   if (!row) throw new Conflict('Unknown revision');
   const value = stored.parse(row);
-  if (hash(value.config) !== value.digest || value.config.mappingHash !== catalog.mappingHash)
+  if (hash(value.config) !== value.digest ||
+      value.config.mappingHash !== workTemplate(catalog.prefix, value.config.analysis).body._meta.mappingHash)
     throw new Error('Invalid stored configuration');
   if (submitted && !value.submitted_at) throw new Conflict('Draft is not submitted');
   return value;
@@ -85,7 +90,8 @@ export function revisions(strapi: Core.Strapi, configured: () => Catalog) {
   async function save(value: unknown, user: string) {
     const request = draft.parse(value);
     const catalog = configured();
-    if (request.config.mappingHash !== catalog.mappingHash) throw new Conflict('Unsupported mapping');
+    if (request.config.mappingHash !== workTemplate(catalog.prefix, request.config.analysis).body._meta.mappingHash)
+      throw new Conflict('Unsupported mapping');
     return db.transaction(async trx => {
       const current = await release(trx, catalog, 'share');
       checkParent(current, request);
@@ -113,9 +119,19 @@ export function revisions(strapi: Core.Strapi, configured: () => Catalog) {
         .update({ submitted_at: trx.fn.now() });
       if (!changed) throw new Conflict('Draft already submitted');
       const active = await revision(trx, catalog, current.revisionId);
-      return { revision: id, impact: active.config.codec === next.config.codec ? 'query' : 'rebuild' };
+      const compatible = active.config.codec === next.config.codec && active.config.mappingHash === next.config.mappingHash;
+      return { revision: id, impact: compatible ? 'query' : 'rebuild' };
     });
   }
 
-  return { read, save, submit };
+  async function saveLanguages(input: z.infer<typeof languageDraft>, user: string) {
+    const { analysis, parent, epoch } = input;
+    const catalog = configured();
+    const active = await revision(db, catalog, parent);
+    const { mappingHash } = workTemplate(catalog.prefix, analysis).body._meta;
+    const saved = await save({ parent, epoch, config: { ...active.config, analysis, mappingHash } }, user);
+    return { revision: saved.id };
+  }
+
+  return { read, save, saveLanguages, submit };
 }
