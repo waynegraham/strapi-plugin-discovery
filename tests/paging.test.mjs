@@ -48,6 +48,8 @@ test('D21 stable union exceeds one branch K, counts each Work once per bucket an
   const changed = await search(next);
   assert.equal(changed.status, 409);
   assert.doesNotMatch(JSON.stringify(changed.body), /ذهب|سحب|Work|facets/);
+  records[0].authorities[0].label.ar = 'ذهب';
+  assert.equal((await search(next)).status, 409);
 });
 
 test('D21 ranked continuation requires a matching token with a fixed two minute lifetime', async t => {

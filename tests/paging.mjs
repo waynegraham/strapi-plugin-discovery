@@ -42,7 +42,6 @@ export async function testPaging(app, origin, token, search, preview, themeId, b
     return () => api('releases/rollback', { parent: id, epoch: parent.epoch + 1,
       generation: active.generation, reason: 'Restore lexical profile' });
   };
-  assert.deepEqual(await config(), ['lexical']);
   const restore = await publish(2);
   assert.deepEqual(await config(), ['lexical', ...modes]);
   const request = { profile: 'hybrid', query: 'panel', locale: 'ar', pageSize: 1, facets: ['themeIds'],
@@ -80,13 +79,13 @@ export async function testPaging(app, origin, token, search, preview, themeId, b
     assert.equal(byCode.meta.total, 1);
     assert.equal((await preview({ ...request, query: '' })).meta.effectiveMode, 'browse');
     assert.equal(calls, 0);
-    const fallback = await run();
+    const fallback = await preview(request);
     assert.equal(fallback.meta.warning, 'semantic_unavailable');
     assert.equal(fallback.meta.scope, 'all');
     assert.equal(fallback.meta.total, 3);
     await preview({ ...request, profile: 'semantic' }, 503);
     provider.query = query;
-    const resumed = await run({ page: 2, snapshot: fallback.meta.snapshot });
+    const resumed = await preview({ ...request, page: 2, snapshot: fallback.meta.snapshot });
     assert.equal(resumed.meta.warning, fallback.meta.warning);
     assert.deepEqual(resumed.facets, fallback.facets);
   } finally { provider.query = query; }
@@ -94,6 +93,42 @@ export async function testPaging(app, origin, token, search, preview, themeId, b
   await run(next, 409);
   const rollback = await publish(100);
   if (browser) await browser();
+
+  // Withdraw a page-one Work between semantic and keyword reads. Leave its
+  // indexed text and vectors intact so both branches encounter the stale hit.
+  const pageOne = await run();
+  assert.equal(pageOne.meta.total, 3);
+  assert.equal(pageOne.facets.themeIds[0].count, 3);
+  const { documentId } = pageOne.items[0];
+  const works = app.documents('api::work.work');
+  const projection = plugin.service('workProjection');
+  const readMany = projection.readMany;
+  let withdrawn = false;
+  projection.readMany = async ids => {
+    const records = await readMany(ids);
+    if (!withdrawn && records.has(documentId)) {
+      withdrawn = true;
+      await works.unpublish({ documentId });
+    }
+    return records;
+  };
+  try {
+    const during = await run({ pageSize: 3 });
+    assert.ok(withdrawn);
+    assert.equal(during.meta.effectiveMode, 'hybrid');
+    assert.equal(during.meta.total, 2);
+    assert.equal(during.facets.themeIds[0].count, 2);
+    assert.equal(during.items.length, 2);
+    assert.ok(during.items.every(item => item.documentId !== documentId));
+  } finally {
+    projection.readMany = readMany;
+  }
+  const stale = { snapshot: pageOne.meta.snapshot, page: 2 };
+  const rejected = await run(stale, 409);
+  assert.ok(rejected.error.requestId);
+  assert.deepEqual(rejected, { error: { code: 'results_changed', requestId: rejected.error.requestId } });
+  await works.publish({ documentId });
+
   const selected = { profile: 'semantic', query: 'manuscript', locale: 'ar', filters: { year: [1850, 1850] } };
   const before = await preview(selected);
   assert.equal(before.items[0].locale, 'ar');

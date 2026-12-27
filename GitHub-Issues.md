@@ -354,7 +354,7 @@ Count unique candidates and issue opaque short-lived snapshots tied to release a
 - [x] Expired or mismatched snapshots require restart and new withdrawals stay hidden.
 - [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
-See the [D21 contract and verification](docs/D21.md), [paging tests](tests/paging.test.mjs), [integration tests](tests/paging.mjs), [English screenshot](docs/images/paging-en.png) and [Arabic screenshot](docs/images/paging-ar.png).
+See the [D21 contract and verification](docs/D21.md), [paging tests](tests/paging.test.mjs), [public withdrawal and paging tests](tests/paging.mjs), [English screenshot](docs/images/paging-en.png) and [Arabic screenshot](docs/images/paging-ar.png).
 
 ## [D22] Integrate Next.js staging pilot
 

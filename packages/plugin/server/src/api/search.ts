@@ -171,13 +171,15 @@ export function catalogSearch({ strapi }: { strapi: Core.Strapi }) {
     if (mode === 'semantic') return present(semantic, 'semantic');
 
     const lexical = fusion.lexical > 0 ? await run(fallback, candidateLimit) : [];
-    const records = new Map(semantic.map(item => [item.source.documentId, item]));
-    for (const item of lexical) {
-      const id = item.source.documentId;
-      const other = records.get(id);
-      if (other && hash(other.source) !== hash(item.source)) throw new Conflict();
-      records.set(id, item);
-    }
+    const records = new Map(lexical.map(item => [item.source.documentId, item]));
+    // A Work withdrawn during the keyword search may still be in the earlier
+    // semantic results. Reuse the newer keyword projections where possible.
+    const semanticOnly = semantic.filter(item => !records.has(item.source.documentId));
+    const current = fusion.lexical > 0
+      ? await refresh(semanticOnly.map(({ source, score }) => ({ documentId: source.documentId, score })), projection)
+      : semanticOnly;
+    for (const item of current) records.set(item.source.documentId, item);
+    semantic = semantic.filter(({ source }) => hash(records.get(source.documentId)?.source) === hash(source));
     const ids = (items: Match[]) => items.map(item => item.source.documentId);
     const merged = fuse(ids(lexical), ids(semantic), fusion)
       .map(({ documentId, score, contributions }) => ({ ...records.get(documentId)!, score, contributions }));
