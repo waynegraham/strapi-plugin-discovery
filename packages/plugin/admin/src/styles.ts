@@ -113,6 +113,9 @@ export const Screen = styled.div`
   .lab .pool .grade {margin:0}
   .lab .move {color:#127750;font-weight:bold;font-size:13px}
   .lab .move.down {color:#a65128}
+  .lab .contributions {display:grid;gap:5px;margin-top:10px;color:#335253;font-size:12px;font-variant-numeric:tabular-nums}
+  .lab .contributions div {display:flex;flex-wrap:wrap;gap:3px 12px;justify-content:space-between;border-top:1px solid var(--rule);padding-top:5px}
+  .lab .contributions div>bdi {color:var(--teal);font-weight:600}
   .lab .evidence {display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
   .lab .evidence span {color:#205b56;background:#edf5f3;font-size:12px;border-radius:5px;padding:3px 7px}
   .lab .baseline {margin-bottom:20px;padding:16px 20px}

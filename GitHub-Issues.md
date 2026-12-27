@@ -336,11 +336,11 @@ Fuse deduplicated lexical and semantic lists and expose per-branch contributions
 
 ### Acceptance criteria
 
-- [ ] Golden tests cover ties, missing ranks, weights and duplicate locales.
-- [ ] Timeout returns declared lexical fallback for hybrid and 503 for semantic.
-- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+- [x] Golden tests cover ties, missing ranks, weights and duplicate locales.
+- [x] Timeout returns declared lexical fallback for hybrid and 503 for semantic.
+- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
-See Technical-Specification.md and Roadmap.md for contracts and release gates.
+See the [D20 contract and evidence](docs/D20.md), [golden cases](tests/fusion.test.mjs), [Lab integration](tests/fusion.mjs), [English screenshot](docs/images/fusion-en.png) and [Arabic screenshot](docs/images/fusion-ar.png).
 
 ## [D21] Implement bounded facets and ranked paging
 

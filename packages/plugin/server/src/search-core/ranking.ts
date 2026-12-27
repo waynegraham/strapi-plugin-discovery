@@ -27,6 +27,30 @@ export const defaults: Ranking = {
   mode: 'lexical', boosts: { exactTitle: 10, title: 8, subject: 5, institution: 4, description: 2 },
   language: 'auto', candidateLimit: 100, fusion: { preset: 'balanced', ...presets.balanced },
 };
+
+// Each input is already ordered by its own scoring function. Never compare
+// the underlying BM25 and vector scores. Deduplicate before assigning ranks.
+export function fuse(lexical: string[], semantic: string[], settings: Ranking['fusion']) {
+  const weights = fusion.parse(settings);
+  const ranks = (ids: string[]) => new Map([...new Set(ids)].map((id, i) => [id, i + 1]));
+  const left = ranks(lexical);
+  const right = ranks(semantic);
+  function part(rank: number | undefined, weight: number) {
+    return { rank: rank ?? null, weight, value: rank ? weight / (60 + rank) : 0 };
+  }
+  const ids = new Set([...left.keys(), ...right.keys()]);
+  return [...ids].map(documentId => {
+    const contributions = {
+      lexical: part(left.get(documentId), weights.lexical),
+      semantic: part(right.get(documentId), weights.semantic),
+    };
+    return { documentId, contributions, score: contributions.lexical.value + contributions.semantic.value };
+  }).filter(item => item.score > 0)
+    .sort((a, b) => b.score - a.score || (a.documentId < b.documentId ? -1 : a.documentId > b.documentId ? 1 : 0));
+}
+
+export type Contributions = ReturnType<typeof fuse>[number]['contributions'];
+
 export type Signal = {
   term?: string;
   ruleId?: string;

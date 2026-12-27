@@ -15,6 +15,7 @@ import type { catalogSearch } from './search';
 const digest = z.string().regex(/^[a-f0-9]{64}$/);
 const selection = z.strictObject({
   revision: z.uuid().optional(), ranking: ranking.optional(), locale: z.enum(['ar', 'en']),
+  mode: z.enum(['lexical', 'hybrid', 'semantic']).default('lexical'), filters: input.shape.filters,
   trial: z.literal('description').optional(),
 }).refine(s => [s.revision, s.ranking, s.trial].filter(Boolean).length <= 1);
 export const comparison = z.strictObject({
@@ -23,7 +24,7 @@ export const comparison = z.strictObject({
 });
 export const batch = z.strictObject({ selection, set: querySet, release: z.string().min(1).max(64) });
 type Selection = z.infer<typeof selection>;
-type Side = { id: string; ranking: Ranking; vocabulary?: Vocabulary; index?: string };
+type Side = { mode: Selection['mode']; id: string; ranking: Ranking; vocabulary?: Vocabulary; index?: string };
 
 const judgments = 'discovery_lab.judgments';
 const runs = 'discovery_lab.runs';
@@ -75,39 +76,41 @@ export function laboratory({ strapi }: { strapi: Core.Strapi }) {
         index = selected.target.index;
       }
     }
-    const side = (settings: Ranking, config = activeConfig, index?: string): Side => ({
-      id: hash([lexicalProfile, config?.mappingHash ?? snapshot?.mappingHash, config?.vocabulary, settings])!,
+    const side = (settings: Ranking, mode: Selection['mode'], config = activeConfig, index?: string): Side => ({
+      mode, id: hash([lexicalProfile, config?.mappingHash ?? snapshot?.mappingHash, config?.vocabulary, settings,
+        ...(mode === 'lexical' ? [] : [mode, 'rrf60-v1', current?.modelFingerprint])])!,
       ranking: settings, vocabulary: config?.vocabulary, index,
     });
-    const active = side(activeConfig?.ranking ?? defaults);
+    const active = side(activeConfig?.ranking ?? defaults, 'lexical');
     const trial = { ...defaults, boosts: { ...defaults.boosts, title: 1, description: 18 } };
-    const draft = side(choice.trial ? trial : choice.ranking ?? saved?.config.ranking ?? defaults, saved?.config, index);
-    const meta = { release, revision, activeRevision: current?.revisionId, activeId: active.id, draftId: draft.id };
+    const draft = side(choice.trial ? trial : choice.ranking ?? saved?.config.ranking ?? defaults, choice.mode, saved?.config, index);
+    const meta = { release, revision, mode: choice.mode, activeRevision: current?.revisionId, activeId: active.id, draftId: draft.id };
     const db = strapi.db.connection;
     await (ready ??= install(db).catch(error => { ready = undefined; throw error; }));
 
     async function retrieve(example: Example, side: Side, explain: boolean) {
       const start = performance.now();
-      const request = input.parse({ query: example.query, locale: choice.locale });
+      const request = input.parse({ query: example.query, locale: choice.locale, filters: choice.filters });
       const data = await catalog.search(request, true, {
-        release, ranking: { ...side.ranking, candidateLimit: Math.min(side.ranking.candidateLimit, 20) },
-        lab: { index: side.index, vocabulary: side.vocabulary, explain },
+        release, ranking: side.mode === 'lexical'
+          ? { ...side.ranking, candidateLimit: Math.min(side.ranking.candidateLimit, 20) } : side.ranking,
+        lab: { mode: side.mode, index: side.index, vocabulary: side.vocabulary, explain },
       });
       if (!data) throw new Conflict();
-      const items = data.matches.map(({ source, score, signals }, i) => {
+      const items = data.matches.slice(0, 20).map(({ source, score, signals, contributions }, i) => {
         const { documentId, identifier, title } = source;
         const locale = title[choice.locale] ? choice.locale : title.en ? 'en' : 'ar';
-        return { documentId, identifier, title: title[locale]!, locale, score, rank: i + 1, signals: signals ?? [] };
+        return { documentId, identifier, title: title[locale]!, locale, score, contributions, rank: i + 1, signals: signals ?? [] };
       });
-      return { elapsedMs: Math.round(performance.now() - start), branch: data.branch, items,
-        fingerprint: hash(data.matches.map(m => m.source)) };
+      return { elapsedMs: Math.round(performance.now() - start), branch: data.branch, warning: data.warning, items,
+        fingerprint: hash([data.branch, data.warning, data.matches.slice(0, 20).map(m => [m.source, m.contributions])]) };
     }
     async function collect(example: Example, explain: boolean, save?: z.infer<typeof comparison>['save']) {
       const [a, b] = await Promise.all([retrieve(example, active, explain), retrieve(example, draft, explain)]);
       const ids = (side: typeof a) => side.items.map(item => item.documentId);
       const pool = new Set([...ids(a), ...ids(b)]);
       const key = { scope, reviewer, corpus_version: versions.corpusVersion, query_set_version: versions.querySetVersion,
-        query_id: example.id, query_hash: hash([example.family, example.language, example.task, example.direction, example.query])! };
+        query_id: example.id, query_hash: hash([example.family, example.language, example.task, example.direction, example.query, ...(Object.keys(choice.filters).length ? [choice.filters] : [])])! };
       const comparisonId = hash([key, meta, choice.locale, a.fingerprint, b.fingerprint])!;
       if (save) {
         if (save.comparisonId !== comparisonId || save.grades.some(row => !pool.has(row.documentId))) throw new Conflict();
@@ -120,7 +123,7 @@ export function laboratory({ strapi }: { strapi: Core.Strapi }) {
       const merged = Array.from(labels, ([documentId, grade]) => ({ documentId, grade }))
         .sort((a, b) => a.documentId < b.documentId ? -1 : 1);
       const ranked = { ...example, judgments: merged, active: ids(a), draft: ids(b) };
-      const present = (side: typeof a) => ({ elapsedMs: side.elapsedMs, branch: side.branch, items: side.items });
+      const present = (side: typeof a) => ({ elapsedMs: side.elapsedMs, branch: side.branch, warning: side.warning, items: side.items });
       return { ranked, result: { ...meta, comparisonId, grades: merged.filter(row => pool.has(row.documentId)),
         active: present(a), draft: present(b) } };
     }
@@ -147,12 +150,23 @@ export function laboratory({ strapi }: { strapi: Core.Strapi }) {
       if (release !== expected) throw new Conflict();
       const corpusId = await lab.corpus();
       const queries: Ranked[] = [];
-      for (const q of set.queries) queries.push((await lab.collect(q, false)).ranked);
+      const degraded: Ranked[] = [];
+      const branches = { lexical: 0, identifier: 0, semantic: 0, hybrid: 0 };
+      for (const q of set.queries) {
+        const { ranked, result } = await lab.collect(q, false);
+        queries.push(ranked);
+        branches[result.draft.branch]++;
+        if (result.draft.warning) degraded.push(ranked);
+      }
       if (corpusId !== await lab.corpus()) throw new Conflict();
+      const score = (rows: Ranked[]) => evaluate({ release, activeId, draftId, corpusVersion, querySetVersion, queries: rows });
+      const healthy = queries.filter(q => !degraded.includes(q));
       const report = {
-        ...evaluate({ release, activeId, draftId, corpusVersion, querySetVersion, queries }),
+        ...score(queries), mode: selection.mode, branches,
+        fallback: degraded.length ? score(degraded) : undefined,
+        withoutFallback: degraded.length && healthy.length ? score(healthy) : undefined,
         runId: randomUUID(), createdAt: new Date().toISOString(), profile: lexicalProfile.id,
-        corpusId, activeRevision, revision, querySetId: hash(set), judgmentsId: hash(queries.map(q => q.judgments)),
+        corpusId, activeRevision, revision, querySetId: hash(Object.keys(selection.filters).length ? [set, selection.filters] : set), judgmentsId: hash(queries.map(q => q.judgments)),
       };
       await strapi.db.connection(runs).insert({
         id: report.runId, reviewer, scope: lab.scope, report: JSON.stringify(report),

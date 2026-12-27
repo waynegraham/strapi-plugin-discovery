@@ -48,6 +48,7 @@ export function Lab({ label, locale }: Props) {
   const initial = useLocation().state as { query?: string; ranking?: Ranking; revision?: string } | null;
   const [query, type] = useState(initial?.query ?? '');
   const [mode, choose] = useState(initial?.revision ? 'saved' : initial?.ranking ? 'custom' : 'trial');
+  const [retrieval, setRetrieval] = useState('lexical');
   const [revision, setId] = useState(initial?.revision ?? '');
   const [set, load] = useState<QuerySet>();
   const [index, select] = useState(0);
@@ -61,7 +62,7 @@ export function Lab({ label, locale }: Props) {
   const [pool, shuffle] = useState<Item[]>([]);
   const [pooled, toggle] = useState(false);
   const file = useRef<HTMLInputElement>(null);
-  const selection = { locale, ...(mode === 'saved' ? { revision: revision.trim() } :
+  const selection = { locale, mode: retrieval, ...(mode === 'saved' ? { revision: revision.trim() } :
     mode === 'custom' ? { ranking: initial?.ranking } : mode === 'trial' ? { trial: 'description' } : {}) };
   const data = set ?? single(query, locale);
   const example = data.queries[index];
@@ -77,7 +78,8 @@ export function Lab({ label, locale }: Props) {
     catch (e) {
       const status = (e as { status?: number })?.status;
       fail(status === 409 ? 'discovery.labConflict' : status === 429 ? 'discovery.limited'
-        : status === 400 || e instanceof SyntaxError ? 'discovery.labInvalid' : 'discovery.labError');
+        : status === 400 || e instanceof SyntaxError ? 'discovery.labInvalid'
+          : status === 503 && retrieval === 'semantic' ? 'discovery.labUnavailable' : 'discovery.labError');
       if (status === 409) { show(undefined); edit([]); shuffle([]); setReport(undefined); }
     } finally { wait(false); }
   }
@@ -125,7 +127,7 @@ export function Lab({ label, locale }: Props) {
     const active = result!.active.items;
     return <section className={'panel ' + side} key={side}>
       <div className="bar row"><h3>{label(side === 'active' ? 'discovery.activeProfile' : 'discovery.draftPreview')}</h3>
-        <div className="details"><span>{label(branch === 'identifier' ? 'discovery.boost.identifier' : 'discovery.lexical')}</span>
+        <div className="details"><span>{label(branch === 'identifier' ? 'discovery.boost.identifier' : `discovery.${branch}`)}</span>
           <bdi dir="ltr">{elapsedMs} {label('discovery.labMs')}</bdi>
           <bdi className="code" dir="ltr">{result![side === 'active' ? 'activeId' : 'draftId'].slice(0, 8)}</bdi></div>
       </div>
@@ -143,12 +145,21 @@ export function Lab({ label, locale }: Props) {
               </bdi>}
             </div>
             <h4 lang={item.locale}><bdi>{item.title}</bdi></h4>
+            {item.contributions && <div className="contributions">
+              {(['lexical', 'semantic'] as const).map(key => {
+                const part = item.contributions![key];
+                return <div key={key}>
+                  <span>{label(`discovery.${key}`)} · {label('discovery.rank')} <bdi dir="ltr">{part.rank ?? '—'}</bdi></span>
+                  <bdi dir="ltr">{part.rank ? part.weight + ' / (60 + ' + part.rank + ') = ' : ''}{part.value.toFixed(6)}</bdi>
+                </div>;
+              })}
+            </div>}
             <div className="evidence">{item.signals.map((s, i) => <span key={i}>
               {label(`discovery.boost.${s.field}`)} · <bdi>{s.term}</bdi>
               {s.ruleId && <> · {label('discovery.labRule')} <bdi dir="ltr">{s.ruleId}</bdi></>}
             </span>)}</div>
           </div>
-          <div className="score"><small>{label('discovery.score')}</small><bdi dir="ltr">{item.score.toFixed(3)}</bdi>
+          <div className="score"><small>{label('discovery.score')}</small><bdi dir="ltr">{item.score.toFixed(item.contributions ? 6 : 3)}</bdi>
             {judgment(item)}</div>
         </li>;
       })}</ol>
@@ -180,6 +191,11 @@ export function Lab({ label, locale }: Props) {
             aria-label={label('discovery.testQuery')} />}
           <button disabled={disabled || !!changes.length}>{label('discovery.labCompare')}</button>
         </div>
+        <select className="variant retrieval" aria-label={label('discovery.labMode')} value={retrieval}
+          disabled={busy || !!changes.length} onChange={e => { reset(); setRetrieval(e.target.value); }}>
+          {(['lexical', 'hybrid', 'semantic'] as const).map(key =>
+            <option key={key} value={key}>{label(`discovery.${key}`)}</option>)}
+        </select>
         <select className="variant" aria-label={label('discovery.draftPreview')} value={mode}
           disabled={busy || !!changes.length} onChange={e => { reset(); choose(e.target.value); }}>
           <option value="trial">{label('discovery.labTrial')}</option>
@@ -202,6 +218,7 @@ export function Lab({ label, locale }: Props) {
       {busy ? label('discovery.labBusy') : saved ? label('discovery.labSaved') : null}
     </div>
     {result && <>
+      {result.draft.warning && <div className="warning notice" role="status">{label('discovery.labFallback')}</div>}
       <div className="row actions">
         <div className="intro">
           <bdi className="code" dir="ltr">{result.release}</bdi>
@@ -231,8 +248,10 @@ function Summary({ label, report, locale }: Props & { report: Baseline }) {
     ? draft.toFixed(3) + ' ← ' + active.toFixed(3) : active.toFixed(3) + ' → ' + draft.toFixed(3);
   return <section className="panel baseline">
     <div className="row"><h3>{label('discovery.labSummary')}</h3>
-      <button className="link" onClick={() => download('lexical-' + report.querySetVersion + '-' + report.runId + '.json', report)}>
+      <button className="link" onClick={() => download(report.mode + '-' + report.querySetVersion + '-' + report.runId + '.json', report)}>
         {label('discovery.labExport')}</button></div>
+    {report.fallback && <p role="status" className="warning">{label('discovery.labDegraded')} <bdi dir="ltr">
+      {report.fallback.overall.count} / {overall.count}</bdi></p>}
     <div className="measures">{metrics.map(key => <div key={key}>
       <small>{label(`discovery.metric.${key}`)}</small>
       <bdi dir="ltr">{pair(overall.active[key], overall.draft[key])}</bdi></div>)}</div>

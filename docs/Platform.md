@@ -54,6 +54,8 @@ The [D17 service](D17.md) is opt-in and external to the Strapi process. The clie
 
 [D19](D19.md) is server-only. A host using semantic retrieval needs an approved inference binding and scoped read access to the active generation alias, including mapping metadata. The benchmark uses synthetic fixtures, isolated models and disposable indexes. The platform route, existing aliases and viewer data stay unchanged.
 
+[D20](D20.md) adds authenticated Search Lab comparisons. For live hybrid evaluation, configure D17 on the querying Strapi host as well as the worker and use an active D18 vector release. The restored viewer has only lexical data. No configuration or indexing changes are required for the existing platform route.
+
 ## Compatibility checks for D10 and D22
 
 The platform accepts up to 500 UTF-16 code units and 100 results per page, defaulting to 20. Discovery accepts 256 UTF-16 code units and at most 48 hits. Route out-of-contract requests through the existing backend before issuing a Discovery request. Do the same for unsupported filters, including Hijri ranges until a mapping is approved. Never truncate a query or drop a filter. A failed visibility check must still fail closed.

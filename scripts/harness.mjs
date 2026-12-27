@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 
 const mode = process.argv[2];
-if (!['test', 'browser', 'editor', 'start', 'worker', 'compat', 'benchmark'].includes(mode)) throw new Error('Unknown harness mode');
+if (!['test', 'browser', 'fusion', 'editor', 'start', 'worker', 'compat', 'benchmark'].includes(mode)) throw new Error('Unknown harness mode');
 const compat = mode === 'compat';
 let cwd = 'examples/strapi';
 if (mode === 'benchmark') {
@@ -18,7 +18,7 @@ if (mode === 'benchmark') {
   // persistent D01a database, which also uses examples/strapi.
   mkdirSync('.tmp', { recursive: true });
   const root = mkdtempSync('.tmp/example-');
-  for (const path of ['src', 'config', 'package.json', 'favicon.png', ...(['start', 'browser', 'editor'].includes(mode) ? ['build'] : [])])
+  for (const path of ['src', 'config', 'package.json', 'favicon.png', ...(['start', 'browser', 'fusion', 'editor'].includes(mode) ? ['build'] : [])])
     cpSync(resolve(cwd, path), resolve(root, path), { recursive: true });
   mkdirSync(resolve(root, 'public/uploads'), { recursive: true });
   const file = resolve(root, 'src/api/work/content-types/work/schema.json');

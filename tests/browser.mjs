@@ -347,6 +347,21 @@ export async function verifyOverview(origin, app) {
         assert.doesNotMatch(await lab.innerText(), /hidden/);
         await lab.locator('.search button').press('Enter');
         await lab.locator('.active .grade').waitFor();
+        await lab.locator('.retrieval').press('ArrowDown');
+        await lab.locator('input[type=file]').setInputFiles({
+          name: 'fallback.json', mimeType: 'application/json',
+          buffer: Buffer.from(JSON.stringify({ ...data, queries: [{ ...example, query: 'gold' }] })),
+        });
+        await lab.locator('.search option').filter({ hasText: 'gold' }).waitFor({ state: 'attached' });
+        await lab.locator('.search button').press('Enter');
+        await lab.locator('.warning[role=status]').waitFor();
+        await lab.locator('.retrieval').press('End');
+        const unavailable = page.waitForResponse(origin + '/discovery/lab/compare');
+        await lab.locator('.search button').press('Enter');
+        assert.equal((await unavailable).status(), 503);
+        await lab.locator('.warning[role=alert]').waitFor();
+        assert.equal(await lab.locator('.lanes').count(), 0);
+        console.log(locale, 'D20 snapshot fallback and semantic error passed');
         console.log(locale, 'D16 keyboard, mirrored columns, pool, grade, import and download passed');
         await page.setViewportSize({ width: 1280, height: 800 });
         await main.locator('.sections button').last().focus();

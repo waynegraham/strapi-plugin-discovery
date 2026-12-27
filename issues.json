@@ -89,7 +89,7 @@
   },
   {
     "title": "[D20] Implement weighted rank fusion and fallback",
-    "body": "Milestone M5 · Depends on D15, D19\n\nFuse deduplicated lexical and semantic lists and expose per-branch contributions in Search Lab.\n\n### Acceptance criteria\n\n- [ ] Golden tests cover ties, missing ranks, weights and duplicate locales.\n- [ ] Timeout returns declared lexical fallback for hybrid and 503 for semantic.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
+    "body": "Milestone M5 · Depends on D15, D19\n\nFuse deduplicated lexical and semantic lists and expose per-branch contributions in Search Lab.\n\n### Acceptance criteria\n\n- [x] Golden tests cover ties, missing ranks, weights and duplicate locales.\n- [x] Timeout returns declared lexical fallback for hybrid and 503 for semantic.\n- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee the [D20 contract and evidence](docs/D20.md), [golden cases](tests/fusion.test.mjs), [Lab integration](tests/fusion.mjs), [English screenshot](docs/images/fusion-en.png) and [Arabic screenshot](docs/images/fusion-ar.png)."
   },
   {
     "title": "[D21] Implement bounded facets and ranked paging",

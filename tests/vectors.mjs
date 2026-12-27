@@ -6,7 +6,7 @@ const table = 'discovery_sync.vector_jobs';
 
 // Real publication, PostgreSQL and Lucene. Only the model is replaced so
 // we can stop an inference call across a withdrawal or a release change.
-export async function testVectors(app, client) {
+export async function testVectors(app, client, onReady) {
   const plugin = app.plugin('discovery');
   const sync = plugin.service('publicationSync');
   const service = plugin.service('embedding');
@@ -126,6 +126,7 @@ export async function testVectors(app, client) {
     assert.deepEqual(found.items.map(hit => [hit.documentId, hit.rank]), [[documentId, 1]]);
     assert.equal(found.epoch, (await sync.release()).epoch);
     assert.doesNotMatch(JSON.stringify(found), /_source|_index|vector|PRIVATE/);
+    if (onReady) await onReady(documentId);
     await works.update({ ...publish, documentId, data: { titleAr: 'تحديث عربي ١٨' } });
     assert.deepEqual((await matching()).items, []);
     assert.equal(await apply(), 'indexed');

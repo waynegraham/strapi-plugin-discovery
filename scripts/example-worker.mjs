@@ -78,6 +78,14 @@ export async function runExample(app, probe) {
       assert.doesNotMatch(JSON.stringify(result), /vector|كتاب|_source|_index/);
       const excluded = await semantic.search({ query: 'Book', filters: { year: [1000, 1800] } });
       assert.deepEqual(excluded.items, []);
+      const hybrid = await plugin.service('laboratory').compare({
+        selection: { locale: 'ar', mode: 'hybrid', filters: {} },
+        corpusVersion: 'worker-v1', querySetVersion: 'd20-probe',
+        example: { query: 'Book', id: 'book', family: 'book', language: 'en', task: 'known', split: 'dev', judgments: [] },
+      }, 'worker-test');
+      assert.deepEqual(hybrid.draft.items.map(i => [i.documentId, i.locale, i.score]), [[documentId, 'en', .6 / 61 + .4 / 61]]);
+      assert.doesNotMatch(JSON.stringify(hybrid), /vector|كتاب|_source|_index/);
+      console.log('D20 real E5 fused a single surviving English Work after Arabic withdrawal');
       console.log('D19 real E5 one Work rank, English-only result and unknown-year exclusion passed');
       const ar = await client.count({ index: current.alias, body: { query: { exists: { field: 'vectorAr' } } } });
       assert.equal(ar.body.count, 0);

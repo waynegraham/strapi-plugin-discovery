@@ -5,7 +5,8 @@ import { workUid, type workProjection } from '../projection/almadar';
 import { source, type PublicDocument } from '../projection/document';
 import { plan } from '../search-core/lexical';
 import { Conflict } from '../sync/revisions';
-import type { Ranking, Signal } from '../search-core/ranking';
+import { InferenceUnavailable, semanticCandidates } from '../semantic-search';
+import { fuse, type Ranking, type Signal } from '../search-core/ranking';
 import type { Vocabulary } from '../search-core/vocabulary';
 import { allowed } from '../search-core/facets';
 import { hash } from '../sync/state';
@@ -94,7 +95,7 @@ export function catalogSearch({ strapi }: { strapi: Core.Strapi }) {
   }
 
   async function search(input: Input, admin: boolean, preview?: {
-    ranking: Ranking; release: string; lab?: { index?: string; vocabulary?: Vocabulary; explain: boolean };
+    ranking: Ranking; release: string; lab?: { mode: 'lexical' | 'hybrid' | 'semantic'; index?: string; vocabulary?: Vocabulary; explain: boolean };
   }) {
     if (preview && !admin) throw new Conflict();
     const local = admin ? snapshot : undefined;
@@ -115,10 +116,43 @@ export function catalogSearch({ strapi }: { strapi: Core.Strapi }) {
     const selected = lab?.index ? { index: lab.index, alias: lab.index } : target;
     const run = (query: Types.Common_QueryDsl.QueryContainer) =>
       collect(client, selected, query, projection, signals, preview?.ranking.candidateLimit, !!lab);
+    const present = (matches: Match[], branch: 'identifier' | 'lexical' | 'semantic' | 'hybrid',
+      warning?: 'semantic_unavailable') => ({
+      matches, branch, warning, release, local: !!local, layout, snippetLength: config?.snippetLength ?? 200,
+    });
     const exact = identifier ? await run(identifier) : [];
-    return { matches: exact.length ? exact : await run(fallback), release, local: !!local,
-      snippetLength: 'config' in target ? target.config.snippetLength : 200,
-      branch: exact.length ? 'identifier' as const : 'lexical' as const, layout };
+    if (exact.length) return present(exact, 'identifier');
+    const mode = lab?.mode ?? 'lexical';
+    if (!input.query || !preview || mode === 'lexical') return present(await run(fallback), 'lexical');
+
+    // A staged analyzer generation is not an alias for the active vectors.
+    if (lab?.index) throw new Conflict();
+    const { fusion, candidateLimit } = preview.ranking;
+    let semantic: Match[] = [];
+    if (mode === 'semantic' || fusion.semantic > 0) {
+      try {
+        if (!('config' in target)) throw new InferenceUnavailable();
+        const hits = await semanticCandidates(strapi, target, input, candidateLimit);
+        semantic = hits.map(({ source, score }) => ({ source, score }));
+      } catch (error) {
+        if (mode !== 'hybrid' || !(error instanceof InferenceUnavailable)) throw error;
+        return present(await run(fallback), 'lexical', 'semantic_unavailable');
+      }
+    }
+    if (mode === 'semantic') return present(semantic, 'semantic');
+
+    const lexical = fusion.lexical > 0 ? await run(fallback) : [];
+    const records = new Map(semantic.map(item => [item.source.documentId, item]));
+    for (const item of lexical) {
+      const id = item.source.documentId;
+      const other = records.get(id);
+      if (other && hash(other.source) !== hash(item.source)) throw new Conflict();
+      records.set(id, item);
+    }
+    const ids = (items: Match[]) => items.map(item => item.source.documentId);
+    const merged = fuse(ids(lexical), ids(semantic), fusion)
+      .map(({ documentId, score, contributions }) => ({ ...records.get(documentId)!, score, contributions }));
+    return present(merged, 'hybrid');
   }
   return { search, loadSnapshot, snapshotRelease: () => snapshot?.release,
     snapshotTarget: () => snapshot && { release: snapshot.release, index: snapshot.index, mappingHash: snapshot.mappingHash } };

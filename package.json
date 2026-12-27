@@ -27,7 +27,7 @@
     "test:integration": "node scripts/harness.mjs test",
     "test:compat": "node scripts/harness.mjs compat",
     "prepare:platform": "node scripts/prepare-platform.mjs",
-    "test:e2e": "node scripts/harness.mjs browser && node scripts/harness.mjs editor",
+    "test:e2e": "node scripts/harness.mjs browser && node scripts/harness.mjs editor && node scripts/harness.mjs fusion",
     "start": "node scripts/harness.mjs start",
     "platform:restore": "node scripts/platform.mjs restore",
     "platform:check": "node scripts/platform.mjs check",

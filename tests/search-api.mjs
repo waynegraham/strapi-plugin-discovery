@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { testFusion } from './fusion.mjs';
 import { testVectors } from './vectors.mjs';
 import { testReleases } from './releases.mjs';
 import { testFields } from './fields.mjs';
@@ -89,7 +90,14 @@ export async function testApi(app, origin, client, admin, accounts) {
   const role = await app.db.query('admin::role').findOne({ where: { code: 'strapi-super-admin' } });
   await testVocabulary(app, origin, client, await login(app, origin, role), search);
   await testProfiles(app, origin, client, search);
-  await testVectors(app, client);
+  await testVectors(app, client, async id => {
+    const reviewer = await login(app, origin, role);
+    await testFusion(app, origin, reviewer, id);
+    if (process.argv[2] === 'fusion') {
+      const { verifyFusion } = await import('./fusion-browser.mjs');
+      await verifyFusion(origin, reviewer);
+    }
+  });
   let limited = false;
   for (let i = 0; i < 61 && !limited; i++) limited = (await fetch(origin + '/api/discovery/config')).status === 429;
   assert.ok(limited);

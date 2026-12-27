@@ -52,7 +52,9 @@ The harness creates its own Compose project with a fresh password, isolated Post
 
 [D17](docs/D17.md) packages multilingual E5 Base as a private CPU service and adds a server-only Strapi client. It is disabled by default. To run the local model test after building the plugin, use `npm run prepare:embedding` (explicit 1.13 GB download), `docker build -t discovery-e5:d17 ./inference` and `npm run test:embedding`. Existing search and the private viewers remain lexical. [D18](docs/D18.md) adds an opt-in vector rebuild for synchronized Works. Existing generations stay unchanged until an operator stages and activates a new one.
 
-[D19](docs/D19.md) adds internal filtered retrieval and an offline comparison of E5 and BGE-M3. After the plugin and inference image builds, run `npm run prepare:semantic` to verify both model exports or download missing artifacts (about 3.4 GB total). Then run `npm run benchmark:semantic` on synthetic Works. The public API and Search Lab stay lexical.
+[D19](docs/D19.md) adds internal filtered retrieval and an offline comparison of E5 and BGE-M3. After the plugin and inference image builds, run `npm run prepare:semantic` to verify both model exports or download missing artifacts (about 3.4 GB total). Then run `npm run benchmark:semantic` on synthetic Works. The public API stays lexical.
+
+[D20](docs/D20.md) lets reviewers select **Hybrid** or **Semantic** for the draft in **Discovery → Search Lab**. Hybrid shows each branch’s rank, weight and contribution. With a lexical-only snapshot or an unavailable embedding service, Hybrid shows a keyword fallback warning and Semantic returns 503. Use a synchronized D18 generation and a D17 query binding for live comparisons.
 
 ## Verify
 

@@ -115,6 +115,7 @@ export function discovery({ strapi }: { strapi: Core.Strapi }) {
         ctx.body = data;
       } catch (error) {
         if (error instanceof Conflict) return fail(ctx, 409, 'release_conflict');
+        if (error instanceof InvalidFilters) return fail(ctx, 400, 'invalid_search');
         if (error instanceof InvalidVocabulary) return fail(ctx, 400, 'vocabulary_' + error.message);
         fail(ctx, 503, 'search_unavailable');
       }
