@@ -58,6 +58,8 @@ The [D17 service](D17.md) is opt-in and external to the Strapi process. The clie
 
 [D21](D21.md) adds optional ranked profiles to Discovery releases. Read the published profile list first. Show candidate totals and facet counts only with a visible scope label. Retain the opaque page token, locale and original request settings together. Treat 409 as a request to restart. The private snapshot stays lexical. D22 adds a separate staging-only Next.js route selection.
 
+[D25](D25.md) provides local candidate packages and a recovery procedure. [ADR-018](https://github.com/AlMadar-Digital/platform/blob/8cdf8710/docs/adr/018-opensearch-on-staging-in-compose.md) authorizes the staging comparison only. Require an accepted platform ADR covering both production OpenSearch and worker operations before enabling either.
+
 ## Compatibility checks for D10 and D22
 
 The platform accepts up to 500 UTF-16 code units and 100 results per page, defaulting to 20. Discovery accepts 256 UTF-16 code units and at most 48 hits. Route out-of-contract requests through the existing backend before issuing a Discovery request. Do the same for unsupported filters, including Hijri ranges until a mapping is approved. Never truncate a query or drop a filter. A failed visibility check must still fail closed.

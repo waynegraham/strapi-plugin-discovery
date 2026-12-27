@@ -16,7 +16,8 @@ export async function operate(sync: Sync, args: string[]) {
     if (progress.vectors) return sync.vectors.status(generation);
     return { generation, epoch: progress.epoch, ready: true };
   }
-  if ((command === 'activate' || command === 'rollback') && args.length === 5 && /^[1-9][0-9]{0,9}$/.test(args[2])) {
+  if ((command === 'activate' || command === 'rollback' || command === 'recover') &&
+      args.length === 5 && /^[1-9][0-9]{0,9}$/.test(args[2])) {
     const [, , epoch, actor, reason] = args;
     return sync.switchRelease({ operation: command, generation, epoch: Number(epoch), actor, reason });
   }

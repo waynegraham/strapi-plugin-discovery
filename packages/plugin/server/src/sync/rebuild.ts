@@ -24,7 +24,7 @@ const build = z.object({
   watermark: z.string().regex(/^[0-9]+$/), prepared: z.boolean(),
 });
 const decision = z.strictObject({
-  operation: z.enum(['activate', 'rollback']), generation: tag, epoch: z.int32().positive(),
+  operation: z.enum(['activate', 'rollback', 'recover']), generation: tag, epoch: z.int32().positive(),
   actor, reason,
 });
 export const publication = parent.extend({ revision: z.uuid(), generation: tag.optional(), reason });
@@ -51,6 +51,22 @@ async function ensureAlias(client: Client, index: string, name: string, create: 
   const options = body[index]?.aliases?.[name];
   if (Object.keys(body).length !== 1 || !options || Object.keys(options).length)
     throw new Error('Unexpected generation alias');
+}
+
+async function checkLost(trx: Sql, client: Client, catalog: Catalog, active: string) {
+  // A database-only restore carries retention leases for indices on the
+  // lost cluster. Never retire a live mirror or infer absence on error.
+  const mirrors = await trx(generations).where({ stream: catalog.stream })
+    .andWhere(q => q.where({ tag: active }).orWhereRaw('keep_until > clock_timestamp()'));
+  if (!mirrors.some(m => m.tag === active)) throw new Conflict('Missing active generation');
+  for (const mirror of mirrors) {
+    const old = destination(catalog, mirror.tag);
+    for (const index of [old.index, old.alias]) {
+      const check = await client.indices.exists({ index });
+      if (check.statusCode !== 404 || check.body !== false)
+        throw new Conflict('Recovery requires absent active and retained indices and aliases');
+    }
+  }
 }
 
 export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, configured: () => Catalog) {
@@ -180,6 +196,7 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
       await trx.raw('set transaction isolation level read committed');
       const current = await release(trx, catalog, 'update');
       if (epoch !== current.epoch) throw new Conflict('Stale release');
+      const recovering = change.operation === 'recover';
       if ('parent' in change) checkParent(current, change);
       const generation = change.generation ?? current.generation;
       const same = generation === current.generation;
@@ -211,6 +228,8 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
       } else if (!same && !(await trx(generations).where(key)
         .whereRaw('keep_until > clock_timestamp()').first())) throw new Conflict('Rollback unavailable');
 
+      if (recovering) await checkLost(trx, client, catalog, current.generation);
+
       ctx.vectors = vectorTarget(key.stream, saved);
       if (selected.config.rankedProfiles?.length && !ctx.vectors) throw new Conflict('Vector generation required');
       await checkIndex(client, target.index, ctx.catalog, row.build_id, ctx.vectors);
@@ -229,15 +248,21 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
 
       const next = { active: generation, previous: current.generation, epoch: epoch + 1,
         revision_id: revisionId, previous_revision_id: current.revisionId };
-      if (!same) {
+      if (recovering) {
+        await trx(generations).where({ stream: key.stream }).whereRaw('keep_until > clock_timestamp()')
+          .update({ keep_until: null });
+      } else if (!same) {
         await trx(generations).where({ stream: key.stream, tag: current.generation })
           .update({ keep_until: trx.raw("clock_timestamp() + interval '168 hours'") });
         await trx(generations).where(key).update({ keep_until: null });
       }
-      await trx(releases).where({ stream: key.stream }).update(next);
+      // Keep the historical pair in the audit record, but do not advertise
+      // the lost generation as an eligible rollback target.
+      const pointer = recovering ? { ...next, previous: null, previous_revision_id: null } : next;
+      await trx(releases).where({ stream: key.stream }).update(pointer);
       const operation = rollback ? 'rollback' : change.operation;
       await trx('discovery_sync.activations').insert({ stream: key.stream, ...next, actor, reason, operation });
-      return { ...next, ...report, replayed };
+      return { ...pointer, ...report, replayed };
     });
   }
 

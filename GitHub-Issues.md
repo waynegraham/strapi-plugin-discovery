@@ -406,8 +406,8 @@ Require a platform ADR before enabling production OpenSearch or workers. Documen
 
 ### Acceptance criteria
 
-- [ ] Restore in isolation and reconstruct indices including edits during rebuild.
-- [ ] Rehearse both rollback paths and attach release checklist with unresolved risks.
-- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+- [x] Restore in isolation and reconstruct indices including edits during rebuild.
+- [x] Rehearse both rollback paths and attach release checklist with unresolved risks.
+- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
-See Technical-Specification.md and Roadmap.md for contracts and release gates.
+See the [D25 runbook and release checklist](docs/D25.md), [isolated recovery drill](tests/recovery.mjs), [frontend rollback](tests/compat/pilot.mjs) and [local packaging](scripts/package-v1.mjs). The v1 candidate remains on hold. D24 approvals and a separate accepted platform ADR are outstanding. No production service or worker has been enabled.

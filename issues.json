@@ -109,6 +109,6 @@
   },
   {
     "title": "[D25] Rehearse recovery and package v1",
-    "body": "Milestone M6 · Depends on D24\n\nRequire a platform ADR before enabling production OpenSearch or workers. Document clean install, migration, backup restore, staged rollout and rollback responsibilities.\n\n### Acceptance criteria\n\n- [ ] Restore in isolation and reconstruct indices including edits during rebuild.\n- [ ] Rehearse both rollback paths and attach release checklist with unresolved risks.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
+    "body": "Milestone M6 · Depends on D24\n\nRequire a platform ADR before enabling production OpenSearch or workers. Document clean install, migration, backup restore, staged rollout and rollback responsibilities.\n\n### Acceptance criteria\n\n- [x] Restore in isolation and reconstruct indices including edits during rebuild.\n- [x] Rehearse both rollback paths and attach release checklist with unresolved risks.\n- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee the [D25 runbook and release checklist](docs/D25.md), [isolated recovery drill](tests/recovery.mjs), [frontend rollback](tests/compat/pilot.mjs) and [local packaging](scripts/package-v1.mjs). The v1 candidate remains on hold. D24 approvals and a separate accepted platform ADR are outstanding. No production service or worker has been enabled."
   }
 ]

@@ -20,7 +20,12 @@ test('rebuild and resume stop at ready and require a separate activation decisio
   assert.deepEqual(calls.at(-1), {
     operation: 'activate', generation: 'g8', epoch: 4, actor: 'editor', reason: 'checked sample',
   });
-  for (const args of [['resume'], ['release', 'g8'], ['rebuild', 'g8', 'extra'],
+  await operate(sync, ['recover', 'g8', '4', 'operator', 'Isolated restore']);
+  assert.deepEqual(calls.at(-1), {
+    operation: 'recover', generation: 'g8', epoch: 4, actor: 'operator', reason: 'Isolated restore',
+  });
+  for (const args of [['recover', 'g8', '4', 'operator'], ['recover', 'g8', '0', 'operator', 'reason'],
+    ['resume'], ['release', 'g8'], ['rebuild', 'g8', 'extra'],
     ['rollback', 'g8', '4', 'editor'], ['activate', 'g8', '4.0', 'editor', 'reason']])
     await assert.rejects(operate(sync, args), /Invalid Discovery operator command/);
 });

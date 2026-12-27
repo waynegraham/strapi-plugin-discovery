@@ -1,7 +1,7 @@
 {
   "name": "strapi-plugin-discovery",
-  "version": "0.1.0",
-  "description": "Discovery for Strapi",
+  "version": "1.0.0-rc.1",
+  "description": "Bilingual search for published Strapi Works",
   "type": "commonjs",
   "exports": {
     "./strapi-admin": {
@@ -42,7 +42,7 @@
   "strapi": {
     "name": "discovery",
     "displayName": "Discovery",
-    "description": "Search connection overview",
+    "description": "Search published Works and manage Discovery releases",
     "kind": "plugin"
   }
 }

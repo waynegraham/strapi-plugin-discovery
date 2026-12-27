@@ -25,6 +25,8 @@ M5 starts with [D20](D20.md). Search Lab reviewers can compare keyword, hybrid a
 
 M6 starts with [D23](D23.md). The bilingual Health screen reports publication drift, index and embedding coverage, queue age, quarantine, rebuild progress and public request metrics. Operators can retry the current failed version, run reconciliation and stage a replacement generation. [D24](D24.md) records a local acceptance run and a hold decision. The local hybrid service fell back under concurrent traffic. Keep BM25 as the Discovery default and PostgreSQL in production. Two independent judgments per held-out pool, manual contrast review, representative staging measurements and sign-off remain open.
 
+[D25](D25.md) packages a local v1 release candidate and rehearses PostgreSQL restore, journal replay, release reversal and the independent frontend fallback. The [release checklist](D25.md#release-checklist-and-unresolved-risks) tracks the outstanding M6 gates. Production OpenSearch and worker operation require a separate approved platform ADR.
+
 ## First five working days
 
 Use the [platform baseline](Platform.md) and keep the public Next.js search and existing index unchanged during plugin development.

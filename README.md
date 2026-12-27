@@ -16,6 +16,10 @@ Use **Discovery → Relevance** to adjust field boosts, language preference and 
 
 Open **Discovery → Search Lab** on the [restored viewer](http://127.0.0.1:1339/admin/plugins/discovery?view=lab) or [disposable editor](http://127.0.0.1:1337/admin/plugins/discovery?view=lab) with View Discovery and Judge search results. Compare the active ranking with a trial or a draft, grade Works and export a development baseline. Choose **Download template** for a bilingual query file. See [D16](docs/D16.md) for the [frozen synthetic baseline](docs/lexical-baseline-v1.json) and offline scoring.
 
+## Rehearse recovery and package v1
+
+Run `npm run package:v1` for the local plugin archive, separately installable worker and checksum manifest. Run `npm run test:recovery` for a disposable PostgreSQL backup, empty-cluster restore, rebuild under edits and verified release rollback. See [D25](docs/D25.md) for installation, the independent Next.js fallback and the release checklist. The candidate remains on hold pending [D24](docs/D24.md) and platform approval. Keep production on PostgreSQL.
+
 ## Browse and index a restored platform catalog
 
 After the [D01b restore](docs/D01b.md), run `npm run platform:start` and open [Strapi admin on 1339](http://127.0.0.1:1339/admin). Register a local administrator on first use. Select **Content Manager → Work** or browse the related collections. The first start imports published Works and their eligible links into a persistent viewer database. Later starts reuse it. To import without starting the web server, run `npm run platform:import`.

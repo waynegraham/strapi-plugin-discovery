@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 
 const mode = process.argv[2];
-if (!['test', 'acceptance', 'browser', 'fusion', 'editor', 'start', 'worker', 'compat', 'pilot', 'benchmark'].includes(mode)) throw new Error('Unknown harness mode');
+if (!['test', 'recovery', 'acceptance', 'browser', 'fusion', 'editor', 'start', 'worker', 'compat', 'pilot', 'benchmark'].includes(mode)) throw new Error('Unknown harness mode');
 const pilot = mode === 'pilot';
 const compat = mode === 'compat' || pilot;
 if (pilot && !process.argv[3]) throw new Error('Expected a prepared platform host');
@@ -57,50 +57,73 @@ if (mode === 'benchmark') {
 }
 if (mode === 'start') console.log('This example starts empty. Use npm run platform:start for the restored catalog on port 1339.');
 const secret = () => randomBytes(32).toString('hex');
-const project = 'discovery-' + secret().slice(0, 16);
+const projectName = () => 'discovery-' + secret().slice(0, 16);
+const source = projectName();
 const version = process.env.DISCOVERY_ENGINE_VERSION ?? '3.9.0';
 if (!['3.9.0', '3.10.1'].includes(version)) throw new Error('Unsupported test engine');
 
-const compose = (...args) => execFileSync('docker', [
-  'compose', '--project-name', project, '--file', 'compose.yaml', ...args,
-], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
-const port = (service, internal) => {
-  const address = compose('port', service, internal).trim();
-  const match = /^127\.0\.0\.1:(\d+)$/.exec(address);
-  if (!match) throw new Error('Expected a loopback port from Compose');
-  return match[1];
-};
-
-process.env.DISCOVERY_TEST_PASSWORD = secret();
-console.log('Starting disposable Compose project', project, 'with OpenSearch', version);
-try {
-  compose('up', '-d', '--wait', '--wait-timeout', '200');
-  const env = {
-    ...process.env,
-    NODE_ENV: 'production',
-    STRAPI_TELEMETRY_DISABLED: 'true',
-    APP_KEYS: [secret(), secret()].join(','),
-    ADMIN_JWT_SECRET: secret(),
-    API_TOKEN_SALT: secret(),
-    TRANSFER_TOKEN_SALT: secret(),
-    ENCRYPTION_KEY: secret(),
-    DISCOVERY_PG_PORT: port('postgres', '5432'),
-    DISCOVERY_PORT: mode === 'start' ? '1337' : '0',
-    DISCOVERY_TEST_ENDPOINT: 'http://127.0.0.1:' + port('opensearch', '9200'),
-    DISCOVERY_TEST_INDEX: project + '-smoke',
-    DISCOVERY_TEST_SYNC: mode === 'worker' || mode === 'acceptance' || mode === 'start' ? '1' : '0',
-    DISCOVERY_ENGINE_VERSION: version,
-    DISCOVERY_TEST_EMBEDDING_ENDPOINT: (mode === 'worker' || mode === 'acceptance') && process.argv[3] === '--vectors'
-      ? process.env.DISCOVERY_TEST_EMBEDDING_ENDPOINT : undefined,
+async function run(project, archive) {
+  const base = ['compose', '--project-name', project, '--file', 'compose.yaml'];
+  const compose = (...args) => execFileSync('docker', [...base, ...args],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+  // Keep the synthetic custom-format archive binary and in memory. Never
+  // accept a database name, target, or backup file from the environment.
+  const postgres = (args, input) => execFileSync('docker', [
+    ...base, 'exec', '-T', 'postgres', ...args, '-U', 'discovery', '-d', 'discovery',
+  ], { input, maxBuffer: 32 * 1024 * 1024 });
+  const port = (service, internal) => {
+    const address = compose('port', service, internal).trim();
+    const match = /^127\.0\.0\.1:(\d+)$/.exec(address);
+    if (!match) throw new Error('Expected a loopback port from Compose');
+    return match[1];
   };
-  const entry = pilot ? 'tests/compat/pilot.mjs' : mode === 'benchmark' ? 'scripts/benchmark.mjs' : compat ? 'tests/compat/run.mjs' : 'scripts/host.mjs';
-  const child = spawn(process.execPath, [resolve(entry), mode], {
-    env, cwd, stdio: 'inherit',
-  });
-  for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => child.kill(signal));
-  const [code] = await once(child, 'exit');
-  process.exitCode = code ?? 1;
-} finally {
-  // Only the new, randomly named project's disposable volumes belong to this run.
-  compose('down', '--volumes');
+
+  process.env.DISCOVERY_TEST_PASSWORD = secret();
+  console.log('Starting disposable Compose project', project, 'with OpenSearch', version);
+  try {
+    compose('up', '-d', '--wait', '--wait-timeout', '200');
+    if (archive) {
+      postgres(['pg_restore', '--exit-on-error', '--single-transaction', '--no-owner', '--no-acl'], archive);
+      console.log('D25 restored the archive in a new project');
+    }
+    const env = {
+      ...process.env,
+      NODE_ENV: 'production',
+      STRAPI_TELEMETRY_DISABLED: 'true',
+      APP_KEYS: [secret(), secret()].join(','),
+      ADMIN_JWT_SECRET: secret(),
+      API_TOKEN_SALT: secret(),
+      TRANSFER_TOKEN_SALT: secret(),
+      ENCRYPTION_KEY: secret(),
+      DISCOVERY_PG_PORT: port('postgres', '5432'),
+      DISCOVERY_PORT: mode === 'start' ? '1337' : '0',
+      DISCOVERY_TEST_ENDPOINT: 'http://127.0.0.1:' + port('opensearch', '9200'),
+      DISCOVERY_TEST_INDEX: source + '-smoke',
+      DISCOVERY_TEST_SYNC: ['worker', 'recovery', 'acceptance', 'start'].includes(mode) ? '1' : '0',
+      DISCOVERY_ENGINE_VERSION: version,
+      DISCOVERY_TEST_EMBEDDING_ENDPOINT: (mode === 'worker' || mode === 'acceptance') && process.argv[3] === '--vectors'
+        ? process.env.DISCOVERY_TEST_EMBEDDING_ENDPOINT : undefined,
+    };
+    const entry = mode === 'recovery' ? 'tests/recovery.mjs' : pilot ? 'tests/compat/pilot.mjs' : mode === 'benchmark' ? 'scripts/benchmark.mjs' : compat ? 'tests/compat/run.mjs' : 'scripts/host.mjs';
+    const child = spawn(process.execPath, [resolve(entry), archive ? 'restore' : mode], {
+      env, cwd, stdio: 'inherit',
+    });
+    const stop = signal => child.kill(signal);
+    for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, stop);
+    const [code] = await once(child, 'exit');
+    for (const signal of ['SIGINT', 'SIGTERM']) process.off(signal, stop);
+    process.exitCode = code ?? 1;
+    if (code === 0 && mode === 'recovery' && !archive) {
+      const dump = postgres(['pg_dump', '--format=custom']);
+      if (dump.subarray(0, 5).toString() !== 'PGDMP') throw new Error('Invalid backup');
+      console.log('D25 backed up', dump.length, 'bytes');
+      return dump;
+    }
+  } finally {
+    // Only the new, randomly named project's disposable volumes belong to this run.
+    compose('down', '--volumes');
+  }
 }
+
+const archive = await run(source);
+if (archive) await run(projectName(), archive);

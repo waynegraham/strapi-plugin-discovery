@@ -24,6 +24,8 @@
     "build:plugin": "npm run build -w strapi-plugin-discovery",
     "build": "npm run build:plugin && npm run build -w discovery-host",
     "test:bundle": "node tests/check-build.mjs",
+    "package:v1": "npm run test:bundle && node scripts/package-v1.mjs",
+    "test:recovery": "node scripts/harness.mjs recovery",
     "worker": "node scripts/harness.mjs worker",
     "test:acceptance": "node tests/embedding-live.mjs --acceptance",
     "test:integration": "node scripts/harness.mjs test",

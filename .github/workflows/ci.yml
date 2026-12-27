@@ -23,11 +23,12 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm run test:bundle
+      - run: npm run package:v1
       - run: npm test
       - run: npm run test:integration
       - run: npm run test:compat
       - run: npm run worker
+      - run: npm run test:recovery
       - if: matrix.engine == '3.9.0'
         run: |
           npx playwright install --with-deps chromium

@@ -8,6 +8,7 @@ import { once } from 'node:events';
 import { chromium } from 'playwright';
 import { searchPlatform } from '../../examples/next/platform.ts';
 import { createWorkIndex } from '../work-index.mjs';
+import { openQueue } from '../../worker/queue.mts';
 
 const frontend = fileURLToPath(new URL('../../.tmp/d22-stage/apps/frontend/', import.meta.url));
 const host = createRequire(resolve('package.json'));
@@ -227,7 +228,30 @@ try {
     assert.equal(original.meta.total, 24);
     assert.equal(original.meta.scope, undefined);
     assert.equal((await get('q=Manuscript&type=story')).meta.total, 1);
+    assert.deepEqual(await pending(), before);
+    console.log('D22 public withdrawal, same-build rollback and unchanged pending jobs passed');
+
+    // Keep serving PostgreSQL while the original outbox and its retained
+    // generation catch up. Re-enable the pilot only after a clean scan.
+    const plugin = app.plugin('discovery');
+    const sync = plugin.service('publicationSync');
+    const queue = await openQueue(app);
+    try {
+      while (await queue.dispatch()) assert.ok(['indexed', 'removed'].includes(await queue.consume()));
+    } finally { await queue.close(); }
+    assert.deepEqual(await pending(), []);
+    const { index } = await sync.release();
+    await plugin.service('connection').indexingClient().indices.refresh({ index });
+    const scan = await sync.reconcile();
+    assert.equal(scan.scanned, 25);
+    assert.equal(scan.pending + scan.queued + scan.drift + scan.quarantined, 0);
+    assert.equal((await get(params)).meta.total, 24);
   });
-  assert.deepEqual(await pending(), before);
-  console.log('D22 public withdrawal, same-build rollback and unchanged pending jobs passed');
+  await withNext('lexical', async get => {
+    const recovered = await get(params);
+    assert.equal(recovered.meta.total, 24);
+    assert.equal(recovered.meta.scope, 'all');
+    assert.equal(recovered.meta.effectiveMode, 'lexical');
+  });
+  console.log('D25 PostgreSQL fallback, continued delivery, reconciliation and lexical restart passed');
 } finally { await app.destroy(); }
