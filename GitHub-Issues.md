@@ -294,11 +294,11 @@ Package inference endpoint with pinned tokenizer, templates, model fingerprint a
 
 ### Acceptance criteria
 
-- [ ] Arabic and English prefix and truncation fixtures pass for E5.
-- [ ] Reject incompatible dimensions, nonfinite outputs and unapproved destinations.
-- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+- [x] Arabic and English prefix and truncation fixtures pass for E5.
+- [x] Reject incompatible dimensions, nonfinite outputs and unapproved destinations.
+- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
-See Technical-Specification.md and Roadmap.md for contracts and release gates.
+See the [D17 setup, contract and evidence](docs/D17.md), [provider tests](tests/embedding.test.mjs), [transport checks](tests/embedding-transport.mjs), [tokenizer fixtures](inference/test_encoder.py) and [local E5 test](tests/embedding-live.mjs).
 
 ## [D18] Backfill vectors and handle stale jobs
 

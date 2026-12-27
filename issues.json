@@ -77,7 +77,7 @@
   },
   {
     "title": "[D17] Implement private embedding provider",
-    "body": "Milestone M4 · Depends on D03, D16\n\nPackage inference endpoint with pinned tokenizer, templates, model fingerprint and bounded requests.\n\n### Acceptance criteria\n\n- [ ] Arabic and English prefix and truncation fixtures pass for E5.\n- [ ] Reject incompatible dimensions, nonfinite outputs and unapproved destinations.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
+    "body": "Milestone M4 · Depends on D03, D16\n\nPackage inference endpoint with pinned tokenizer, templates, model fingerprint and bounded requests.\n\n### Acceptance criteria\n\n- [x] Arabic and English prefix and truncation fixtures pass for E5.\n- [x] Reject incompatible dimensions, nonfinite outputs and unapproved destinations.\n- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee the [D17 setup, contract and evidence](docs/D17.md), [provider tests](tests/embedding.test.mjs), [transport checks](tests/embedding-transport.mjs), [tokenizer fixtures](inference/test_encoder.py) and [local E5 test](tests/embedding-live.mjs)."
   },
   {
     "title": "[D18] Backfill vectors and handle stale jobs",

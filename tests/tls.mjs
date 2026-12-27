@@ -1,11 +1,8 @@
+import { certificate } from './certificate.mjs';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer as http } from 'node:http';
 import { createServer as https } from 'node:https';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import plugin from 'strapi-plugin-discovery/strapi-server';
 
 // Run as an isolated child of plugin.test.mjs so a failed probe cannot
@@ -17,19 +14,6 @@ const credentials = purpose => {
 };
 const read = credentials('READ');
 const indexing = credentials('INDEX');
-
-function certificate(ip) {
-  const dir = mkdtempSync(join(tmpdir(), 'discovery-tls-'));
-  try {
-    execFileSync('openssl', ['req', '-new', '-x509', '-newkey', 'rsa:2048', '-nodes',
-      '-keyout', 'key.pem', '-out', 'cert.pem', '-days', '1', '-subj', '/CN=Discovery test',
-      '-addext', 'basicConstraints=critical,CA:TRUE', '-addext', 'subjectAltName=IP:' + ip],
-    { cwd: dir, stdio: 'pipe' });
-    return { key: readFileSync(join(dir, 'key.pem')), cert: readFileSync(join(dir, 'cert.pem'), 'utf8') };
-  } finally {
-    rmSync(dir, { recursive: true });
-  }
-}
 
 async function withServer(tls, run) {
   const headers = [];

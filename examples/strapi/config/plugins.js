@@ -8,6 +8,9 @@ module.exports = ({ env }) => {
   const config = local ? { endpoint } : {
     endpoint, requestTimeoutMs: Number(env('DISCOVERY_REQUEST_TIMEOUT_MS', '2500')),
   };
+  const origin = env('DISCOVERY_EMBEDDING_ORIGIN');
+  if (!local && origin !== undefined)
+    config.embedding = { origin, timeoutMs: Number(env('DISCOVERY_EMBEDDING_TIMEOUT_MS', '2500')) };
   if (local && env('DISCOVERY_TEST_SYNC') === '1')
     config.sync = { prefix: env('DISCOVERY_TEST_INDEX'), generation: 'g1' };
   return { discovery: { enabled: true, config } };

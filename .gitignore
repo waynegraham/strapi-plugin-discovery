@@ -1,5 +1,9 @@
 node_modules/
 /data/
+inference/__pycache__/
+inference/.venv/
+*.onnx
+*.safetensors
 /.local/
 .tools/
 .env

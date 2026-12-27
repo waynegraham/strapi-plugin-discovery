@@ -3,6 +3,7 @@ import { Client } from '@opensearch-project/opensearch';
 import type { Core } from '@strapi/strapi';
 import { z } from 'zod';
 import { syncTarget } from './sync/contract';
+import { deployment as embeddingDeployment, embeddingOptions } from './embedding';
 
 type Status = 'connected' | 'unavailable' | 'unconfigured';
 
@@ -15,6 +16,7 @@ function isOrigin(value: string) {
 }
 
 const settings = z.strictObject({
+  embedding: embeddingOptions.optional(),
   sync: syncTarget.optional(),
   endpoint: z.string().refine(isOrigin).optional(),
   requestTimeoutMs: z.number().int().min(100).max(30_000).default(2500),
@@ -55,11 +57,11 @@ function deployment(input: unknown) {
     ca: process.env.DISCOVERY_CA_PEM,
   } : {});
   if (!secrets.success) throw new Error('Discovery requires valid TLS settings and separate identities.');
-  return { endpoint, requestTimeoutMs, tls, ...secrets.data };
+  return { endpoint, requestTimeoutMs, embedding: config.data.embedding, tls, ...secrets.data };
 }
 
 export function validate(input: unknown) {
-  deployment(input);
+  embeddingDeployment(deployment(input).embedding);
 }
 
 export function connection({ strapi }: { strapi: Core.Strapi }) {

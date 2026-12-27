@@ -48,6 +48,10 @@ The disposable example also starts a separate worker and prints its local OpenSe
 
 The harness creates its own Compose project with a fresh password, isolated PostgreSQL 17 and OpenSearch data, and automatically assigned loopback ports. It never needs a platform checkout or an .env file. Use a local Docker context. The local OpenSearch security plugin is off for disposable tests only. The harness removes just its own project and temporary volumes on exit. An interrupted Docker startup or forced process exit may leave a project behind. Check the exact discovery project name printed at startup before any manual cleanup.
 
+## Private embeddings
+
+[D17](docs/D17.md) packages multilingual E5 Base as a private CPU service and adds a server-only Strapi client. It is disabled by default. To run the local model test after building the plugin, use `npm run prepare:embedding` (explicit 1.13 GB download), `docker build -t discovery-e5:d17 ./inference` and `npm run test:embedding`. Existing search and the private viewers remain lexical. No vector backfill runs in this ticket.
+
 ## Verify
 
 After the build, run these checks independently. Rebuild after changes to plugin or admin code.
@@ -58,6 +62,7 @@ After the build, run these checks independently. Rebuild after changes to plugin
 | `npm run typecheck` | Plugin and worker TypeScript |
 | `npm run test:bundle` | Rebuild the plugin and example, then scan admin code and build logs for synthetic credentials |
 | `npm test` | Compiled plugin settings, TLS and credential isolation, both catalogs, import boundaries, the [D04 public Work snapshot](docs/D04.md) and [D05 mapping version](docs/D05.md). Requires the OpenSSL CLI on PATH. |
+| `npm run test:embedding` | Opt-in real E5 tokenizer, truncation, pooling and local HTTPS test. See [D17 setup](docs/D17.md). |
 | `npm run test:integration` | Real Strapi, PostgreSQL and OpenSearch, all five admin permissions, [Arabic and English analyzer cases](tests/fixtures/analysis.json), source preservation, [filtered identifiers and bilingual ranking evidence](docs/D09.md) |
 | `npm run test:compat` | [D02 publication and rollback matrix](docs/D02.md), alias and vector checks, [D04 projections](docs/D04.md), [D06 queue and withdrawals](docs/D06.md), [D07 authority updates and repair](docs/D07.md) and [D08 rebuild, crash recovery and rollback](docs/D08.md). Also supports a packed plugin with the platform lockfile. |
 | `npm run worker` | Launches a separate worker process, checks real publication and removal in disposable OpenSearch, then exits without opening an HTTP listener |

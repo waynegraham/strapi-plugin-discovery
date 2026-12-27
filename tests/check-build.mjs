@@ -10,7 +10,7 @@ for (const root of ['packages/plugin/dist/admin', 'packages/plugin/dist/_chunks'
   for (const file of files) {
     const bytes = readFileSync(join(file.parentPath, file.name));
     check(bytes);
-    assert.ok(!/DISCOVERY_(READ|INDEX)_(USERNAME|PASSWORD)|DISCOVERY_CA_PEM/.test(bytes.toString('utf8')),
+    assert.ok(!/DISCOVERY_(READ|INDEX)_(USERNAME|PASSWORD)|DISCOVERY_CA_PEM|DISCOVERY_EMBEDDING_/.test(bytes.toString('utf8')),
       'Server settings were bundled into the admin');
   }
   console.log('Verified build logs and', files.length, 'admin files under', root);

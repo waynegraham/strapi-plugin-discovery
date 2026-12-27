@@ -7,7 +7,10 @@ import assert from 'node:assert/strict';
 export function runWithCanaries(args) {
   const env = { ...process.env };
   delete env.DISCOVERY_CA_PEM;
+  for (const key of Object.keys(env)) if (key.startsWith('DISCOVERY_EMBEDDING_')) delete env[key];
+  env.DISCOVERY_EMBEDDING_TOKEN = randomUUID();
   const markers = [];
+  markers.push(env.DISCOVERY_EMBEDDING_TOKEN);
   for (const purpose of ['READ', 'INDEX']) {
     const username = randomUUID();
     const password = randomUUID();

@@ -1,5 +1,6 @@
 import type { Core } from '@strapi/strapi';
 import { connection, validate } from './connection';
+import { embedding } from './embedding';
 import { workProjection } from './projection/almadar';
 import { workTemplate } from './search-core/work-template';
 import { publicationSync } from './sync/publication';
@@ -49,7 +50,7 @@ export default {
   async destroy({ strapi }: Context) {
     await strapi.plugin('discovery').service('connection').close();
   },
-  services: { connection, workProjection, publicationSync, workSearch, catalogSearch, laboratory,
+  services: { connection, embedding, workProjection, publicationSync, workSearch, catalogSearch, laboratory,
     evaluation: () => ({ evaluate, importSet: (value: unknown) => querySet.parse(value) }),
     workMapping: () => ({ template: workTemplate }) },
   controllers: {

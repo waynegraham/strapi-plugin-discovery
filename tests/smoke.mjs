@@ -27,6 +27,9 @@ export async function runSmoke(app, origin) {
   assert.ok(registration.ok, 'Could not register disposable administrator: ' + registration.status);
   const { data: { token } } = await registration.json();
   const accounts = await checkAccess(app, origin, token);
+  const embedding = app.plugin('discovery').service('embedding');
+  assert.equal(embedding.enabled(), false);
+  await assert.rejects(embedding.query('مصحف'), /unavailable/);
 
   const works = app.documents('api::work.work');
   const alias = index.replace(/-smoke$/, '-works');
@@ -41,6 +44,10 @@ export async function runSmoke(app, origin) {
   await works.update({ documentId: seed.documentId, data: { titleAr: null, reviewNotes: 'private' } });
   await assert.rejects(importWorks(app, [seed]), /differ/);
   await works.publish({ documentId: seed.documentId });
+  const projected = await app.plugin('discovery').service('workProjection').read(seed.documentId);
+  assert.throws(() => embedding.workPassage({ source: projected._source, locale: 'ar' }), /Unavailable/);
+  assert.equal(embedding.workPassage({ source: projected._source, locale: 'en' }).text, 'Book');
+  console.log('D17 disabled provider and current publication template after Arabic withdrawal passed');
   const second = await reindex(app, node, alias);
   assert.equal(second.count, 1);
   assert.notEqual(first.index, second.index);
