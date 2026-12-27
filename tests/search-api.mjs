@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { testVectors } from './vectors.mjs';
 import { testReleases } from './releases.mjs';
 import { testFields } from './fields.mjs';
 import { testLanguages } from './languages.mjs';
@@ -88,6 +89,7 @@ export async function testApi(app, origin, client, admin, accounts) {
   const role = await app.db.query('admin::role').findOne({ where: { code: 'strapi-super-admin' } });
   await testVocabulary(app, origin, client, await login(app, origin, role), search);
   await testProfiles(app, origin, client, search);
+  await testVectors(app, client);
   let limited = false;
   for (let i = 0; i < 61 && !limited; i++) limited = (await fetch(origin + '/api/discovery/config')).status === 429;
   assert.ok(limited);

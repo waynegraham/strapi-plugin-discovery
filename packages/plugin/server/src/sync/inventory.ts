@@ -1,6 +1,6 @@
 import type { Client } from '@opensearch-project/opensearch';
 import { z } from 'zod';
-import { documentId } from '../projection/document';
+import { documentId, source } from '../projection/document';
 import { hash } from './state';
 
 const pageSize = 200;
@@ -58,7 +58,12 @@ export async function inventory(client: Client, index: string, uid: string, ids:
     const docs = z.array(entry).length(keys.length).parse(response.body.docs);
     docs.forEach((doc, n) => {
       if (doc._index !== index || doc._id !== keys[n]) throw new Error('Unexpected index response');
-      if (doc.found) result.set(batch[n], { hash: hash(doc._source), version: doc._version });
+      if (doc.found) {
+        // OpenSearch may reorder keys while applying vector _source exclusions.
+        // Restore projection order, retaining drift detection for extra fields.
+        const parsed = source.safeParse(doc._source);
+        result.set(batch[n], { hash: hash(parsed.success ? parsed.data : doc._source), version: doc._version });
+      }
     });
   }
   return result;

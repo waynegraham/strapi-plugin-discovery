@@ -47,7 +47,16 @@ export async function runExample(app, probe) {
       const [code] = await once(child, 'exit');
       assert.equal(code, 0);
     };
-    await operator('rebuild', 'g2');
+    const vectors = Boolean(process.env.DISCOVERY_TEST_EMBEDDING_ENDPOINT);
+    await operator(vectors ? 'vector-rebuild' : 'rebuild', 'g2');
+    if (vectors) {
+      const sync = plugin.service('publicationSync');
+      const deadline = Date.now() + 45000;
+      while ((await sync.vectors.status('g2')).missing && Date.now() < deadline) await delay(250);
+      const status = await sync.vectors.status('g2');
+      assert.equal(status.locales, 2);
+      assert.equal(status.missing, 0);
+    }
     await operator('activate', 'g2', '1', 'worker-test', 'Verify cross-process release');
     await operator('release');
     const current = await plugin.service('publicationSync').release();
@@ -56,6 +65,19 @@ export async function runExample(app, probe) {
     await works.update({ documentId, data: { titleAr: null }, status: 'published' });
     await waitFor('en', current.alias);
     await waitFor('en');
+    if (vectors) {
+      await client.indices.refresh({ index: current.index });
+      const query = await plugin.service('embedding').query('Book');
+      const { body } = await client.search({ index: current.alias, body: {
+        query: { knn: { vectorEn: { vector: query.vector, k: 1 } } },
+      } });
+      assert.equal(body.hits.hits[0]._id, id);
+      assert.deepEqual(body.hits.hits[0]._source.title, { en: 'Book' });
+      assert.doesNotMatch(JSON.stringify(body.hits.hits[0]._source), /vector|كتاب/);
+      const ar = await client.count({ index: current.alias, body: { query: { exists: { field: 'vectorAr' } } } });
+      assert.equal(ar.body.count, 0);
+      console.log('D18 separate worker indexed real E5 vectors and preserved only English after withdrawal');
+    }
     await works.unpublish({ documentId });
     await waitFor(null, current.alias);
     await waitFor(null);

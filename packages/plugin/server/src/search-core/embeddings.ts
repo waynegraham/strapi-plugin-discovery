@@ -48,14 +48,21 @@ export function passageText(title: string, subjects: string[], description?: str
 
 const vector = z.array(z.number()).length(model.dimensions).refine(values =>
   Math.abs(Math.hypot(...values) - 1) < 0.0001);
-const item = z.strictObject({
-  position: z.int().nonnegative(), inputTokens: z.int().positive().max(byteLimit),
-  usedTokens: z.int().positive(), truncated: z.boolean(), vector,
-}).refine(result => result.usedTokens === Math.min(result.inputTokens, model.maxTokens) &&
-  result.truncated === (result.usedTokens < result.inputTokens));
+const numeric = z.strictObject({
+  inputTokens: z.int().positive().max(byteLimit), usedTokens: z.int().positive(), truncated: z.boolean(), vector,
+});
+function counts(result: z.infer<typeof numeric>) {
+  return result.usedTokens === Math.min(result.inputTokens, model.maxTokens) &&
+    result.truncated === (result.usedTokens < result.inputTokens);
+}
+const item = numeric.extend({ position: z.int().nonnegative() }).refine(counts);
 const response = z.strictObject({
   fingerprint: z.literal(fingerprint), items: z.array(item).min(1).max(batchLimit),
 });
+
+// Persist only the numerical result and token counts. Template clipping is
+// specific to the original Work even when two clipped passages are identical.
+export const cachedResult = numeric.refine(counts);
 
 export function decode(value: unknown, inputs: Prepared[]) {
   const parsed = response.safeParse(value);

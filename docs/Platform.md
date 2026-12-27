@@ -50,6 +50,8 @@ For the pilot, require a nonblank published title for each language. Suppress al
 
 The [D17 service](D17.md) is opt-in and external to the Strapi process. The client uses built-in Node HTTPS and the existing schema dependency. The private model package has its own Python lock. The platform requires no npm dependency, index or schema change for D17. Operator approval of the regional endpoint, credentials and network policy is still required for rollout.
 
+[D18](D18.md) adds private PostgreSQL checkpoints and a vector cache to the synchronization schema. Explicitly rebuild a new Discovery generation for vector testing. Upgrade all writers first and configure D17 on the worker only. Keep the restored viewer and the platform's existing search index separate.
+
 ## Compatibility checks for D10 and D22
 
 The platform accepts up to 500 UTF-16 code units and 100 results per page, defaulting to 20. Discovery accepts 256 UTF-16 code units and at most 48 hits. Route out-of-contract requests through the existing backend before issuing a Discovery request. Do the same for unsupported filters, including Hijri ranges until a mapping is approved. Never truncate a query or drop a filter. A failed visibility check must still fail closed.

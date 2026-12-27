@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { openQueue } from '../../worker/queue.mts';
 import { operate } from '../../worker/operations.mts';
+import { testVectors } from '../vectors.mjs';
 import { testRepair } from './repair.mjs';
 import { testRebuild } from './rebuild.mjs';
 
@@ -208,6 +209,7 @@ export async function testSync(app, Client, node, prefix) {
     assert.equal((await retryState()).dirty, false);
     console.log('D07 five failures, sanitized quarantine, guarded replay and later removal passed');
     await testRebuild(app, worker, client, prefix);
+    await testVectors(app, client);
   } finally {
     await worker?.close();
     await client.close();

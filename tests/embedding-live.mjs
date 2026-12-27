@@ -9,7 +9,8 @@ import { setTimeout as pause } from 'node:timers/promises';
 import plugin from 'strapi-plugin-discovery/strapi-server';
 import { certificate } from './certificate.mjs';
 
-const model = realpathSync(process.argv[2] ?? '.tools/e5-d1287505');
+const worker = process.argv[2] === '--worker';
+const model = realpathSync(process.argv[worker ? 3 : 2] ?? '.tools/e5-d1287505');
 const mount = (from, to) => ['--mount', 'type=bind,source=' + from + ',target=' + to + ',readonly'];
 const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8', timeout: 120000 }).trim();
 const image = 'discovery-e5:d17';
@@ -76,6 +77,11 @@ try {
     assert.ok(Math.abs(Math.hypot(...result.vector) - 1) < 0.0001);
   }
   assert.notDeepEqual(ar.vector, en.vector);
+  if (worker) {
+    execFileSync(process.execPath, ['scripts/harness.mjs', 'worker', '--vectors'], {
+      stdio: 'inherit', env: { ...process.env, DISCOVERY_TEST_EMBEDDING_ENDPOINT: origin },
+    });
+  }
   const logs = docker('logs', id);
   assert.ok(!logs.includes(token) && !/Ottoman|مصحف|PRIVATE/.test(logs));
   console.log('D17 private TLS, real E5 query and passage vectors, masking and truncation passed', client.fingerprint);

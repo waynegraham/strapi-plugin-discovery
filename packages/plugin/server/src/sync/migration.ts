@@ -74,6 +74,25 @@ export async function migrate(db: Core.Strapi['db'], stream: string, prefix: str
         add column if not exists previous_revision_id uuid;
       alter table discovery_sync.generations add column if not exists revision_id uuid,
         add column if not exists codec text not null default 'default';
+      alter table discovery_sync.generations add column if not exists model_fingerprint text;
+      create table if not exists discovery_sync.vector_cache (
+        stream text references discovery_sync.releases, fingerprint text not null, digest text not null,
+        result jsonb not null, created_at timestamptz not null default now(),
+        primary key (stream, fingerprint, digest)
+      );
+      create table if not exists discovery_sync.vector_jobs (
+        stream text not null, tag text not null, document_id text not null,
+        version integer not null, content_hash text not null,
+        ar text, en text, missing integer not null check (missing between 0 and 2),
+        lease uuid, attempts integer not null default 0, due timestamptz not null default now(),
+        primary key (stream, tag, document_id),
+        foreign key (stream, tag) references discovery_sync.generations,
+        check (ar is not null or en is not null)
+      );
+      create index if not exists discovery_vector_pending on discovery_sync.vector_jobs (stream, due)
+        where missing > 0 and attempts < 5;
+      create index if not exists discovery_vector_leases on discovery_sync.vector_jobs (stream, due)
+        where lease is not null;
       alter table discovery_sync.activations add column if not exists revision_id uuid,
         add column if not exists previous_revision_id uuid;
     `);

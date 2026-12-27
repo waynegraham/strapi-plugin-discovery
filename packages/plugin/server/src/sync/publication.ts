@@ -6,6 +6,7 @@ import { publishedReader } from '../projection/reader';
 import { workTemplate } from '../search-core/work-template';
 import { invalidation, syncTarget } from './contract';
 import { migrate } from './migration';
+import { vectorWorker } from './vector-worker';
 import { write } from './write';
 import { captureAuthority } from './authority';
 import { hash, invalidate, links, replaceLinks, state, storedLinks, type Reader } from './state';
@@ -105,9 +106,9 @@ export function publicationSync({ strapi }: { strapi: Core.Strapi }) {
       const record = await readers.get(job.uid)!(job.documentId);
       const client = strapi.plugin('discovery').service('connection').indexingClient();
       if (!client) throw new Error('Indexing unavailable');
-      for (const { index: generation, revisionId } of indices) {
+      for (const { index: generation, revisionId, vectors } of indices) {
         const { config } = await revision(trx, configured(), revisionId);
-        await write(client, { ...job, generation }, record, config.mappingHash);
+        await write(client, { ...job, generation }, record, config.mappingHash, trx, vectors);
       }
       await replaceLinks(trx, key, links(record));
       await trx(state).where(key).update({
@@ -146,6 +147,7 @@ export function publicationSync({ strapi }: { strapi: Core.Strapi }) {
 
   return { enable, enabled: () => !!catalog, target, parse, apply, failed, retry, quarantine,
     ...rebuilds(strapi, readers, configured),
+    vectors: vectorWorker(strapi, readers, configured),
     revisions: revisions(strapi, configured),
     reconcile: () => reconcile(strapi, configured(), readers, false),
     nightly: () => reconcile(strapi, configured(), readers, true),

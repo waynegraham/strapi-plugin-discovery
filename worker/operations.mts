@@ -4,10 +4,16 @@ export type Sync = ReturnType<typeof import('../packages/plugin/server/src/sync/
 export async function operate(sync: Sync, args: string[]) {
   const [command, generation, uid, documentId, version] = args;
   if (command === 'release' && args.length === 1) return sync.release();
-  if ((command === 'rebuild' || command === 'resume') && args.length === 2) {
+  if (command === 'vector-status' && args.length === 2) return sync.vectors.status(generation);
+  if (command === 'vector-quarantine' && args.length === 2) return sync.vectors.quarantine(generation);
+  if (command === 'vector-retry' && args.length === 4 && /^[1-9][0-9]{0,9}$/.test(args[3]))
+    return sync.vectors.retry({ tag: generation, document_id: args[2], version: Number(args[3]) });
+  if (['rebuild', 'resume', 'vector-rebuild'].includes(command) && args.length === 2) {
+    if (command === 'vector-rebuild') await sync.beginVectors(generation);
     if (command === 'rebuild') await sync.begin(generation);
     let progress;
     do { progress = await sync.step(generation); } while (!progress.ready);
+    if (progress.vectors) return sync.vectors.status(generation);
     return { generation, epoch: progress.epoch, ready: true };
   }
   if ((command === 'activate' || command === 'rollback') && args.length === 5 && /^[1-9][0-9]{0,9}$/.test(args[2])) {

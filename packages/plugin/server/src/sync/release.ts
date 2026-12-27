@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { vectorTarget } from './vector-index';
 import { tag } from './contract';
 import type { Sql } from './state';
 
@@ -32,9 +33,13 @@ export async function release(db: Sql, catalog: Catalog, lock?: 'share' | 'updat
 
 export async function writeTargets(trx: Sql, catalog: Catalog) {
   const active = await release(trx, catalog, 'share');
-  const retained = await trx(generations).where({ stream: catalog.stream })
-    .whereRaw('keep_until > clock_timestamp()').select('tag', 'revision_id');
-  return [active, ...retained.map(row => ({
-    index: destination(catalog, row.tag).index, revisionId: z.uuid().parse(row.revision_id),
-  }))];
+  const rows = await trx(generations).where({ stream: catalog.stream })
+    .andWhere(q => q.where({ tag: active.generation }).orWhereRaw('keep_until > clock_timestamp()'))
+    .orderBy('tag');
+  if (!rows.some(row => row.tag === active.generation)) throw new Error('Missing active generation');
+  return rows.map(row => ({
+    index: destination(catalog, row.tag).index,
+    revisionId: row.tag === active.generation ? active.revisionId : z.uuid().parse(row.revision_id),
+    vectors: vectorTarget(catalog.stream, row),
+  }));
 }

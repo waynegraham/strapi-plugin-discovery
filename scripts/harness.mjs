@@ -83,6 +83,8 @@ try {
     DISCOVERY_TEST_INDEX: project + '-smoke',
     DISCOVERY_TEST_SYNC: mode === 'worker' || mode === 'start' ? '1' : '0',
     DISCOVERY_ENGINE_VERSION: version,
+    DISCOVERY_TEST_EMBEDDING_ENDPOINT: mode === 'worker' && process.argv[3] === '--vectors'
+      ? process.env.DISCOVERY_TEST_EMBEDDING_ENDPOINT : undefined,
   };
   const entry = compat ? 'tests/compat/run.mjs' : 'scripts/host.mjs';
   const child = spawn(process.execPath, [resolve(entry), mode], {

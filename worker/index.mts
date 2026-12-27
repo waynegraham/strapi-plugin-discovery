@@ -11,6 +11,7 @@ process.once('disconnect', () => { stopping = true; });
 let worker;
 let scan: Promise<void> | undefined;
 let nextCheck = 0;
+let inference: Promise<void> | undefined;
 try {
   await app.load();
   const sync = app.plugin('discovery').service<Sync>('publicationSync');
@@ -20,6 +21,20 @@ try {
   } else {
     worker = await openQueue(app);
     app.log.info('Discovery publication worker ready');
+    if (app.plugin('discovery').service('embedding').enabled()) {
+      inference = (async () => {
+        while (!stopping) {
+          try {
+            const result = await sync.vectors.process();
+            if (result === 'quarantined') app.log.error('Discovery vector job quarantined');
+            if (result === 'idle') await delay(500);
+          } catch {
+            app.log.error('Discovery vector polling failed. Retrying.');
+            await delay(2000);
+          }
+        }
+      })();
+    }
   }
   while (worker && !stopping) {
     if (!scan && Date.now() >= nextCheck) {
@@ -48,6 +63,8 @@ try {
   console.error('Discovery worker or operator command failed. Check the target, release epoch and job state.');
   process.exitCode = 1;
 } finally {
+  stopping = true;
+  await inference;
   await scan;
   await worker?.close();
   await app.destroy();

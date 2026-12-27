@@ -308,11 +308,11 @@ Generate separate locale vectors asynchronously with digest caching and resumabl
 
 ### Acceptance criteria
 
-- [ ] Identical text skips inference and edits invalidate affected vectors.
-- [ ] Delayed inference cannot restore withdrawn text or overwrite newer generation.
-- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+- [x] Identical text skips inference and edits invalidate affected vectors.
+- [x] Delayed inference cannot restore withdrawn text or overwrite newer generation.
+- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
-See Technical-Specification.md and Roadmap.md for contracts and release gates.
+See the [D18 operator guide and evidence](docs/D18.md), [operator tests](tests/vectors.test.mjs), [publication and recovery tests](tests/vectors.mjs) and [real model worker probe](scripts/example-worker.mjs).
 
 ## [D19] Evaluate semantic retrieval and select model
 

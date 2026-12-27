@@ -9,6 +9,8 @@ import { publishedIds } from './reconcile';
 import { destination, generations, release, releases, type Catalog } from './release';
 import { state, type Reader, type Sql } from './state';
 import { validate } from './validate';
+import { fingerprint } from '../search-core/embeddings';
+import { checkModel, vectorMapping, vectorTarget, type VectorTarget } from './vector-index';
 import { write } from './write';
 import { actor, candidate, checkParent, codec, Conflict, parent, reason, revision, validateFields } from './revisions';
 
@@ -33,11 +35,12 @@ async function checkCodec(client: Client, index: string, expected: z.infer<typeo
   if (!settings || (settings.codec ?? 'default') !== expected) throw new Conflict('Incompatible index codec');
 }
 
-async function checkIndex(client: Client, index: string, catalog: Catalog, id: string | null) {
+async function checkIndex(client: Client, index: string, catalog: Catalog, id: string | null, vectors: VectorTarget) {
   const { body } = await client.indices.getMapping({ index });
   const meta = body[index]?.mappings?._meta;
   if (meta?.mappingHash !== catalog.mappingHash || (id && meta.buildId !== id))
     throw new Error('Incompatible or unowned generation');
+  checkModel(meta, vectors);
 }
 
 async function ensureAlias(client: Client, index: string, name: string, create: boolean) {
@@ -56,10 +59,10 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
     const target = destination(catalog, tag.parse(value));
     const client: Client = strapi.plugin('discovery').service('connection').indexingClient();
     if (!client) throw new Error('Indexing unavailable');
-    return { catalog, target, client, key: { stream: catalog.stream, tag: target.generation } };
+    return { catalog, target, client, vectors: undefined as VectorTarget, key: { stream: catalog.stream, tag: target.generation } };
   }
 
-  async function begin(value: unknown, revisionId?: string) {
+  async function reserve(value: unknown, revisionId: string | undefined, vectors: boolean) {
     const { catalog, key, target, client } = context(value);
     if (db.inTransaction()) throw new Error('Generation operations require their own transaction');
     if ((await client.indices.exists({ index: target.index })).body ||
@@ -75,7 +78,7 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
       const last = await trx(events).where({ generation: key.stream }).orderBy('id', 'desc').first('id');
       const watermark = String(last?.id ?? 0);
       await trx(generations).insert({ ...key, watermark, base_epoch: current.epoch, build_id: randomUUID(),
-        revision_id: selected.id, codec: selected.config.codec });
+        revision_id: selected.id, codec: selected.config.codec, model_fingerprint: vectors ? fingerprint : null });
       return { generation: key.tag, watermark, epoch: current.epoch };
     });
   }
@@ -89,7 +92,7 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
       const saved = await trx(state).where({ generation: catalog.stream, uid, document_id: id }).first('desired');
       const version = z.int32().positive().parse(saved?.desired ?? 1);
       await write(client, { generation: target.index, uid, documentId: id, version },
-        await read(id), catalog.mappingHash);
+        await read(id), catalog.mappingHash, trx, ctx.vectors);
     }
   }
 
@@ -98,7 +101,7 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
     const ctx = context(value);
     if (db.inTransaction()) throw new Error('Generation operations require their own transaction');
     const { catalog, target, key, client } = ctx;
-    return db.transaction(async ({ trx }) => {
+    const progress = await db.transaction(async ({ trx }) => {
       await trx.raw('set transaction isolation level repeatable read');
       const current = await release(trx, catalog, 'share');
       const saved = await trx(generations).where(key).forUpdate().first();
@@ -109,15 +112,20 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
       if (config.codec !== row.codec)
         throw new Conflict('Incompatible revision');
       ctx.catalog = { ...catalog, mappingHash: config.mappingHash };
+      ctx.vectors = vectorTarget(key.stream, saved);
       if (!row.prepared && !(await client.indices.exists({ index: target.index })).body) {
         const template = workTemplate(catalog.prefix, config.analysis).body.template;
         await client.indices.create({ index: target.index, body: {
           ...template,
-          settings: { ...template.settings, codec: row.codec },
-          mappings: { ...template.mappings, _meta: { ...template.mappings._meta, buildId: row.build_id } },
+          settings: { ...template.settings, codec: row.codec, ...(ctx.vectors && { 'index.knn': true }) },
+          mappings: { ...template.mappings,
+            ...(ctx.vectors && { _source: vectorMapping._source,
+              properties: { ...template.mappings.properties, ...vectorMapping.properties } }),
+            _meta: { ...template.mappings._meta, buildId: row.build_id,
+              ...(ctx.vectors && vectorMapping.metadata) } },
         } });
       }
-      await checkIndex(client, target.index, ctx.catalog, row.build_id);
+      await checkIndex(client, target.index, ctx.catalog, row.build_id, ctx.vectors);
       await checkCodec(client, target.index, row.codec);
       if (!row.prepared) {
         for (const uid of readers.keys()) {
@@ -133,7 +141,24 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
       if (batch.length) await trx(pending).where(key).whereIn(['uid', 'document_id'],
         batch.map(item => [item.uid, item.document_id])).delete();
       const ready = !(await trx(pending).where(key).first());
-      return { generation: key.tag, epoch: current.epoch, copied: batch.length, ready };
+      return { generation: key.tag, epoch: current.epoch, copied: batch.length, ready, ...(ctx.vectors && { vectors: true }) };
+    });
+    if (!ctx.vectors || !progress.ready) return progress;
+    // Take a short barrier only to checkpoint journal keys. Copy and model
+    // calls stay outside it. Advancing the cursor and enqueuing are atomic.
+    return db.connection.transaction(async trx => {
+      const current = await release(trx, catalog, 'update');
+      if (current.epoch !== progress.epoch) throw new Conflict('Stale rebuild');
+      const { watermark } = await trx(generations).where(key).first();
+      const last = await trx(events).where({ generation: key.stream }).where('id', '>', watermark)
+        .orderBy('id', 'desc').first('id');
+      if (last) {
+        await trx.raw(`insert into discovery_sync.backfill (stream, tag, uid, document_id)
+          select distinct ?::text, ?::text, uid, document_id from discovery_sync.events
+          where generation = ? and id > ? on conflict do nothing`, [key.stream, key.tag, key.stream, watermark]);
+        await trx(generations).where(key).update({ watermark: last.id });
+      }
+      return { ...progress, ready: !await trx(pending).where(key).first() };
     });
   }
 
@@ -181,7 +206,8 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
       } else if (!same && !(await trx(generations).where(key)
         .whereRaw('keep_until > clock_timestamp()').first())) throw new Conflict('Rollback unavailable');
 
-      await checkIndex(client, target.index, ctx.catalog, row.build_id);
+      ctx.vectors = vectorTarget(key.stream, saved);
+      await checkIndex(client, target.index, ctx.catalog, row.build_id, ctx.vectors);
       await checkCodec(client, target.index, row.codec);
       let replayed = 0;
       if (activating) {
@@ -192,7 +218,7 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
         await copy(trx, ctx, changes);
         replayed = changes.length;
       }
-      const report = same ? {} : await validate(strapi, trx, readers, client, target.index, ctx.catalog);
+      const report = same ? {} : await validate(strapi, trx, readers, client, target.index, ctx.catalog, ctx.vectors);
       await ensureAlias(client, target.index, target.alias, activating);
 
       const next = { active: generation, previous: current.generation, epoch: epoch + 1,
@@ -215,7 +241,9 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
     // The immutable UUID pins this lookup even if another transaction
     // advances the pointer after the first SELECT.
     const selected = await revision(db.connection, catalog, current.revisionId);
-    return Object.freeze({ ...current, mappingHash: selected.config.mappingHash, config: selected.config });
+    const generation = await db.connection(generations).where({ stream: catalog.stream, tag: current.generation }).first();
+    return Object.freeze({ ...current, ...(vectorTarget(catalog.stream, generation) && { modelFingerprint: fingerprint }),
+      mappingHash: selected.config.mappingHash, config: selected.config });
   }
 
   async function languageTarget(id?: string) {
@@ -246,7 +274,9 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
   }
 
   return {
-    begin, step, release: resolve, languageTarget,
+    begin: (value: unknown, revisionId?: string) => reserve(value, revisionId, false),
+    beginVectors: (value: unknown, revisionId?: string) => reserve(value, revisionId, true),
+    step, release: resolve, languageTarget,
     switchRelease: async (input: unknown) => commit(decision.parse(input)),
     publish: (input: unknown, user: string) => commit({ ...publication.parse(input),
       operation: 'publish', actor: actor.parse(user) }),
