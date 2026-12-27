@@ -7,6 +7,8 @@ import { workSearch } from './work-search';
 import { catalogSearch } from './api/search';
 import { discovery } from './api/controller';
 import { releases } from './api/releases';
+import { laboratory } from './api/lab';
+import { evaluate, querySet } from './search-core/evaluation';
 
 type Context = { strapi: Core.Strapi };
 const actions = {
@@ -47,7 +49,9 @@ export default {
   async destroy({ strapi }: Context) {
     await strapi.plugin('discovery').service('connection').close();
   },
-  services: { connection, workProjection, publicationSync, workSearch, catalogSearch, workMapping: () => ({ template: workTemplate }) },
+  services: { connection, workProjection, publicationSync, workSearch, catalogSearch, laboratory,
+    evaluation: () => ({ evaluate, importSet: (value: unknown) => querySet.parse(value) }),
+    workMapping: () => ({ template: workTemplate }) },
   controllers: {
     discovery,
     releases,
@@ -76,6 +80,9 @@ export default {
       routes: [
         adminRoute('view', '/status', 'overview.read'),
         adminRoute('view', '/preview', 'discovery.preview', 'POST'),
+        adminRoute('judge', '/lab/import', 'discovery.importSet', 'POST', true),
+        adminRoute('judge', '/lab/compare', 'discovery.compare', 'POST', true),
+        adminRoute('judge', '/lab/run', 'discovery.runLab', 'POST', true),
         adminRoute('view', '/languages', 'discovery.languages'),
         adminRoute('edit', '/vocabulary', 'discovery.vocabulary', 'GET', true),
         adminRoute('edit', '/profiles', 'discovery.profiles', 'GET', true),

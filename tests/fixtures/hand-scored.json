@@ -1,0 +1,19 @@
+{
+  "release": "r1", "corpusVersion": "synthetic-v1", "querySetVersion": "hand-v1",
+  "activeId": "control", "draftId": "ideal",
+  "queries": [
+    {
+      "split": "dev", "family": "amber", "id": "one", "language": "en", "task": "thematic", "query": "amber",
+      "active": ["a","b","c"], "draft": ["b","d","a"],
+      "judgments": [
+        {"documentId":"a","grade":1}, {"documentId":"b","grade":3},
+        {"documentId":"c","grade":0}, {"documentId":"d","grade":2}
+      ]
+    },
+    {
+      "split": "dev", "family": "amber", "id": "two", "language": "ar", "task": "cross-language",
+      "direction": "ar-en", "query": "كهرمان", "active": [], "draft": [],
+      "judgments": [{"documentId":"b","grade":3}]
+    }
+  ]
+}

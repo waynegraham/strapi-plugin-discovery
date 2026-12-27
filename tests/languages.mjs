@@ -41,6 +41,9 @@ export async function testLanguages(app, origin, client, admin) {
   await request('languages/drafts', { ...save, mappingHash: active.mappingHash }, 400);
   await request('revisions', { parent, epoch, config: { ...active.config, analysis } }, 409);
   const draft = await request('languages/drafts', save);
+  const lab = (status = 200) => request('lab/compare', { selection: { ...draft, locale: 'ar' },
+    corpusVersion: 'analyzer-v1', querySetVersion: 'terms-v1',
+    example: { id: 'one', family: 'books', query: 'الكتب', language: 'ar', task: 'morphology', split: 'dev' } }, status);
   const status = () => request('languages?revision=' + draft.revision);
   assert.equal((await status()).ready, false);
   const generation = 'g13';
@@ -56,12 +59,14 @@ export async function testLanguages(app, origin, client, admin) {
     await request('releases/stage', { ...draft, generation });
     await inspect({ ...ar, ...draft }, 409);
     assert.equal((await sync.step(generation, 1)).ready, false);
+    await lab(409);
     await inspect({ ...ar, ...draft }, 409);
     assert.equal(calls, 0);
     await inspect(ar, 503);
   } finally { read.indices.analyze = original; }
   while (!(await sync.step(generation)).ready) { /* drain checkpoints */ }
   assert.equal((await status()).ready, true);
+  assert.equal((await lab()).revision, draft.revision);
   // Even a sibling with identical analysis cannot borrow this build.
   const sibling = await request('languages/drafts', save);
   await request('revisions/submit', sibling);

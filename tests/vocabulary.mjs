@@ -61,6 +61,13 @@ export async function testVocabulary(app, origin, client, admin, search) {
   assert.equal((await api('vocabulary/preview', { ...preview, rules: [...rules, rule('Record', 'Leaf')] }, 400))
     .error.code, 'vocabulary_cycle');
   const draft = await api('vocabulary/drafts', save);
+  const lab = await api('lab/compare', { selection: { ...draft, locale: 'en' },
+    corpusVersion: 'voc-v1', querySetVersion: 'rules-v1',
+    example: { id: 'leaf', family: 'leaf', query: 'Leaf', language: 'en', task: 'names', split: 'dev' } });
+  assert.deepEqual(lab.active.items, []);
+  assert.equal(lab.draft.items[0].documentId, a.id);
+  assert.ok(lab.draft.items[0].signals.some(s => s.term === 'Folio' && s.ruleId === documentId));
+  assert.doesNotMatch(JSON.stringify(lab), /Reviewer note|admin:/);
   const saved = await sync.revisions.read(draft.revision);
   assert.match(saved.config.vocabulary.rules[0].reviewer, /^admin:\d+$/);
   assert.equal(saved.config.vocabulary.rules[4].reviewer, null);

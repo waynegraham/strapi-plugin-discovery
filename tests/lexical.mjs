@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import frozen from './fixtures/lexical-baseline-v1.json' with { type: 'json' };
 import fixture from './fixtures/lexical.json' with { type: 'json' };
 
 function metrics(ranks) {
@@ -57,6 +58,7 @@ export async function testLexical(app, client, prefix) {
   assert.equal(twins.items[0].score, twins.items[1].score);
 
   const ranks = {};
+  const queries = [];
   for (const [script, query, expected] of fixture.judgments) {
     const baseline = await client.search({ index: alias, body: {
       query: { multi_match: { query, fields: ['title.ar', 'title.en'] } },
@@ -66,6 +68,10 @@ export async function testLexical(app, client, prefix) {
     const result = await service.search({ query });
     assert.equal(result.script, script);
     const ranked = result.items.map(item => item.documentId);
+    queries.push({ id: 'q' + (queries.length + 1), family: expected, split: 'dev',
+      language: script, task: script === 'mixed' ? 'mixed-script' : 'known-item', query,
+      active: ranked, draft: ids, judgments: [...new Set([expected, ...ranked, ...ids])]
+        .map(documentId => ({ documentId, grade: documentId === expected ? 3 : 0 })) });
     assert.equal(ranked[0], expected, query);
     assert.equal(ranked.filter(id => id === expected).length, 1);
     if (script === 'mixed') assert.deepEqual(ranked, [expected]);
@@ -75,6 +81,11 @@ export async function testLexical(app, client, prefix) {
   }
   for (const [script, { control, planned }] of Object.entries(ranks))
     console.log('D09', fixture.id, script, 'titles-v1', metrics(control), service.profile.id, metrics(planned));
+  const capture = { corpusVersion: fixture.id, querySetVersion: 'lexical-14-v1', release: 'd09-v1',
+    activeId: service.profile.id, draftId: 'titles-v1', queries };
+  assert.deepEqual(capture, frozen, 'D16 lexical baseline changed');
+  const report = plugin.service('evaluation').evaluate(capture);
+  assert.deepEqual(report.overall.active, { ndcg10: 1, mrr: 1, recall20: 1, zero: 0 });
 
   const collision = await check('علي', ['person', 'preposition']);
   const explain = await client.search({ index: alias, body: {

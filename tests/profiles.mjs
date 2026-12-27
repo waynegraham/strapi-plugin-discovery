@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { login } from './access.mjs';
+import { testLab } from './lab.mjs';
 
 export async function testProfiles(app, origin, client, search) {
   const plugin = app.plugin('discovery');
@@ -79,6 +80,7 @@ export async function testProfiles(app, origin, client, search) {
   const short = { ...ranking, candidateLimit: 1 };
   assert.equal((await preview({ ranking: short })).items.length, 1);
   assert.equal((await api('revisions/submit', draft)).impact, 'query');
+  const lab = await testLab(app, origin, draft, release, a, b);
   assert.deepEqual(order(await search({ query: 'Amber' })), [a, b]);
   const limited = await api('profiles/drafts', { ...base, ranking: short });
   await api('revisions/submit', limited);
@@ -92,11 +94,13 @@ export async function testProfiles(app, origin, client, search) {
   assert.equal(live.meta.total, 2);
   assert.doesNotMatch(JSON.stringify(live), /signals|boost|ranking|score|fusion|profileId/);
   await preview(draft, 409);
+  await lab.stale();
   await api('releases/rollback', { parent: limited.revision, epoch: epoch + 1, generation: active.generation,
     reason: 'Restore pilot profile' });
   assert.deepEqual(order(await search({ query: 'Amber' })), [a, b]);
   await works.update({ documentId: b, status: 'published', data: { titleAr: null, descriptionAr: null } });
   const stale = await preview({ query: 'كهرمان', release: 'r' + (epoch + 2), ranking });
   assert.deepEqual(order(stale), [a]);
+  await lab.withdrawn();
   console.log('D15 typed controls, immutable preview, explanations, candidate window, full totals and rollback passed');
 }

@@ -22,7 +22,7 @@ if (mode === 'start' || mode === 'worker') {
     const token = await runSmoke(app, origin);
     if (mode === 'browser') {
       const { verifyOverview } = await import('../tests/browser.mjs');
-      await verifyOverview(origin, token, app);
+      await verifyOverview(origin, app);
     }
     if (mode === 'editor') {
       const { verifyEditor } = await import('../tests/browser.mjs');

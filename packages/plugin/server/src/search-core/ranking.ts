@@ -28,6 +28,8 @@ export const defaults: Ranking = {
   language: 'auto', candidateLimit: 100, fusion: { preset: 'balanced', ...presets.balanced },
 };
 export type Signal = {
+  term?: string;
+  ruleId?: string;
   field: keyof Ranking['boosts'] | 'identifier';
   language?: 'ar' | 'en';
   boost: number;

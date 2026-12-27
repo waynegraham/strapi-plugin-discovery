@@ -42,6 +42,7 @@ export async function checkAccess(app, origin, admin) {
       ['view', 'POST', '/languages/analyze'], ['all', 'POST', '/languages/drafts'],
       ['all', 'GET', '/vocabulary'], ['all', 'GET', '/vocabulary/groups'],
       ['all', 'GET', '/profiles'], ['all', 'POST', '/profiles/preview'], ['all', 'POST', '/profiles/drafts'],
+      ['all', 'POST', '/lab/import'], ['all', 'POST', '/lab/compare'], ['all', 'POST', '/lab/run'],
       ['all', 'POST', '/vocabulary/preview'], ['all', 'POST', '/vocabulary/drafts'],
       ['view', 'GET', '/releases'], ['view', 'GET', '/revisions'],
       ['edit', 'POST', '/revisions'], ['edit', 'POST', '/revisions/submit'],
@@ -52,7 +53,7 @@ export async function checkAccess(app, origin, admin) {
         method, headers: token ? { Authorization: 'Bearer ' + token } : {},
       });
       const expected = !token ? 401 : grant !== 'all' && grant !== action ? 403
-        : path.endsWith('/analyze') || (/^\/(vocabulary|profiles)\//.test(path) && method === 'POST') ? 400 : 404;
+        : path.endsWith('/analyze') || (/^\/(vocabulary|profiles|lab)\//.test(path) && method === 'POST') ? 400 : 404;
       assert.equal(response.status, expected, grant + ' accessing ' + method + ' ' + path);
       if (expected === 404) assert.equal((await response.json()).error.code, 'unavailable');
     }
@@ -76,6 +77,6 @@ export async function checkAccess(app, origin, admin) {
       else assert.doesNotMatch(await response.text(), /127\.0\.0\.1|authorization:|password/i);
     }
   }
-  console.log('Passed 208 direct route checks across five independent Discovery actions.');
+  console.log('Passed 232 direct route checks across five independent Discovery actions.');
   return accounts;
 }

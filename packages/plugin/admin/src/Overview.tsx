@@ -7,6 +7,7 @@ import { Fields } from './Fields';
 import { Languages } from './Languages';
 import { Vocabulary } from './Vocabulary';
 import { Profiles } from './Profiles';
+import { Lab } from './Lab';
 import { useIntl } from 'react-intl';
 import en from './translations/en.json';
 import { Playground } from './Playground';
@@ -20,12 +21,14 @@ export default function Overview() {
   const label: Label = key => formatMessage({ id: key, defaultMessage: en[key] });
   const { get } = useFetchClient();
   const { allowedActions } = useRBAC([{ action: 'plugin::discovery.edit', subject: null },
+    { action: 'plugin::discovery.judge', subject: null },
     { action: 'plugin::discovery.operate', subject: null }]);
   const [params, navigate] = useSearchParams();
   const editing = allowedActions.canEdit && params.get('view') === 'fields';
   const languages = params.get('view') === 'languages';
   const vocabulary = allowedActions.canEdit && params.get('view') === 'vocabulary';
   const profiles = allowedActions.canEdit && params.get('view') === 'profiles';
+  const lab = allowedActions.canJudge && params.get('view') === 'lab';
   const [status, setStatus] = useState<Status>('checking');
   const check = useCallback(async () => {
     setStatus('checking');
@@ -43,7 +46,7 @@ export default function Overview() {
         <div className="intro">
           <h1>{label('discovery.heading')}</h1>
           <div className="languages sections" role="group" aria-label={label('discovery.heading')}>
-            <button aria-pressed={!editing && !languages && !vocabulary && !profiles} onClick={() => navigate({})}>
+            <button aria-pressed={!editing && !languages && !vocabulary && !profiles && !lab} onClick={() => navigate({})}>
               <Search />{label('discovery.play')}</button>
             <button aria-pressed={languages} onClick={() => navigate({ view: 'languages' })}>
               <Globe />{label('discovery.languages')}</button>
@@ -51,6 +54,8 @@ export default function Overview() {
               <Book />{label('discovery.vocabulary')}</button>}
             {allowedActions.canEdit && <button aria-pressed={!!profiles} onClick={() => navigate({ view: 'profiles' })}>
               <Graph />{label('discovery.profiles')}</button>}
+            {allowedActions.canJudge && <button aria-pressed={!!lab} onClick={() => navigate({ view: 'lab' })}>
+              <ChartIcon />{label('discovery.lab')}</button>}
             {allowedActions.canEdit && <button aria-pressed={!!editing} onClick={() => navigate({ view: 'fields' })}>
               <SlidersHorizontal />{label('discovery.fields')}</button>}
           </div>
@@ -65,9 +70,14 @@ export default function Overview() {
       </header>
       {languages ? <Languages label={label} edit={allowedActions.canEdit} operate={allowedActions.canOperate} />
         : vocabulary ? <Vocabulary label={label} locale={locale === 'ar' ? 'ar' : 'en'} />
-        : profiles ? <Profiles label={label} locale={locale === 'ar' ? 'ar' : 'en'} />
+        : profiles ? <Profiles label={label} locale={locale === 'ar' ? 'ar' : 'en'} judge={allowedActions.canJudge} />
+        : lab ? <Lab label={label} locale={locale === 'ar' ? 'ar' : 'en'} />
         : editing ? <Fields label={label} locale={locale === 'ar' ? 'ar' : 'en'} />
         : <Playground label={label} locale={locale === 'ar' ? 'ar' : 'en'} />}
     </Screen>
   </Main>;
+}
+
+function ChartIcon() {
+  return <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 17V9h4v8zm6 0V3h4v14zm6 0V6h4v11z" /></svg>;
 }

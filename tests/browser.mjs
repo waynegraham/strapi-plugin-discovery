@@ -115,13 +115,23 @@ export async function verifyEditor(origin, token) {
     await profile.getByRole('button', { name: 'Submitted for review' }).waitFor();
     assert.deepEqual(await config(), original);
     console.log('D15 candidate validation, immutable draft preview, save, reopen and submit passed');
+    await profile.getByRole('button', { name: 'Compare in Lab' }).press('Enter');
+    const lab = page.locator('.lab');
+    assert.equal(await lab.locator('.uuid').inputValue(), revision);
+    const comparing = page.waitForResponse(origin + '/discovery/lab/compare');
+    await lab.locator('.search input').press('Enter');
+    assert.equal((await (await comparing).json()).revision, revision);
+    await lab.locator('.lanes').waitFor();
+    assert.deepEqual(await config(), original);
+    console.log('D16 immutable profile handoff passed');
   } finally { await browser.close(); }
 }
 
-export async function verifyOverview(origin, token, app) {
+export async function verifyOverview(origin, app) {
   // Each locale exercises a complete editing session with its own admin quota.
   const role = await app.db.query('admin::role').findOne({ where: { code: 'strapi-super-admin' } });
   const arabicToken = await login(app, origin, role);
+  const englishToken = await login(app, origin, role);
   const output = new URL('../test-results/', import.meta.url);
   await mkdir(output, { recursive: true });
   const browser = await chromium.launch();
@@ -138,7 +148,7 @@ export async function verifyOverview(origin, token, app) {
         localStorage.setItem('jwtToken', JSON.stringify(token));
         localStorage.setItem('isLoggedIn', 'true');
         localStorage.setItem('strapi-admin-language', locale);
-      }, { token: locale === 'ar' ? arabicToken : token, locale });
+      }, { token: locale === 'ar' ? arabicToken : englishToken, locale });
       await page.goto(origin + '/admin/plugins/discovery');
       const button = page.getByRole('button', { name: action, exact: true });
       try {
@@ -296,6 +306,49 @@ export async function verifyOverview(origin, token, app) {
         assert.equal(await profile.locator('[name=exactTitle]').inputValue(), '10');
         await page.setViewportSize({ width: 1280, height: 800 });
         console.log(locale, 'D15 keyboard, RTL, disabled modes, preset totals and explained ranking preview passed');
+        await page.setViewportSize({ width: 1440, height: 1420 });
+        await main.locator('.sections button').nth(4).press('Enter');
+        const lab = main.locator('.lab');
+        const labQuery = lab.locator('.search input');
+        await labQuery.fill(locale === 'ar' ? 'حبر' : 'gold');
+        await labQuery.press('Tab');
+        assert.ok(await lab.locator('.search button').evaluate(el => el === document.activeElement));
+        await page.keyboard.press('Enter');
+        const firstGrade = lab.locator('.active .grade').first();
+        await firstGrade.waitFor();
+        const columns = lab.locator('.lanes > section');
+        assert.equal((await columns.first().boundingBox()).x > (await columns.last().boundingBox()).x, locale === 'ar');
+        assert.match(await lab.locator('.active .record .code[dir=ltr]').first().textContent(), /^MS-/);
+        assert.ok(await lab.locator('.move').count() > 0);
+        await firstGrade.press('End');
+        assert.equal(await firstGrade.inputValue(), '3');
+        await lab.locator('.actions .reset').first().press('Enter');
+        await lab.locator('.feedback').filter({ hasText: locale === 'ar' ? 'تم حفظ' : 'Grades saved' }).waitFor();
+        await lab.locator('.hideRanks input').press('Space');
+        await lab.locator('.pool').waitFor();
+        assert.equal(await lab.locator('.rank').count(), 0);
+        assert.equal(await lab.locator('.pool option:checked[value="3"]').count(), 1);
+        await lab.locator('.hideRanks input').press('Space');
+        await lab.locator('.actions .reset').last().press('Enter');
+        await lab.locator('.measures').waitFor();
+        await page.mouse.move(12, 770);
+        await page.screenshot({ path: fileURLToPath(new URL('lab-' + locale + '.png', output)), animations: 'disabled', fullPage: true });
+        const downloading = page.waitForEvent('download');
+        await lab.locator('.baseline button').press('Enter');
+        assert.match((await downloading).suggestedFilename(), /^lexical-manual-v1-.*\.json$/);
+        const example = { id: 'one', query: 'MS-1200', family: 'codes', language: 'en', task: 'known', split: 'dev' };
+        const data = { querySetVersion: 'set-v1', corpusVersion: 'snapshot-v1', queries: [example,
+          { ...example, id: 'two', query: 'hidden', family: 'other', split: 'blind' }] };
+        await lab.locator('input[type=file]').setInputFiles({
+          name: 'queries.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)),
+        });
+        await lab.locator('.search select').waitFor();
+        assert.equal(await lab.locator('.search option').count(), 1);
+        assert.doesNotMatch(await lab.innerText(), /hidden/);
+        await lab.locator('.search button').press('Enter');
+        await lab.locator('.active .grade').waitFor();
+        console.log(locale, 'D16 keyboard, mirrored columns, pool, grade, import and download passed');
+        await page.setViewportSize({ width: 1280, height: 800 });
         await main.locator('.sections button').last().focus();
         await page.keyboard.press('Enter');
         const editor = main.locator('.editor');

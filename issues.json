@@ -73,7 +73,7 @@
   },
   {
     "title": "[D16] Build Search Lab and freeze lexical baseline",
-    "body": "Milestone M3 · Depends on D12, D13, D15\n\nCompare top ten, collect grades, import query sets and calculate offline metrics.\n\n### Acceptance criteria\n\n- [ ] Hand-scored fixture verifies nDCG, MRR and recall including empty results.\n- [ ] Export versioned baseline by language and task with blind split isolated.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
+    "body": "Milestone M3 · Depends on D12, D13, D15\n\nCompare top ten, collect grades, import query sets and calculate offline metrics.\n\n### Acceptance criteria\n\n- [x] Hand-scored fixture verifies nDCG, MRR and recall including empty results.\n- [x] Export versioned baseline by language and task with blind split isolated.\n- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee the [D16 Lab, contracts and screenshots](docs/D16.md), [frozen lexical baseline](docs/lexical-baseline-v1.json), [offline metric tests](tests/evaluation.test.mjs), [reviewer integration](tests/lab.mjs) and [browser tests](tests/browser.mjs)."
   },
   {
     "title": "[D17] Implement private embedding provider",

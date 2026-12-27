@@ -33,7 +33,7 @@ PostgreSQL migrations own these logical records. Use UUIDs, UTC timestamps and u
 - revision(id, collection, parent, schemaVersion, configJSON, digest, author, state). Freeze on submission. Store rules and field selections in the snapshot. Require the expected parent on publish, returning 409 on conflicting edits.
 - generation(id, collection, physicalIndex, mappingHash, modelFingerprint, watermark, state). A release binds one revision to one generation. Audit every activation with actor, time, reason and previous release.
 - sync(collection, documentId, desiredVersion, appliedVersion, contentHash, dirty, lastError). Unique by work. Track dependencies by related UID and documentId. Maintain an event journal for rebuild replay.
-- judgment(queryId, workId, reviewer, grade, corpusVersion) and run(release, corpusVersion, querySetVersion, metrics, timestamp). Store curated test queries separately from public telemetry.
+- judgment(queryId, workId, reviewer, grade, corpusVersion) and run(release, corpusVersion, querySetVersion, metrics, timestamp). Store curated test queries separately from public telemetry. [D16](D16.md) keeps query text in curator-managed files and persists scoped judgments and immutable aggregate reports in the host’s private `discovery_lab` schema.
 
 ## 3. Projection and publication
 
@@ -106,7 +106,7 @@ GET /api/discovery/config returns public labels, facet order, modes and limits. 
 | [Languages (D13)](D13.md) | Compare exact, normalized, folded and stemmed tokens against their original text. Configure Arabic normalization, Latin folding and protected terms. Require a completed generation bound to the revision for changed analysis. |
 | [Vocabulary (D14)](D14.md) | Snapshot published Search Term Groups, manage scoped rules, preview up to eight one-hop expansions and reject cycles and duplicates. |
 | [Relevance profiles (D15)](D15.md) | Edit five lexical boosts, language preference and K. Validate preset or custom fusion weights for D20. Preview matched fields and scores by immutable draft ID. |
-| Search Lab (D16) | Extend the playground to compare active and draft top ten side by side. Show rank changes, matched terms, rule IDs, branch ranks, timing and degradations. Record grades 0–3. |
+| [Search Lab (D16)](D16.md) | Compare active and draft top ten, inspect rank changes, matched query terms, rule IDs, branch ranks and timing, grade 0–3 and export development metrics. Lexical failures stop comparison. Hybrid degradation reporting follows D20. |
 | Releases | Show semantic diff, rebuild cost category, test results, approvals, job state and rollback target. |
 
 [D03](D03.md) registers server-enforced actions for view, judge, edit, publish and operate. The overview uses the read identity and the operations check uses the indexing identity. Apply the corresponding permission directly to every future handler. Editors cannot activate releases. Operators cannot change relevance through retry routes. Admin preview uses published corpus only. Support keyboard operation, focus management, translated errors, RTL layout and bidi isolation for identifiers. Never mirror codes.

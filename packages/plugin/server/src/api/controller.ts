@@ -13,6 +13,8 @@ import { analyze, languages, sample, selection } from './languages';
 import { terms, InvalidVocabulary, previewTerms, saveTerms } from './vocabulary';
 import { z } from 'zod';
 import { profiles, previewProfile, saveProfile } from './profiles';
+import { comparison, batch, type laboratory } from './lab';
+import { querySet } from '../search-core/evaluation';
 
 function fail(ctx: Context, status: number, code: string) {
   ctx.status = status;
@@ -21,6 +23,7 @@ function fail(ctx: Context, status: number, code: string) {
 
 export function discovery({ strapi }: { strapi: Core.Strapi }) {
   const plugin = () => strapi.plugin('discovery');
+  const lab = () => plugin().service<ReturnType<typeof laboratory>>('laboratory');
   const sessions = new Map<string, { digest: string; expires: number }>();
   const rates = new Map<string, { count: number; expires: number }>();
 
@@ -119,6 +122,9 @@ export function discovery({ strapi }: { strapi: Core.Strapi }) {
   }
 
   return {
+    importSet: editorAction(querySet, body => body),
+    compare: editorAction(comparison, (body, user) => lab().compare(body, user)),
+    runLab: editorAction(batch, (body, user) => lab().run(body, user)),
     vocabulary: editorAction(selection, body => terms(strapi).inspect(body.revision)),
     termGroups: editorAction(z.strictObject({}), () => terms(strapi).groups()),
     previewVocabulary: editorAction(previewTerms, (body, user) => terms(strapi).preview(body, user)),

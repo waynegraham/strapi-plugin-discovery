@@ -36,16 +36,22 @@ Promise<{ info: LanguageInfo; target?: Target } | null> {
   return { target, info: { ...info, analysis, ready: !!target } };
 }
 
-export async function analyze(strapi: Core.Strapi, request: z.infer<typeof sample>) {
-  const { revision, language, release, text } = request;
-  const selected = await languages(strapi, revision);
-  if (!selected?.target || selected.info.release !== release) throw new Conflict('Preview unavailable');
-  const { index, mappingHash, buildId } = selected.target;
+export async function verifiedIndex(strapi: Core.Strapi, target: Target) {
+  const { index, mappingHash, buildId } = target;
   const client: Client = strapi.plugin('discovery').service('connection').readClient();
   const { body } = await client.indices.getMapping({ index });
   const meta = body[index]?.mappings?._meta;
   if (meta?.mappingHash !== mappingHash || (buildId && meta.buildId !== buildId))
     throw new Conflict('Incompatible generation');
+  return client;
+}
+
+export async function analyze(strapi: Core.Strapi, request: z.infer<typeof sample>) {
+  const { revision, language, release, text } = request;
+  const selected = await languages(strapi, revision);
+  if (!selected?.target || selected.info.release !== release) throw new Conflict('Preview unavailable');
+  const { index } = selected.target;
+  const client = await verifiedIndex(strapi, selected.target);
 
   const title = 'title.' + language;
   const lanes = [

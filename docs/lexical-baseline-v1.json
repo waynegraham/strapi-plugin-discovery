@@ -1,0 +1,234 @@
+{
+  "schemaVersion": 1,
+  "split": "dev",
+  "corpusVersion": "work-lexical-fixture-v1",
+  "querySetVersion": "lexical-14-v1",
+  "release": "d09-v1",
+  "activeId": "work-bm25-v1",
+  "draftId": "titles-v1",
+  "overall": {
+    "count": 14,
+    "unlabeledQueries": 0,
+    "unjudged": 0,
+    "active": {
+      "ndcg10": 1,
+      "mrr": 1,
+      "recall20": 1,
+      "zero": 0
+    },
+    "draft": {
+      "ndcg10": 0.5,
+      "mrr": 0.5,
+      "recall20": 0.5,
+      "zero": 0.5
+    },
+    "delta": {
+      "ndcg10": -0.5,
+      "mrr": -0.5,
+      "recall20": -0.5,
+      "zero": 0.5
+    }
+  },
+  "byLanguage": [
+    {
+      "value": "ar",
+      "count": 5,
+      "unlabeledQueries": 0,
+      "unjudged": 0,
+      "active": {
+        "ndcg10": 1,
+        "mrr": 1,
+        "recall20": 1,
+        "zero": 0
+      },
+      "draft": {
+        "ndcg10": 0.6,
+        "mrr": 0.6,
+        "recall20": 0.6,
+        "zero": 0.4
+      },
+      "delta": {
+        "ndcg10": -0.4,
+        "mrr": -0.4,
+        "recall20": -0.4,
+        "zero": 0.4
+      }
+    },
+    {
+      "value": "en",
+      "count": 5,
+      "unlabeledQueries": 0,
+      "unjudged": 0,
+      "active": {
+        "ndcg10": 1,
+        "mrr": 1,
+        "recall20": 1,
+        "zero": 0
+      },
+      "draft": {
+        "ndcg10": 0.2,
+        "mrr": 0.2,
+        "recall20": 0.2,
+        "zero": 0.8
+      },
+      "delta": {
+        "ndcg10": -0.8,
+        "mrr": -0.8,
+        "recall20": -0.8,
+        "zero": 0.8
+      }
+    },
+    {
+      "value": "mixed",
+      "count": 4,
+      "unlabeledQueries": 0,
+      "unjudged": 0,
+      "active": {
+        "ndcg10": 1,
+        "mrr": 1,
+        "recall20": 1,
+        "zero": 0
+      },
+      "draft": {
+        "ndcg10": 0.75,
+        "mrr": 0.75,
+        "recall20": 0.75,
+        "zero": 0.25
+      },
+      "delta": {
+        "ndcg10": -0.25,
+        "mrr": -0.25,
+        "recall20": -0.25,
+        "zero": 0.25
+      }
+    }
+  ],
+  "byTask": [
+    {
+      "value": "known-item",
+      "count": 10,
+      "unlabeledQueries": 0,
+      "unjudged": 0,
+      "active": {
+        "ndcg10": 1,
+        "mrr": 1,
+        "recall20": 1,
+        "zero": 0
+      },
+      "draft": {
+        "ndcg10": 0.4,
+        "mrr": 0.4,
+        "recall20": 0.4,
+        "zero": 0.6
+      },
+      "delta": {
+        "ndcg10": -0.6,
+        "mrr": -0.6,
+        "recall20": -0.6,
+        "zero": 0.6
+      }
+    },
+    {
+      "value": "mixed-script",
+      "count": 4,
+      "unlabeledQueries": 0,
+      "unjudged": 0,
+      "active": {
+        "ndcg10": 1,
+        "mrr": 1,
+        "recall20": 1,
+        "zero": 0
+      },
+      "draft": {
+        "ndcg10": 0.75,
+        "mrr": 0.75,
+        "recall20": 0.75,
+        "zero": 0.25
+      },
+      "delta": {
+        "ndcg10": -0.25,
+        "mrr": -0.25,
+        "recall20": -0.25,
+        "zero": 0.25
+      }
+    }
+  ],
+  "byDirection": [],
+  "byLanguageTask": [
+    {
+      "language": "ar",
+      "task": "known-item",
+      "count": 5,
+      "unlabeledQueries": 0,
+      "unjudged": 0,
+      "active": {
+        "ndcg10": 1,
+        "mrr": 1,
+        "recall20": 1,
+        "zero": 0
+      },
+      "draft": {
+        "ndcg10": 0.6,
+        "mrr": 0.6,
+        "recall20": 0.6,
+        "zero": 0.4
+      },
+      "delta": {
+        "ndcg10": -0.4,
+        "mrr": -0.4,
+        "recall20": -0.4,
+        "zero": 0.4
+      }
+    },
+    {
+      "language": "en",
+      "task": "known-item",
+      "count": 5,
+      "unlabeledQueries": 0,
+      "unjudged": 0,
+      "active": {
+        "ndcg10": 1,
+        "mrr": 1,
+        "recall20": 1,
+        "zero": 0
+      },
+      "draft": {
+        "ndcg10": 0.2,
+        "mrr": 0.2,
+        "recall20": 0.2,
+        "zero": 0.8
+      },
+      "delta": {
+        "ndcg10": -0.8,
+        "mrr": -0.8,
+        "recall20": -0.8,
+        "zero": 0.8
+      }
+    },
+    {
+      "language": "mixed",
+      "task": "mixed-script",
+      "count": 4,
+      "unlabeledQueries": 0,
+      "unjudged": 0,
+      "active": {
+        "ndcg10": 1,
+        "mrr": 1,
+        "recall20": 1,
+        "zero": 0
+      },
+      "draft": {
+        "ndcg10": 0.75,
+        "mrr": 0.75,
+        "recall20": 0.75,
+        "zero": 0.25
+      },
+      "delta": {
+        "ndcg10": -0.25,
+        "mrr": -0.25,
+        "recall20": -0.25,
+        "zero": 0.25
+      }
+    }
+  ]
+}

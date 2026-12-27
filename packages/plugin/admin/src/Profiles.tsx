@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useFetchClient } from '@strapi/strapi/admin';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Search } from '@strapi/icons';
 import type { ProfileInfo, ProfilePreview } from '../../server/src/api/profiles';
 import type { Ranking } from '../../server/src/search-core/ranking';
 import type { Label } from './Overview';
 import { Ornament } from './Playground';
 
-type Props = { label: Label; locale: 'ar' | 'en' };
+type Props = { label: Label; locale: 'ar' | 'en'; judge?: boolean };
 type Problem = Parameters<Label>[0];
 const endpoint = '/discovery/profiles';
 const fields = ['exactTitle', 'title', 'subject', 'institution', 'description'] as const;
@@ -46,10 +46,11 @@ export function Profiles(props: Props) {
   return <Editor {...props} info={info} open={open} query={query} type={type} />;
 }
 
-function Editor({ info, label, locale, open, query, type }: Props & {
+function Editor({ info, label, locale, open, query, type, judge }: Props & {
   info: ProfileInfo; open: (draft?: string) => void; query: string; type: (value: string) => void;
 }) {
   const { post } = useFetchClient();
+  const navigate = useNavigate();
   const { parent, epoch, release, revision, submitted } = info;
   const [ranking, set] = useState<Ranking>(info.ranking);
   const { boosts, language, candidateLimit, fusion } = ranking;
@@ -103,6 +104,9 @@ function Editor({ info, label, locale, open, query, type }: Props & {
         <p>{label(parent ? 'discovery.profileHint' : 'discovery.profileSandbox')}</p>
       </div>
       <div className="intro">
+        {judge && <button className="reset" disabled={busy || !!invalid}
+          onClick={() => navigate('?view=lab', { state: { query, ...(saved ? { revision } : { ranking }) } })}>
+          {label('discovery.openLab')}</button>}
         <button className="reset" disabled={busy} onClick={() => open()}>
           {label(revision ? 'discovery.activeSettings' : 'discovery.discard')}</button>
         {parent && <button className="persist" disabled={busy || !!invalid || (!dirty && (!revision || submitted))}

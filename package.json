@@ -14,6 +14,7 @@
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.check.json",
     "test": "node --test tests/*.test.mjs",
+    "evaluate": "node scripts/evaluate.mjs",
     "build:plugin": "npm run build -w strapi-plugin-discovery",
     "build": "npm run build:plugin && npm run build -w discovery-host",
     "test:bundle": "node tests/check-build.mjs",

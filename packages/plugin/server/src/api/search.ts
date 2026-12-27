@@ -6,6 +6,7 @@ import { source, type PublicDocument } from '../projection/document';
 import { plan } from '../search-core/lexical';
 import { Conflict } from '../sync/revisions';
 import type { Ranking, Signal } from '../search-core/ranking';
+import type { Vocabulary } from '../search-core/vocabulary';
 import { allowed } from '../search-core/facets';
 import { hash } from '../sync/state';
 import type { publicationSync } from '../sync/publication';
@@ -27,7 +28,7 @@ export class InvalidFilters extends Error {}
 // D09's candidate window is deliberately bounded. For exact lexical totals we
 // instead traverse one ordered engine snapshot and validate every matched ID.
 async function collect(client: Client, target: Target, query: Types.Common_QueryDsl.QueryContainer,
-  projection: ReturnType<typeof workProjection>, signals?: Signal[], limit = Infinity) {
+  projection: ReturnType<typeof workProjection>, signals?: Signal[], limit = Infinity, detailed = false) {
   const seen = new Set<string>();
   const matches: Match[] = [];
   let cursor;
@@ -60,8 +61,10 @@ async function collect(client: Client, target: Target, query: Types.Common_Query
             for (const id of hit.matched_queries ?? []) {
               const signal = signals[Number(id)];
               if (!signal) throw new Error('Unexpected ranking signal');
-              const key = signal.field + ':' + signal.language;
-              if ((reasons.get(key)?.boost ?? 0) < signal.boost) reasons.set(key, signal);
+              const { field, language, boost } = signal;
+              const key = JSON.stringify([field, language, detailed && signal.term, detailed && signal.ruleId]);
+              if ((reasons.get(key)?.boost ?? 0) < boost)
+                reasons.set(key, detailed ? signal : { field, language, boost });
             }
           }
           matches.push({ source: record._source, score: hit._score, ...(signals && { signals: [...reasons.values()] }) });
@@ -90,7 +93,9 @@ export function catalogSearch({ strapi }: { strapi: Core.Strapi }) {
     return snapshot.records.size;
   }
 
-  async function search(input: Input, admin: boolean, preview?: { ranking: Ranking; release: string }) {
+  async function search(input: Input, admin: boolean, preview?: {
+    ranking: Ranking; release: string; lab?: { index?: string; vocabulary?: Vocabulary; explain: boolean };
+  }) {
     if (preview && !admin) throw new Conflict();
     const local = admin ? snapshot : undefined;
     if (!local && !sync().enabled()) return null;
@@ -102,16 +107,18 @@ export function catalogSearch({ strapi }: { strapi: Core.Strapi }) {
     const client = plugin().service('connection').readClient();
     if (!client) throw new Error('No read connection');
     const config = 'config' in target ? target.config : undefined;
-    const signals: Signal[] | undefined = preview ? [] : undefined;
+    const lab = preview?.lab;
+    const signals: Signal[] | undefined = preview && (!lab || lab.explain) ? [] : undefined;
     const { identifier, fallback } = plan({ query: input.query, filters: input.filters },
-      config?.vocabulary, preview?.ranking ?? config?.ranking, signals);
+      lab ? lab.vocabulary : config?.vocabulary, preview?.ranking ?? config?.ranking, signals);
     const projection = plugin().service<ReturnType<typeof workProjection>>('workProjection');
+    const selected = lab?.index ? { index: lab.index, alias: lab.index } : target;
     const run = (query: Types.Common_QueryDsl.QueryContainer) =>
-      collect(client, target, query, projection, signals, preview?.ranking.candidateLimit);
+      collect(client, selected, query, projection, signals, preview?.ranking.candidateLimit, !!lab);
     const exact = identifier ? await run(identifier) : [];
     return { matches: exact.length ? exact : await run(fallback), release, local: !!local,
       snippetLength: 'config' in target ? target.config.snippetLength : 200,
-      layout };
+      branch: exact.length ? 'identifier' as const : 'lexical' as const, layout };
   }
   return { search, loadSnapshot, snapshotRelease: () => snapshot?.release,
     snapshotTarget: () => snapshot && { release: snapshot.release, index: snapshot.index, mappingHash: snapshot.mappingHash } };

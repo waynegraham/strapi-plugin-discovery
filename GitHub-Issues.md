@@ -280,11 +280,11 @@ Compare top ten, collect grades, import query sets and calculate offline metrics
 
 ### Acceptance criteria
 
-- [ ] Hand-scored fixture verifies nDCG, MRR and recall including empty results.
-- [ ] Export versioned baseline by language and task with blind split isolated.
-- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+- [x] Hand-scored fixture verifies nDCG, MRR and recall including empty results.
+- [x] Export versioned baseline by language and task with blind split isolated.
+- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
-See Technical-Specification.md and Roadmap.md for contracts and release gates.
+See the [D16 Lab, contracts and screenshots](docs/D16.md), [frozen lexical baseline](docs/lexical-baseline-v1.json), [offline metric tests](tests/evaluation.test.mjs), [reviewer integration](tests/lab.mjs) and [browser tests](tests/browser.mjs).
 
 ## [D17] Implement private embedding provider
 
