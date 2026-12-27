@@ -89,6 +89,17 @@ export async function migrate(db: Core.Strapi['db'], stream: string, prefix: str
         foreign key (stream, tag) references discovery_sync.generations,
         check (ar is not null or en is not null)
       );
+      alter table discovery_sync.vector_jobs add column if not exists queued_at timestamptz not null default now();
+      alter table discovery_sync.scans add column if not exists epoch integer,
+        add column if not exists persistent boolean not null default false;
+      create table if not exists discovery_sync.recovery (
+        id bigint generated always as identity primary key,
+        stream text not null, epoch integer not null, tag text not null, action text not null, actor text not null,
+        uid text, document_id text, version integer, queued_version integer,
+        created_at timestamptz not null default clock_timestamp(),
+        foreign key (stream, tag) references discovery_sync.generations
+      );
+      create index if not exists discovery_recovery_recent on discovery_sync.recovery (stream, id desc);
       create index if not exists discovery_vector_pending on discovery_sync.vector_jobs (stream, due)
         where missing > 0 and attempts < 5;
       create index if not exists discovery_vector_leases on discovery_sync.vector_jobs (stream, due)

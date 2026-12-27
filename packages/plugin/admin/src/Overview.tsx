@@ -7,6 +7,7 @@ import { Fields } from './Fields';
 import { Languages } from './Languages';
 import { Vocabulary } from './Vocabulary';
 import { Profiles } from './Profiles';
+import { Health } from './Health';
 import { Lab } from './Lab';
 import { useIntl } from 'react-intl';
 import en from './translations/en.json';
@@ -28,6 +29,7 @@ export default function Overview() {
   const languages = params.get('view') === 'languages';
   const vocabulary = allowedActions.canEdit && params.get('view') === 'vocabulary';
   const profiles = allowedActions.canEdit && params.get('view') === 'profiles';
+  const health = params.get('view') === 'health';
   const lab = allowedActions.canJudge && params.get('view') === 'lab';
   const [status, setStatus] = useState<Status>('checking');
   const check = useCallback(async () => {
@@ -46,7 +48,7 @@ export default function Overview() {
         <div className="intro">
           <h1>{label('discovery.heading')}</h1>
           <div className="languages sections" role="group" aria-label={label('discovery.heading')}>
-            <button aria-pressed={!editing && !languages && !vocabulary && !profiles && !lab} onClick={() => navigate({})}>
+            <button aria-pressed={!editing && !languages && !vocabulary && !profiles && !lab && !health} onClick={() => navigate({})}>
               <Search />{label('discovery.play')}</button>
             <button aria-pressed={languages} onClick={() => navigate({ view: 'languages' })}>
               <Globe />{label('discovery.languages')}</button>
@@ -58,6 +60,9 @@ export default function Overview() {
               <ChartIcon />{label('discovery.lab')}</button>}
             {allowedActions.canEdit && <button aria-pressed={!!editing} onClick={() => navigate({ view: 'fields' })}>
               <SlidersHorizontal />{label('discovery.fields')}</button>}
+            <button aria-pressed={health} onClick={() => navigate({ view: 'health' })}>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path fill="none" stroke="currentColor" strokeWidth="2"
+                strokeLinejoin="round" d="M0 10h5l3-8 4 16 3-8h5" /></svg>{label('discovery.healthTitle')}</button>
           </div>
         </div>
         <div className="connection" title={label('discovery.detail')}>
@@ -68,7 +73,8 @@ export default function Overview() {
           </Button>
         </div>
       </header>
-      {languages ? <Languages label={label} edit={allowedActions.canEdit} operate={allowedActions.canOperate} />
+      {health ? <Health label={label} locale={locale} operate={!!allowedActions.canOperate} />
+        : languages ? <Languages label={label} edit={allowedActions.canEdit} operate={allowedActions.canOperate} />
         : vocabulary ? <Vocabulary label={label} locale={locale === 'ar' ? 'ar' : 'en'} />
         : profiles ? <Profiles label={label} locale={locale === 'ar' ? 'ar' : 'en'} judge={allowedActions.canJudge} />
         : lab ? <Lab label={label} locale={locale === 'ar' ? 'ar' : 'en'} />

@@ -101,7 +101,7 @@
   },
   {
     "title": "[D23] Deliver health dashboard and recovery controls",
-    "body": "Milestone M6 · Depends on D07, D11, D18\n\nExpose drift, queue age, vector coverage, latency and operator-only retry and rebuild controls.\n\n### Acceptance criteria\n\n- [ ] Injected worker failure is visible, retryable and audited.\n- [ ] Aggregate telemetry excludes raw queries and private diagnostics.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
+    "body": "Milestone M6 · Depends on D07, D11, D18\n\nExpose drift, queue age, vector coverage, latency and operator-only retry and rebuild controls.\n\n### Acceptance criteria\n\n- [x] Injected worker failure is visible, retryable and audited.\n- [x] Aggregate telemetry excludes raw queries and private diagnostics.\n- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee the [D23 operator guide and admin contract](docs/D23.md), [recovery and permission tests](tests/health.mjs), [telemetry tests](tests/health.test.mjs), [English dashboard](docs/images/health-en.png) and [Arabic dashboard](docs/images/health-ar.png)."
   },
   {
     "title": "[D24] Run bilingual acceptance and performance gates",

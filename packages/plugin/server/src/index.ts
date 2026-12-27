@@ -82,6 +82,11 @@ export default {
     admin: {
       type: 'admin',
       routes: [
+        adminRoute('view', '/health', 'discovery.health'),
+        adminRoute('operate', '/operations/recovery', 'releases.recovery'),
+        adminRoute('operate', '/operations/retry', 'releases.retry', 'POST'),
+        adminRoute('operate', '/operations/rebuild', 'releases.rebuild', 'POST'),
+        adminRoute('operate', '/operations/reconcile', 'releases.reconcile', 'POST'),
         adminRoute('view', '/status', 'overview.read'),
         adminRoute('view', '/preview', 'discovery.preview', 'POST'),
         adminRoute('judge', '/lab/import', 'discovery.importSet', 'POST', true),

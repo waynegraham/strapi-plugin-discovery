@@ -364,7 +364,7 @@ export async function verifyOverview(origin, app) {
         console.log(locale, 'D20 snapshot fallback and semantic error passed');
         console.log(locale, 'D16 keyboard, mirrored columns, pool, grade, import and download passed');
         await page.setViewportSize({ width: 1280, height: 800 });
-        await main.locator('.sections button').last().focus();
+        await main.locator('.sections button').nth(5).focus();
         await page.keyboard.press('Enter');
         const editor = main.locator('.editor');
         await editor.locator('.exampleGroup').first().waitFor();

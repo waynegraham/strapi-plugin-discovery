@@ -102,7 +102,7 @@ GET /api/discovery/config returns public labels, facet order, modes and limits. 
 
 | Screen | Behavior |
 |---|---|
-| Health | Compare source, locale and embedding coverage. Show queue age, drift, quarantined jobs and rebuild progress. |
+| [Health](D23.md) | Compare published Works, active index and per-language embedding counts. Show queue age, drift, quarantine totals, rebuild progress and aggregate latency. Restrict job identifiers, audit history, repairs, retries and staging to operators. |
 | [Basic Search Playground (D10a)](D10a.md) | Try identifiers and bilingual queries, browse, filter by institution, theme and year, and page through the active release. Show elapsed time, total hits, rank, score when applicable, code, localized title, language and safe highlights. Link to Content Manager subject to Work read permission. |
 | [Fields and facets (D12)](D12.md) | Inspect schema, choose public fields, stable IDs, term or year range, label fallback, order, bucket limit and visibility. Flag missing paths. |
 | [Languages (D13)](D13.md) | Compare exact, normalized, folded and stemmed tokens against their original text. Configure Arabic normalization, Latin folding and protected terms. Require a completed generation bound to the revision for changed analysis. |
@@ -121,7 +121,7 @@ Profile, query-time expansion and label edits are query-only. Discovery imports 
 
 ## 7. Verification and operations
 
-Use private TLS endpoints and separate read and indexing identities. Configure cluster credentials, approved model endpoints, quotas and timeouts outside the admin UI. Record aggregate latency, errors, fallback and zero-result rates by mode and language. Disable raw query logging by default, including proxies. Back up plugin tables with Strapi and test restore into an isolated environment.
+Use private TLS endpoints and separate read and indexing identities. Configure cluster credentials, approved model endpoints, quotas and timeouts outside the admin UI. Record aggregate latency, errors, fallback and zero-result rates by mode and language. [D23](D23.md) reports these metrics per Strapi process over a bounded 15-minute window. Keep job identities separate from aggregate telemetry. Disable raw query logging by default, including proxies. Back up plugin tables with Strapi and test restore into an isolated environment.
 
 Release evidence and provisional thresholds are in Roadmap.md. Run integration tests against the pinned engine, including filtered vector recall against exhaustive scoring on small fixtures. Test crash recovery during activation and stale-vector rejection after a withdrawal. Retain a feature-flag rollback to the previous application search independent of plugin rollback.
 

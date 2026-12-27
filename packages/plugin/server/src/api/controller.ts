@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Core } from '@strapi/strapi';
 import type { Context } from 'koa';
 import { workUid } from '../projection/almadar';
+import { telemetry, type Outcome } from './telemetry';
 import { paging, Restart } from './paging';
 import { configuration, input, output, preview } from './contract';
 import { results } from './results';
@@ -25,6 +26,7 @@ export function discovery({ strapi }: { strapi: Core.Strapi }) {
   const plugin = () => strapi.plugin('discovery');
   const lab = () => plugin().service<ReturnType<typeof laboratory>>('laboratory');
   const sessions = paging();
+  const metrics = telemetry();
   const rates = new Map<string, { count: number; expires: number }>();
 
   function available(ctx: Context, admin: boolean) {
@@ -57,6 +59,7 @@ export function discovery({ strapi }: { strapi: Core.Strapi }) {
     const parsed = input.safeParse(ctx.request.body);
     if (!parsed.success || Object.keys(ctx.query).length) return fail(ctx, 400, 'invalid_search');
     const request = parsed.data;
+    let outcome: Outcome | undefined = 'error';
     try {
       const catalog = plugin().service<ReturnType<typeof catalogSearch>>('catalogSearch');
       const session = sessions.open(request, admin ? 'admin:' + ctx.state.user.id : 'public');
@@ -79,6 +82,7 @@ export function discovery({ strapi }: { strapi: Core.Strapi }) {
       if (!admin) {
         ctx.body = output.parse({ items: items.map(({ documentId, identifier, title, locale, snippet, year }) =>
           ({ documentId, identifier, title, locale, snippet, year })), facets, meta });
+        outcome = { zero: total === 0, fallback: !!data.warning };
         return;
       }
       const checker = strapi.plugin('content-manager').service('permission-checker').create({
@@ -91,9 +95,18 @@ export function discovery({ strapi }: { strapi: Core.Strapi }) {
         meta: { ...meta, elapsedMs: Math.round(performance.now() - started), source: local ? 'snapshot' : 'live' },
       });
     } catch (error) {
-      if (error instanceof Restart) return fail(ctx, 409, 'results_changed');
-      if (error instanceof InvalidFilters) return fail(ctx, 400, 'invalid_search');
+      if (error instanceof Restart) {
+        outcome = 'restart';
+        return fail(ctx, 409, 'results_changed');
+      }
+      if (error instanceof InvalidFilters) {
+        outcome = undefined;
+        return fail(ctx, 400, 'invalid_search');
+      }
       fail(ctx, 503, 'search_unavailable');
+    } finally {
+      if (!admin && outcome)
+        metrics.record(request.locale, request.query ? request.profile : 'browse', performance.now() - started, outcome);
     }
   }
 
@@ -117,6 +130,11 @@ export function discovery({ strapi }: { strapi: Core.Strapi }) {
   }
 
   return {
+    health: editorAction(z.strictObject({}), async () => {
+      const sync = plugin().service('publicationSync');
+      if (!sync.enabled()) return { enabled: false };
+      return { enabled: true, ...await sync.health(), traffic: metrics.summary() };
+    }),
     importSet: editorAction(querySet, body => body),
     compare: editorAction(comparison, (body, user) => lab().compare(body, user)),
     runLab: editorAction(batch, (body, user) => lab().run(body, user)),

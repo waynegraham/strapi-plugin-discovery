@@ -8,7 +8,8 @@ import { documentId, source } from '../projection/document';
 import { cachedResult, fingerprint } from '../search-core/embeddings';
 import { tag } from './contract';
 import { destination, generations, release, type Catalog } from './release';
-import { revision } from './revisions';
+import { checkEpoch, record, type Operator } from './recovery';
+import { Conflict, revision } from './revisions';
 import { hash, state, type Reader, type Sql } from './state';
 import { cache, jobs, lookup, passages, vectorTarget } from './vector-index';
 import { write } from './write';
@@ -43,12 +44,24 @@ export function vectorWorker(strapi: Core.Strapi, readers: Map<string, Reader>, 
     return rows.map(row => key.parse(row));
   }
 
-  async function retry(value: unknown) {
+  async function retry(value: unknown, operator?: Operator) {
     const target = key.strict().parse(value);
-    const changed = await db.connection(jobs).where({ ...target, stream: configured().stream, attempts: 5 })
-      .update({ attempts: 0, due: db.connection.fn.now() });
-    if (!changed) throw new Error('Quarantined vector version no longer current');
-    return { queuedVersion: target.version };
+    const catalog = configured();
+    const { stream } = catalog;
+    return db.connection.transaction(async trx => {
+      const current = await release(trx, catalog, 'share');
+      checkEpoch(current.epoch, operator?.epoch);
+      const eligible = await trx(generations).where({ stream, tag: target.tag, prepared: true, model_fingerprint: fingerprint })
+        .andWhere(q => q.where('tag', current.generation).orWhere('base_epoch', current.epoch)
+          .orWhereRaw('keep_until > clock_timestamp()')).first();
+      const changed = eligible && await trx(jobs).where({ ...target, stream, attempts: 5 }).where('missing', '>', 0)
+        .update({ attempts: 0, due: trx.fn.now(), queued_at: trx.fn.now() });
+      if (!changed) throw new Conflict('Quarantined vector version no longer current');
+      const queuedVersion = target.version;
+      await record(trx, stream, current.epoch, target.tag, 'vector', operator,
+        { documentId: target.document_id, version: target.version, queuedVersion });
+      return { queuedVersion };
+    });
   }
 
   // A short lease keeps inference outside both

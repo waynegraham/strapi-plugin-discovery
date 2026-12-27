@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Core } from '@strapi/strapi';
 import type { Context } from 'koa';
 import { z } from 'zod';
+import { epoch, retryRequest } from '../sync/recovery';
 import { tag } from '../sync/contract';
 import type { publicationSync } from '../sync/publication';
 import { publication, reversal } from '../sync/rebuild';
@@ -39,6 +40,26 @@ export function releases({ strapi }: { strapi: Core.Strapi }) {
   }
 
   return {
+    recovery: handler(z.strictObject({}), service => service.recovery()),
+    retry: handler(retryRequest, async (service, body, actor) => {
+      const operator = { actor, epoch: body.epoch };
+      const { documentId, version } = body;
+      if (body.kind === 'vector')
+        return service.vectors.retry({ tag: body.generation, document_id: documentId, version }, operator);
+      return { queuedVersion: await service.retry({
+        generation: service.target(), uid: body.uid, documentId, version,
+      }, operator) };
+    }),
+    rebuild: handler(z.strictObject({ generation: tag, epoch }), async (service, body, actor) => {
+      const start = (await service.release()).modelFingerprint ? service.beginVectors : service.begin;
+      const { generation, epoch } = await start(body.generation, undefined, { actor, epoch: body.epoch });
+      return { generation, epoch };
+    }),
+    reconcile: handler(z.strictObject({ epoch }), async (service, body, actor) => {
+      const result = await service.reconcile({ actor, epoch: body.epoch });
+      if (!result) throw new Conflict('Scan in progress');
+      return result;
+    }),
     active: handler(z.strictObject({}), async service => {
       const { epoch, generation, revisionId, previous, previousRevisionId, config } = await service.release();
       return { epoch, generation, revision: revisionId, previous, previousRevision: previousRevisionId, config };
@@ -47,8 +68,10 @@ export function releases({ strapi }: { strapi: Core.Strapi }) {
     save: handler(draft, (service, body, user) => service.revisions.save(body, user)),
     saveLanguages: handler(languageDraft, (service, body, user) => service.revisions.saveLanguages(body, user)),
     submit: handler(revisionKey, (service, body, user) => service.revisions.submit(body, user)),
-    stage: handler(revisionKey.extend({ generation: tag }), (service, body) => service.begin(body.generation, body.revision)),
-    step: handler(z.strictObject({ generation: tag }), (service, body) => service.step(body.generation)),
+    stage: handler(revisionKey.extend({ generation: tag }), (service, body, actor) =>
+      service.begin(body.generation, body.revision, { actor })),
+    step: handler(z.strictObject({ generation: tag }), (service, body, actor) =>
+      service.step(body.generation, undefined, { actor })),
     publish: handler(publication, (service, body, user) => service.publish(body, user)),
     rollback: handler(reversal, (service, body, user) => service.rollback(body, user)),
   };

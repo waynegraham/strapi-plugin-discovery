@@ -378,11 +378,11 @@ Expose drift, queue age, vector coverage, latency and operator-only retry and re
 
 ### Acceptance criteria
 
-- [ ] Injected worker failure is visible, retryable and audited.
-- [ ] Aggregate telemetry excludes raw queries and private diagnostics.
-- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+- [x] Injected worker failure is visible, retryable and audited.
+- [x] Aggregate telemetry excludes raw queries and private diagnostics.
+- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
-See Technical-Specification.md and Roadmap.md for contracts and release gates.
+See the [D23 operator guide and admin contract](docs/D23.md), [recovery and permission tests](tests/health.mjs), [telemetry tests](tests/health.test.mjs), [English dashboard](docs/images/health-en.png) and [Arabic dashboard](docs/images/health-ar.png).
 
 ## [D24] Run bilingual acceptance and performance gates
 

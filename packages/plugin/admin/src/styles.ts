@@ -21,6 +21,42 @@ export const Screen = styled.div`
   .connection .connected {color:#1c7353}
   .connection .connected:before,.source:before {content:"";display:inline-block;width:7px;height:7px;
     margin-inline-end:7px;border-radius:100%;background:#4aa779;vertical-align:middle}
+  .health {display:grid;gap:16px;grid-template-columns:minmax(0,1fr);font-variant-numeric:tabular-nums}
+  .health .hero {padding:22px 26px}
+  .health .release {border:1px solid #ffffff55;padding:3px 10px;border-radius:18px;font-size:13px}
+  .health button {border:0;border-radius:6px;padding:8px 15px;color:white;background:var(--teal);font-weight:600;font-size:13px}
+  .health button:hover {filter:brightness(1.12)}
+  .health .hero button {background:#123c40;border:1px solid #ffffff88}
+  .health .hero .repair {background:#f6d491;color:#193737;border-color:#f6d491}
+  .health .totals {display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:22px;font-size:13px;color:#d8ebe7}
+  .health .totals div {border-inline-start:2px solid #80cdb0;padding-inline-start:14px}
+  .health .totals strong {display:block;font-size:28px;color:white;line-height:1.2;margin-top:3px}
+  .health .hero .attention {color:#ffdb94}
+  .health .feedback {font-size:14px;color:var(--teal)}
+  .health .feedback:empty {display:none}
+  .healthGrid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .health article {min-width:0;overflow:auto;padding:18px 22px;background:white;border:1px solid var(--rule);border-radius:10px}
+  .health article>small {display:block;margin-top:8px}
+  .health article>.row:not(:first-child) {padding:10px 0 2px}
+  .health article>.row+.row {margin-top:8px;border-top:1px solid var(--rule)}
+  .health .quarantine {background:#fff8ea;border-color:#efca84;color:#764205}
+  .health .warningCount {color:#934f00;font-weight:700}
+  .health .code {overflow-wrap:anywhere}
+  .health table {width:100%;font-size:13px;margin-top:10px;border-collapse:collapse;white-space:nowrap}
+  .health th,.health td {padding:7px 6px;text-align:end}
+  .health th:first-child {text-align:start;padding-inline-start:0}
+  .health th:last-child,.health td:last-child {padding-inline-end:0}
+  .health thead {color:var(--sub);font-size:12px}
+  .health tbody tr {border-top:1px solid var(--rule)}
+  .health .meter {display:flex;align-items:center;justify-content:flex-end;gap:10px}
+  .health progress {accent-color:var(--teal);height:12px;width:clamp(46px,8vw,116px)}
+  .health input {padding:7px 10px;background:white;color:var(--ink);border:1px solid #99aaae;border-radius:6px;width:12em}
+  .health form small {max-width:53ch}
+  .health form label {font-size:13px;font-weight:600}
+  @media(max-width:1100px) {
+    .healthGrid {grid-template-columns:minmax(0,1fr)}
+    .health .totals {grid-template-columns:repeat(2,1fr)}
+  }
   .hero {isolation:isolate;position:relative;color:white;border-radius:13px;padding:26px 32px;
     background:linear-gradient(115deg,#103a40,#155953 78%,#1c6660);overflow:hidden}
   .ornament {position:absolute;inset:0;z-index:-1;color:#cce2bf;opacity:.48;

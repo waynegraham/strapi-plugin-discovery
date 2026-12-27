@@ -195,9 +195,15 @@ export async function testSync(app, Client, node, prefix) {
     assert.equal((await sync.reconcile()).quarantined, 1);
     assert.equal((await sync.reconcile()).persistent, true);
     assert.equal(await worker.dispatch(), false);
+    assert.equal((await sync.health()).publication.quarantined, 1);
+    assert.equal((await sync.recovery()).failures[0].documentId, retry.documentId);
     const args = ['retry', index, nativeUid, retry.documentId, '2'];
     assert.deepEqual(await operate(sync, args), { queuedVersion: 3 });
     await assert.rejects(sync.retry(quarantined), /no longer current/);
+    const receipt = (await sync.recovery()).history[0];
+    assert.equal(receipt.actor, 'cli');
+    assert.equal(receipt.version, 2);
+    assert.equal(receipt.queuedVersion, 3);
     assert.ok(await worker.dispatch());
     assert.equal(await worker.consume(), 'indexed');
     assert.equal((await read(nativeUid + ':' + retry.documentId)).title.en, 'Poison');

@@ -6,7 +6,7 @@ const table = 'discovery_sync.vector_jobs';
 
 // Real publication, PostgreSQL and Lucene. Only the model is replaced so
 // we can stop an inference call across a withdrawal or a release change.
-export async function testVectors(app, client, onReady) {
+export async function testVectors(app, client, onReady, onFailure) {
   const plugin = app.plugin('discovery');
   const sync = plugin.service('publicationSync');
   const service = plugin.service('embedding');
@@ -178,7 +178,8 @@ export async function testVectors(app, client, onReady) {
     const [failed] = await operate(sync, ['vector-quarantine', 'g18']);
     assert.deepEqual(Object.keys(failed).sort(), ['document_id', 'tag', 'version']);
     await assert.rejects(sync.vectors.retry({ ...failed, version: failed.version - 1 }));
-    await operate(sync, ['vector-retry', 'g18', documentId, String(failed.version)]);
+    if (onFailure) await onFailure(failed);
+    else await operate(sync, ['vector-retry', 'g18', documentId, String(failed.version)]);
     service.passages = infer;
     assert.equal(await job(), 'embedded');
     await check(false, true);

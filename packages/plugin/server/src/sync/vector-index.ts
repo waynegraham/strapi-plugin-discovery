@@ -67,7 +67,7 @@ export async function checkpoint(trx: Sql, target: NonNullable<VectorTarget>, id
   const found = await lookup(trx, key.stream, inputs.map(item => item.digest));
   const values: Record<string, number[]> = {};
   const row = { ...key, content_hash: hash(record._source), version, missing: 0,
-    ar: null as string | null, en: null as string | null, attempts: 0, lease: null, due: trx.fn.now() };
+    ar: null as string | null, en: null as string | null, attempts: 0, lease: null, queued_at: trx.fn.now(), due: trx.fn.now() };
   for (const { input: { locale }, digest } of inputs) {
     row[locale] = digest;
     const result = found.get(digest);

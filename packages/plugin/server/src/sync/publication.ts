@@ -12,7 +12,9 @@ import { captureAuthority } from './authority';
 import { hash, invalidate, links, replaceLinks, state, storedLinks, type Reader } from './state';
 import { reconcile } from './reconcile';
 import { rebuilds } from './rebuild';
-import { revision, revisions } from './revisions';
+import { checkEpoch, record, type Operator } from './recovery';
+import { reports } from './health';
+import { Conflict, revision, revisions } from './revisions';
 import { release, writeTargets, type Catalog } from './release';
 
 const authorities = new Set<string>(Object.values(authorityUids));
@@ -126,16 +128,19 @@ export function publicationSync({ strapi }: { strapi: Core.Strapi }) {
     }).update({ last_error: final ? 'quarantined' : 'retrying' });
   }
 
-  async function retry(value: unknown) {
+  async function retry(value: unknown, operator?: Operator) {
     const job = parse(value);
     const key = { generation: job.generation, uid: job.uid, document_id: job.documentId };
     return db.connection.transaction(async trx => {
-      await release(trx, configured(), 'share');
+      const current = await release(trx, configured(), 'share');
+      checkEpoch(current.epoch, operator?.epoch);
       const row = await trx(state).where({ ...key, dirty: true, desired: job.version, last_error: 'quarantined' })
         .forUpdate().first();
-      if (!row) throw new Error('Quarantined version no longer current');
+      if (!row) throw new Conflict('Quarantined version no longer current');
       const prior = await storedLinks(trx, key);
-      return invalidate(trx, key, 'retry', prior, prior);
+      const queuedVersion = await invalidate(trx, key, 'retry', prior, prior);
+      await record(trx, job.generation, current.epoch, current.generation, 'publication', operator, { ...job, queuedVersion });
+      return queuedVersion;
     });
   }
 
@@ -146,10 +151,11 @@ export function publicationSync({ strapi }: { strapi: Core.Strapi }) {
   }
 
   return { enable, enabled: () => !!catalog, target, parse, apply, failed, retry, quarantine,
+    ...reports(strapi, configured),
     ...rebuilds(strapi, readers, configured),
     vectors: vectorWorker(strapi, readers, configured),
     revisions: revisions(strapi, configured),
-    reconcile: () => reconcile(strapi, configured(), readers, false),
+    reconcile: (operator?: Operator) => reconcile(strapi, configured(), readers, false, operator),
     nightly: () => reconcile(strapi, configured(), readers, true),
   };
 }

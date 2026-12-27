@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { seedPaging, testPaging } from './paging.mjs';
 import { testFusion } from './fusion.mjs';
+import { testHealth, retryVector } from './health.mjs';
 import { testVectors } from './vectors.mjs';
 import { testReleases } from './releases.mjs';
 import { testFields } from './fields.mjs';
@@ -102,7 +103,8 @@ export async function testApi(app, origin, client, admin, accounts) {
     const publisher = await login(app, origin, role);
     return testPaging(app, origin, publisher, search, post(origin, publisher), themeId,
       process.argv[2] === 'fusion' ? runBrowser : undefined);
-  });
+  }, failed => retryVector(origin, accounts, failed));
+  await testHealth(app, origin, accounts, client, process.argv[2] === 'fusion' ? await login(app, origin, role) : null);
   let limited = false;
   for (let i = 0; i < 61 && !limited; i++) limited = (await fetch(origin + '/api/discovery/config')).status === 429;
   assert.ok(limited);

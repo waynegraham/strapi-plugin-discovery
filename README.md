@@ -58,6 +58,8 @@ The harness creates its own Compose project with a fresh password, isolated Post
 
 [D21](docs/D21.md) adds stable ranked pages and candidate counts to the public API and **Search playground**. Only explicitly published modes appear. The restored viewer stays lexical. See the [English](docs/images/paging-en.png) and [Arabic](docs/images/paging-ar.png) examples from the isolated vector test.
 
+Open **Discovery → [Health](http://127.0.0.1:1337/admin/plugins/discovery?view=health)** in the disposable example after `npm start`. Check published and indexed counts, English and Arabic vector coverage, queue age, drift and public search latency. Operators can retry quarantined jobs, run a scan and stage a rebuild. The restored viewer on port 1339 has publication sync disabled. See [D23](docs/D23.md) for recovery steps and the audit history.
+
 [D22](docs/D22.md) connects the platform’s Next.js search page to Discovery behind an opt-in staging flag. Select a specific Work type, then **Discovery**. See the [platform patch](examples/next/platform.patch), [GET contract](docs/platform-search.openapi.yaml), [typed example](examples/next/platform.ts) and [Arabic pilot](docs/images/pilot-ar.png).
 
 ## Verify

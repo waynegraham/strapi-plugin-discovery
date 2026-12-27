@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { documentId } from '../projection/document';
 import { workTemplate } from '../search-core/work-template';
 import { tag } from './contract';
+import { checkEpoch, record, type Operator } from './recovery';
 import { publishedIds } from './reconcile';
 import { destination, generations, release, releases, type Catalog } from './release';
 import { state, type Reader, type Sql } from './state';
@@ -62,7 +63,7 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
     return { catalog, target, client, vectors: undefined as VectorTarget, key: { stream: catalog.stream, tag: target.generation } };
   }
 
-  async function reserve(value: unknown, revisionId: string | undefined, vectors: boolean) {
+  async function reserve(value: unknown, revisionId: string | undefined, vectors: boolean, operator?: Operator) {
     const { catalog, key, target, client } = context(value);
     if (db.inTransaction()) throw new Error('Generation operations require their own transaction');
     if ((await client.indices.exists({ index: target.index })).body ||
@@ -72,6 +73,7 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
       // Sequence allocation order alone says nothing about commit order.
       await trx.raw('set transaction isolation level read committed');
       const current = await release(trx, catalog, 'update');
+      checkEpoch(current.epoch, operator?.epoch);
       const selected = revisionId === undefined ? await revision(trx, catalog, current.revisionId)
         : await candidate(trx, catalog, z.uuid().parse(revisionId), current);
       if (await trx(generations).where(key).first()) throw new Conflict('Generation already reserved');
@@ -80,6 +82,7 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
       await trx(generations).insert({ ...key, watermark, base_epoch: current.epoch, build_id: randomUUID(),
         revision_id: selected.id, codec: selected.config.codec,
         model_fingerprint: vectors || selected.config.rankedProfiles?.length ? fingerprint : null });
+      await record(trx, key.stream, current.epoch, key.tag, 'rebuild', operator);
       return { generation: key.tag, watermark, epoch: current.epoch };
     });
   }
@@ -97,7 +100,7 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
     }
   }
 
-  async function step(value: unknown, limit = batchSize) {
+  async function step(value: unknown, limit = batchSize, operator?: Operator) {
     z.int().min(1).max(batchSize).parse(limit);
     const ctx = context(value);
     if (db.inTransaction()) throw new Error('Generation operations require their own transaction');
@@ -142,6 +145,7 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
       if (batch.length) await trx(pending).where(key).whereIn(['uid', 'document_id'],
         batch.map(item => [item.uid, item.document_id])).delete();
       const ready = !(await trx(pending).where(key).first());
+      await record(trx, key.stream, current.epoch, key.tag, 'step', operator);
       return { generation: key.tag, epoch: current.epoch, copied: batch.length, ready, ...(ctx.vectors && { vectors: true }) };
     });
     if (!ctx.vectors || !progress.ready) return progress;
@@ -277,8 +281,8 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
   }
 
   return {
-    begin: (value: unknown, revisionId?: string) => reserve(value, revisionId, false),
-    beginVectors: (value: unknown, revisionId?: string) => reserve(value, revisionId, true),
+    begin: (value: unknown, revisionId?: string, operator?: Operator) => reserve(value, revisionId, false, operator),
+    beginVectors: (value: unknown, revisionId?: string, operator?: Operator) => reserve(value, revisionId, true, operator),
     step, release: resolve, languageTarget,
     switchRelease: async (input: unknown) => commit(decision.parse(input)),
     publish: (input: unknown, user: string) => commit({ ...publication.parse(input),

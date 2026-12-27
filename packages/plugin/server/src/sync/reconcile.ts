@@ -4,6 +4,7 @@ import { workUid } from '../projection/almadar';
 import { documentId } from '../projection/document';
 import { indexIds, inventory } from './inventory';
 import { release, type Catalog } from './release';
+import { checkEpoch, record as receipt, type Operator } from './recovery';
 import { revision } from './revisions';
 import { hash, invalidate, links, replaceLinks, state, storedLinks, type Reader } from './state';
 
@@ -37,19 +38,20 @@ export async function publishedIds(strapi: Core.Strapi, uid: string) {
   return result;
 }
 
-export async function reconcile(strapi: Core.Strapi, catalog: Catalog, readers: Map<string, Reader>, nightly: boolean) {
+export async function reconcile(strapi: Core.Strapi, catalog: Catalog, readers: Map<string, Reader>, nightly: boolean, operator?: Operator) {
   const { stream: generation } = catalog;
   const { db } = strapi;
   if (db.inTransaction()) throw new Error('Reconciliation requires its own transaction');
   return db.transaction(async ({ trx }) => {
     // A partial inventory or concurrent write conflict rolls back every repair.
     await trx.raw('set transaction isolation level repeatable read');
-    const { index, revisionId } = await release(trx, catalog, 'share');
+    const { index, revisionId, epoch, generation: tag } = await release(trx, catalog, 'share');
+    checkEpoch(epoch, operator?.epoch);
     const { config: { mappingHash } } = await revision(trx, catalog, revisionId);
     const lock = await trx.raw('select pg_try_advisory_xact_lock(hashtext(?)) as held', ['scan:' + generation]);
     if (!lock.rows[0].held) return null;
-    const previous = await trx(scans).where({ generation }).first();
-    if (nightly && previous && (await trx(scans).where({ generation })
+    const previous = await trx(scans).where({ generation, epoch }).first();
+    if (nightly && previous && (await trx(scans).where({ generation, epoch })
       .whereRaw("completed_at >= date_trunc('day', now() - interval '2 hours', 'UTC') + interval '2 hours'")
       .first())) return null;
     const client = strapi.plugin('discovery').service('connection').indexingClient();
@@ -102,9 +104,11 @@ export async function reconcile(strapi: Core.Strapi, catalog: Catalog, readers: 
         }
       }
     }
-    const summary = { generation, completed_at: trx.fn.now(), drift: stats.drift, queued: stats.queued,
+    const persistent = stats.drift > 0 && previous?.drift > 0;
+    if (!nightly) await receipt(trx, generation, epoch, tag, 'reconcile', operator);
+    const summary = { generation, epoch, persistent, completed_at: trx.fn.now(), drift: stats.drift, queued: stats.queued,
       quarantined: stats.quarantined };
     await trx(scans).insert(summary).onConflict('generation').merge();
-    return { ...stats, persistent: stats.drift > 0 && previous?.drift > 0 };
+    return { ...stats, persistent };
   });
 }
