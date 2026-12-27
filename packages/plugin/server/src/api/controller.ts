@@ -12,6 +12,7 @@ import { inspect, previewFields, proposed } from './fields';
 import { analyze, languages, sample, selection } from './languages';
 import { terms, InvalidVocabulary, previewTerms, saveTerms } from './vocabulary';
 import { z } from 'zod';
+import { profiles, previewProfile, saveProfile } from './profiles';
 
 function fail(ctx: Context, status: number, code: string) {
   ctx.status = status;
@@ -99,15 +100,14 @@ export function discovery({ strapi }: { strapi: Core.Strapi }) {
     }
   }
 
-  function vocabularyAction<T>(schema: z.ZodType<T>,
-    run: (service: ReturnType<typeof terms>, input: T, actor: string) => unknown) {
+  function editorAction<T>(schema: z.ZodType<T>, run: (input: T, actor: string) => unknown) {
     return async (ctx: Context) => {
       if (!available(ctx, true)) return;
       const input = schema.safeParse(ctx.method === 'GET' ? ctx.query : ctx.request.body);
       if (!input.success || (ctx.method !== 'GET' && Object.keys(ctx.query).length))
         return fail(ctx, 400, 'invalid_configuration');
       try {
-        const data = await run(terms(strapi), input.data, 'admin:' + ctx.state.user.id);
+        const data = await run(input.data, 'admin:' + ctx.state.user.id);
         if (!data) return fail(ctx, 404, 'unavailable');
         ctx.body = data;
       } catch (error) {
@@ -119,10 +119,13 @@ export function discovery({ strapi }: { strapi: Core.Strapi }) {
   }
 
   return {
-    vocabulary: vocabularyAction(selection, (service, body) => service.inspect(body.revision)),
-    termGroups: vocabularyAction(z.strictObject({}), service => service.groups()),
-    previewVocabulary: vocabularyAction(previewTerms, (service, body, user) => service.preview(body, user)),
-    saveVocabulary: vocabularyAction(saveTerms, (service, body, user) => service.save(body, user)),
+    vocabulary: editorAction(selection, body => terms(strapi).inspect(body.revision)),
+    termGroups: editorAction(z.strictObject({}), () => terms(strapi).groups()),
+    previewVocabulary: editorAction(previewTerms, (body, user) => terms(strapi).preview(body, user)),
+    saveVocabulary: editorAction(saveTerms, (body, user) => terms(strapi).save(body, user)),
+    profiles: editorAction(selection, body => profiles(strapi).inspect(body.revision)),
+    previewProfile: editorAction(previewProfile, body => profiles(strapi).preview(body)),
+    saveProfile: editorAction(saveProfile, (body, user) => profiles(strapi).save(body, user)),
     async languages(ctx: Context) {
       if (!available(ctx, true)) return;
       const parsed = selection.safeParse(ctx.query);

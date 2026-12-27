@@ -88,6 +88,41 @@ export const Screen = styled.div`
   .inspector .search {width:100%;margin-top:16px}
   .inspector .languages {background:#103d3c}
   .inspector .languages button[aria-pressed=false] {color:white}
+  .sections button {padding-inline:10px}
+  .profileGrid {display:grid;grid-template-columns:minmax(390px,0.95fr) minmax(0,1.25fr);
+    gap:22px;margin-top:22px;align-items:start}
+  .profiles .boost {display:grid;grid-template-columns:minmax(105px,1fr) minmax(80px,1.25fr) 70px;
+    gap:14px;align-items:center}
+  .boost + .boost {margin-top:10px}
+  .boost input {accent-color:var(--teal);min-width:0;width:100%;cursor:pointer}
+  .boost input[type=number] {background:white;color:var(--ink);text-align:center;cursor:text;
+    padding:6px;border:1px solid #becbcd;border-radius:6px;font-variant-numeric:tabular-nums}
+  .profiles .controls {grid-template-columns:1.45fr 1fr;border-top:1px solid var(--rule);padding-top:16px;margin-top:18px}
+  .profiles .fusion {grid-template-columns:1.4fr 1fr 1fr;gap:10px;margin-top:16px}
+  .profiles .inputs label {min-width:0}
+  .profiles .settings h4 {font-size:15px;margin:15px 0 8px;padding-top:14px;border-top:1px solid var(--rule)}
+  .profiles .modes {flex-wrap:wrap}
+  .profiles .modes button {flex:1;padding:6px}
+  .profiles p {color:var(--sub);font-size:13px;line-height:1.6;margin-top:10px}
+  .profiles .hero p {color:#d8ebe7}
+  .profiles .search {width:100%;margin:0;border:1px solid #c2d4d3;gap:8px;padding-inline-start:14px;box-shadow:none}
+  .profiles .search button {background:var(--teal);color:white;min-width:0;padding-inline:16px}
+  .profiles .search input {height:36px;font-size:14px}
+  .profiles .summary {padding:16px 0 10px}
+  .profiles .list li {gap:12px;padding:13px}
+  .profiles .record h4 {font-size:16px;margin-top:2px}
+  .profiles .signals {display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+  .signals span {display:flex;align-items:center;gap:6px;padding:3px 7px;border-radius:5px;
+    background:#e8f5f1;color:#105d55;font-size:12px;font-weight:600}
+  .signals bdi {font-size:11px;font-variant-numeric:tabular-nums}
+  @media(max-width:990px) {
+    .profileGrid {grid-template-columns:1fr}
+  }
+  @media(max-width:500px) {
+    .profiles .boost {grid-template-columns:1fr 70px}
+    .boost label {grid-column:1/-1}
+    .profiles .inputs {grid-template-columns:1fr}
+  }
   .vocabulary .library {display:grid;gap:20px;min-width:0}
   .vocabulary .pair {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
   .vocabulary .settings {gap:11px}

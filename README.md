@@ -12,6 +12,8 @@ Open [Languages on port 1339](http://127.0.0.1:1339/admin/plugins/discovery?view
 
 Use **Discovery → Vocabulary** to add approved rules and preview one-hop expansions. The [restored viewer on port 1339](http://127.0.0.1:1339/admin/plugins/discovery?view=vocabulary) supports temporary examples. The [disposable editor on port 1337](http://127.0.0.1:1337/admin/plugins/discovery?view=vocabulary) can import published Search Term Groups, save an immutable draft and submit it for review. See the [D14 guide](docs/D14.md).
 
+Use **Discovery → Relevance** to adjust field boosts, language preference and candidate limit. Try a query on the [restored Works](http://127.0.0.1:1339/admin/plugins/discovery?view=profiles) to see scores and matched fields. The [disposable editor](http://127.0.0.1:1337/admin/plugins/discovery?view=profiles) also saves and submits drafts. See [D15](docs/D15.md) for the ranking example and release procedure.
+
 ## Browse and index a restored platform catalog
 
 After the [D01b restore](docs/D01b.md), run `npm run platform:start` and open [Strapi admin on 1339](http://127.0.0.1:1339/admin). Register a local administrator on first use. Select **Content Manager → Work** or browse the related collections. The first start imports published Works and their eligible links into a persistent viewer database. Later starts reuse it. To import without starting the web server, run `npm run platform:import`.

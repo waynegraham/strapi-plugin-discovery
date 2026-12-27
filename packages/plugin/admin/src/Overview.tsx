@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Main, Button } from '@strapi/design-system';
-import { ArrowClockwise, Book, Globe, Search, SlidersHorizontal } from '@strapi/icons';
+import { ArrowClockwise, Book, Globe, Graph, Search, SlidersHorizontal } from '@strapi/icons';
 import { useFetchClient, useRBAC } from '@strapi/strapi/admin';
 import { useSearchParams } from 'react-router-dom';
 import { Fields } from './Fields';
 import { Languages } from './Languages';
 import { Vocabulary } from './Vocabulary';
+import { Profiles } from './Profiles';
 import { useIntl } from 'react-intl';
 import en from './translations/en.json';
 import { Playground } from './Playground';
@@ -24,6 +25,7 @@ export default function Overview() {
   const editing = allowedActions.canEdit && params.get('view') === 'fields';
   const languages = params.get('view') === 'languages';
   const vocabulary = allowedActions.canEdit && params.get('view') === 'vocabulary';
+  const profiles = allowedActions.canEdit && params.get('view') === 'profiles';
   const [status, setStatus] = useState<Status>('checking');
   const check = useCallback(async () => {
     setStatus('checking');
@@ -41,12 +43,14 @@ export default function Overview() {
         <div className="intro">
           <h1>{label('discovery.heading')}</h1>
           <div className="languages sections" role="group" aria-label={label('discovery.heading')}>
-            <button aria-pressed={!editing && !languages && !vocabulary} onClick={() => navigate({})}>
+            <button aria-pressed={!editing && !languages && !vocabulary && !profiles} onClick={() => navigate({})}>
               <Search />{label('discovery.play')}</button>
             <button aria-pressed={languages} onClick={() => navigate({ view: 'languages' })}>
               <Globe />{label('discovery.languages')}</button>
             {allowedActions.canEdit && <button aria-pressed={!!vocabulary} onClick={() => navigate({ view: 'vocabulary' })}>
               <Book />{label('discovery.vocabulary')}</button>}
+            {allowedActions.canEdit && <button aria-pressed={!!profiles} onClick={() => navigate({ view: 'profiles' })}>
+              <Graph />{label('discovery.profiles')}</button>}
             {allowedActions.canEdit && <button aria-pressed={!!editing} onClick={() => navigate({ view: 'fields' })}>
               <SlidersHorizontal />{label('discovery.fields')}</button>}
           </div>
@@ -61,6 +65,7 @@ export default function Overview() {
       </header>
       {languages ? <Languages label={label} edit={allowedActions.canEdit} operate={allowedActions.canOperate} />
         : vocabulary ? <Vocabulary label={label} locale={locale === 'ar' ? 'ar' : 'en'} />
+        : profiles ? <Profiles label={label} locale={locale === 'ar' ? 'ar' : 'en'} />
         : editing ? <Fields label={label} locale={locale === 'ar' ? 'ar' : 'en'} />
         : <Playground label={label} locale={locale === 'ar' ? 'ar' : 'en'} />}
     </Screen>

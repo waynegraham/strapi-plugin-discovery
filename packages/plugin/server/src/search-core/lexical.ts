@@ -2,6 +2,7 @@ import type { Types } from '@opensearch-project/opensearch';
 import { z } from 'zod';
 import { documentId } from '../projection/document';
 import { expand, scriptOf, type Addition, type Vocabulary } from './vocabulary';
+import { defaults, type Ranking, type Signal } from './ranking';
 
 type Query = Types.Common_QueryDsl.QueryContainer;
 const languages = ['ar', 'en'] as const;
@@ -18,7 +19,7 @@ export const request = z.strictObject({
 
 // Fixed lexical pilot. Changing any of these choices requires new ranking evidence.
 export const lexicalProfile = Object.freeze({
-  id: 'work-bm25-v1', exactTitle: 10, title: 8, subject: 5, institution: 4, description: 2,
+  id: 'work-bm25-v1', ...defaults.boosts,
   folded: 0.85, stemmed: 0.5, secondaryScript: 0.75, maxGroups: 32,
 });
 
@@ -45,18 +46,26 @@ function eligibility(filters: z.infer<typeof request>['filters']) {
 
 const best = (queries: Query[]): Query => ({ dis_max: { queries, tie_breaker: 0 } });
 
-function lexical(text: string, script: ReturnType<typeof scriptOf>, config?: Vocabulary): Query {
-  const profile = lexicalProfile;
-  const preference = (lang: string) =>
-    (script === 'ar' || script === 'en') && lang !== script ? profile.secondaryScript : 1;
+function name(signals: Signal[] | undefined, reason: Signal) {
+  return signals ? { _name: String(signals.push(reason) - 1) } : {};
+}
 
-  function fields(token: string, path: string, weight: number, stem: boolean) {
+function lexical(text: string, script: ReturnType<typeof scriptOf>, config: Vocabulary | undefined,
+  ranking: Ranking, signals?: Signal[]): Query {
+  const profile = { ...lexicalProfile, ...ranking.boosts };
+  const preferred = ranking.language === 'auto' ? script : ranking.language;
+  const preference = (lang: string) =>
+    (preferred === 'ar' || preferred === 'en') && lang !== preferred ? profile.secondaryScript : 1;
+
+  function fields(token: string, path: 'title' | 'description' | 'authorities.label', weight: number, stem: boolean) {
     const queries: Query[] = [];
     for (const lang of languages) {
       const field = path + '.' + lang;
-      const match = (suffix: string, factor: number): Query => ({
-        match_phrase: { [field + suffix]: { query: token, boost: weight * preference(lang) * factor } },
-      });
+      const match = (suffix: string, factor: number): Query => {
+        const boost = weight * preference(lang) * factor;
+        const label = path === 'authorities.label' ? {} : name(signals, { field: path, language: lang, boost });
+        return { match_phrase: { [field + suffix]: { query: token, boost, ...label } } };
+      };
       queries.push(match('', 1));
       if (lang === 'en') queries.push(match('.folded', profile.folded));
       if (stem) queries.push(match('.stemmed', profile.stemmed));
@@ -64,59 +73,63 @@ function lexical(text: string, script: ReturnType<typeof scriptOf>, config?: Voc
     return queries;
   }
 
-  function authority(token: string, kinds: string[], weight: number): Query {
-    return { bool: {
+  function authority(token: string, kinds: string[], field: 'subject' | 'institution', factor: number): Query {
+    const boost = profile[field] * factor;
+    return { nested: { path: 'authorities', score_mode: 'max', ...name(signals, { field, boost }), query: { bool: {
       filter: [{ terms: { 'authorities.kind': kinds } }],
-      must: [best(fields(token, 'authorities.label', weight, false))],
-    } };
+      must: [best(fields(token, 'authorities.label', boost, false))],
+    } } } };
   }
 
   // Bound the cross-product of terms, fields and analyzers below Lucene's
   // clause limit. Long queries group adjacent words into short phrases.
   const groups = queryGroups(text);
   // A group may match either language. Only its best field or nested label scores.
-  const original = (token: string) => best([
-    ...fields(token, 'title', profile.title, true),
-    ...fields(token, 'description', profile.description, true),
-    { nested: { path: 'authorities', score_mode: 'max', query: best([
-      authority(token, ['theme', 'material', 'workType'], profile.subject),
-      authority(token, ['institution', 'gallery', 'edition'], profile.institution),
-    ]) } },
+  const original = (token: string, factor = 1) => best([
+    ...fields(token, 'title', profile.title * factor, true),
+    ...fields(token, 'description', profile.description * factor, true),
+    authority(token, ['theme', 'material', 'workType'], 'subject', factor),
+    authority(token, ['institution', 'gallery', 'edition'], 'institution', factor),
   ]);
   function alternative({ scope, weight, to }: Addition): Query {
-    if (scope === 'work') return { bool: { must: [original(to)], boost: weight } };
+    if (scope === 'work') return original(to, weight);
     if (scope === 'title' || scope === 'description')
       return best(fields(to, scope, profile[scope] * weight, true));
-    return { constant_score: { filter: { term: { [scope + 'Ids']: to } }, boost: weight *
-      (['theme', 'material', 'workType'].includes(scope) ? profile.subject : profile.institution) } };
+    const field = ['theme', 'material', 'workType'].includes(scope) ? 'subject' : 'institution';
+    const boost = profile[field] * weight;
+    return { constant_score: { filter: { term: { [scope + 'Ids']: to } }, boost, ...name(signals, { field, boost }) } };
   }
   const additions = config ? expand(groups, config) : [];
   const must: Query[] = [];
   for (let i = 0; i < groups.length;) {
     const choices = additions.filter(a => a.start === i);
     const length = choices[0]?.length ?? 1;
-    const source = length === 1 ? original(groups[i]) : { bool: { must: groups.slice(i, i + length).map(original) } };
+    const source = length === 1 ? original(groups[i]) : { bool: { must: groups.slice(i, i + length).map(t => original(t)) } };
     must.push(choices.length ? best([source, ...choices.map(alternative)]) : source);
     i += length;
   }
-  const exact = best(languages.map(lang => ({
-    term: { ['title.' + lang + '.exact']: { value: text, boost: profile.exactTitle * preference(lang) } },
-  })));
+  const exact = best(languages.map(lang => {
+    const boost = profile.exactTitle * preference(lang);
+    return { term: { ['title.' + lang + '.exact']: {
+      value: text, boost, ...name(signals, { field: 'exactTitle', language: lang, boost }),
+    } } };
+  }));
   return must.length ? { bool: { should: [exact, { bool: { must } }], minimum_should_match: 1 } } : exact;
 }
 
 // A normalized identifier is a whole keyword. Let the installed D05 normalizer
 // decide equality, including case and decimal digits, without guessing a code format.
-export function plan(input: unknown, config?: Vocabulary) {
+export function plan(input: unknown, config?: Vocabulary, ranking: Ranking = defaults, signals?: Signal[]) {
   const { query, filters } = request.parse(input);
   const script = scriptOf(query);
   const filter = eligibility(filters);
   const scoped = (clause: Query): Query => ({ bool: { filter, must: [clause] } });
   const identifier = query ? scoped({ constant_score: {
+    ...name(signals, { field: 'identifier', boost: 1 }),
     filter: { match: { 'identifier.normalized': { query } } },
   } }) : null;
   return {
     profile: lexicalProfile.id, script, identifier,
-    fallback: scoped(query ? lexical(query, script, config) : { match_all: {} }),
+    fallback: scoped(query ? lexical(query, script, config, ranking, signals) : { match_all: {} }),
   };
 }

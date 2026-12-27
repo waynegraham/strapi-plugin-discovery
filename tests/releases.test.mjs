@@ -34,6 +34,27 @@ test('revision imports reject unknown providers, paths, unsafe labels and extra 
   assert.deepEqual(saved, [[input, 'admin:42']]);
 });
 
+test('profile imports enforce finite boosts, integer K and exact preset totals', async () => {
+  const saved = [];
+  const post = controller({ enabled: () => true, revisions: { save: value => saved.push(value) } });
+  const boosts = { exactTitle: 10, title: 8, subject: 5, institution: 4, description: 2 };
+  const ranking = { mode: 'lexical', boosts, language: 'auto', candidateLimit: 100,
+    fusion: { preset: 'balanced', lexical: 0.6, semantic: 0.4 } };
+  const send = changes => post('save', { parent: randomUUID(), epoch: 1,
+    config: { ...config, ranking: { ...ranking, ...changes } } });
+  for (const invalid of [
+    ...[NaN, Infinity, -1, 0, 20.01, '8'].map(title => ({ boosts: { ...boosts, title } })),
+    { boosts: { ...boosts, creator: 7 } }, { boosts: { title: 8 } }, { mode: 'semantic' },
+    ...[0, 1.5, 501, '1'].map(candidateLimit => ({ candidateLimit })),
+    ...[['precise', 0.6, 0.4], ['other', 0.5, 0.5], ['custom', 0.2, 0.7], ['custom', -0.1, 1.1]]
+      .map(([preset, lexical, semantic]) => ({ fusion: { preset, lexical, semantic } })),
+  ]) assert.equal((await send(invalid)).status, 400);
+  assert.equal(saved.length, 0);
+  for (const [preset, lexical, semantic] of [['precise', 0.85, 0.15], ['balanced', 0.6, 0.4],
+    ['discovery', 0.35, 0.65], ['custom', 0.42, 0.58]]) await send({ fusion: { preset, lexical, semantic } });
+  assert.equal(saved.length, 4);
+});
+
 test('publishing requires explicit parent, epoch and reason and takes actor only from Strapi', async () => {
   const calls = [];
   const post = controller({ enabled: () => true, publish: (...args) => calls.push(args) });

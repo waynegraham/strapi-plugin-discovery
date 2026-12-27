@@ -1,8 +1,9 @@
 import type { PublicDocument } from '../projection/document';
 import type { Facet, Input, Preview } from './contract';
 import type { Field } from '../search-core/facets';
+import type { Signal } from '../search-core/ranking';
 
-export type Match = { source: PublicDocument['_source']; score: number };
+export type Match = { source: PublicDocument['_source']; score: number; signals?: Signal[] };
 
 export function buckets(matches: Match[], key: Facet, locale: Input['locale'], settings?: Extract<Field, { kind: 'term' }>) {
   const counts = new Map<string, { id: string; label: string; locale: Input['locale']; count: number }>();

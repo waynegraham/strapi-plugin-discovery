@@ -1,0 +1,68 @@
+import type { Core } from '@strapi/strapi';
+import { z } from 'zod';
+import { defaults, presets, ranking } from '../search-core/ranking';
+import type { publicationSync } from '../sync/publication';
+import { checkParent, Conflict, parent } from '../sync/revisions';
+import { hash } from '../sync/state';
+import { input } from './contract';
+import { results } from './results';
+import type { catalogSearch } from './search';
+
+export const saveProfile = parent.extend({ ranking });
+export const previewProfile = z.strictObject({
+  release: z.string().min(1).max(64), query: z.string().trim().min(1).max(256), locale: z.enum(['en', 'ar']),
+  revision: z.uuid().optional(), ranking: ranking.optional(),
+}).refine(value => !value.revision || !value.ranking);
+
+export function profiles(strapi: Core.Strapi) {
+  const plugin = strapi.plugin('discovery');
+  const sync = plugin.service<ReturnType<typeof publicationSync>>('publicationSync');
+  const catalog = plugin.service<ReturnType<typeof catalogSearch>>('catalogSearch');
+
+  async function inspect(revision?: string) {
+    if (!sync.enabled()) {
+      const release = catalog.snapshotRelease();
+      if (revision) throw new Conflict();
+      return release ? { release, ranking: defaults, presets, defaults } : null;
+    }
+    const current = await sync.release();
+    const draft = revision ? await sync.revisions.read(revision) : undefined;
+    // A submit from this editor must cover only the settings it can preview.
+    if (draft && (draft.parent !== current.revisionId || draft.base_epoch !== current.epoch ||
+      !draft.config.ranking || hash({ ...draft.config, ranking: undefined }) !==
+        hash({ ...current.config, ranking: undefined }))) throw new Conflict();
+    return {
+      release: 'r' + current.epoch, parent: current.revisionId, epoch: current.epoch, presets, defaults,
+      ranking: (draft?.config ?? current.config).ranking ?? defaults, revision, submitted: !!draft?.submitted_at,
+    };
+  }
+
+  async function preview(value: z.infer<typeof previewProfile>) {
+    const { release, query, locale, revision } = value;
+    const info = await inspect(revision);
+    if (!info || release !== info.release) throw new Conflict();
+    const ranking = value.ranking ?? info.ranking;
+    const request = input.parse({ query, locale, pageSize: 10 });
+    const data = await catalog.search(request, true, { release, ranking });
+    if (!data) throw new Conflict();
+    const { items } = results(data.matches, request);
+    return {
+      release, revision, profileId: hash([release, ranking])!, candidates: data.matches.length,
+      items: items.map(({ documentId, identifier, title, locale, score }, i) => ({
+        documentId, identifier, title, locale, score: score!, signals: data.matches[i].signals ?? [],
+      })),
+    };
+  }
+
+  async function save(value: z.infer<typeof saveProfile>, actor: string) {
+    if (!sync.enabled()) return null;
+    const current = await sync.release();
+    checkParent(current, value);
+    const { parent, epoch, ranking } = value;
+    const draft = await sync.revisions.save({ parent, epoch, config: { ...current.config, ranking } }, actor);
+    return { revision: draft.id };
+  }
+  return { inspect, preview, save };
+}
+export type ProfileInfo = NonNullable<Awaited<ReturnType<ReturnType<typeof profiles>['inspect']>>>;
+export type ProfilePreview = Awaited<ReturnType<ReturnType<typeof profiles>['preview']>>;

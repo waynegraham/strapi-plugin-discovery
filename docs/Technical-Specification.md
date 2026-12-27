@@ -105,7 +105,7 @@ GET /api/discovery/config returns public labels, facet order, modes and limits. 
 | [Fields and facets (D12)](D12.md) | Inspect schema, choose public fields, stable IDs, term or year range, label fallback, order, bucket limit and visibility. Flag missing paths. |
 | [Languages (D13)](D13.md) | Compare exact, normalized, folded and stemmed tokens against their original text. Configure Arabic normalization, Latin folding and protected terms. Require a completed generation bound to the revision for changed analysis. |
 | [Vocabulary (D14)](D14.md) | Snapshot published Search Term Groups, manage scoped rules, preview up to eight one-hop expansions and reject cycles and duplicates. |
-| Profiles | Edit boosts, language preference, K and fusion weights. Validate totals and preview against an immutable draft ID. |
+| [Relevance profiles (D15)](D15.md) | Edit five lexical boosts, language preference and K. Validate preset or custom fusion weights for D20. Preview matched fields and scores by immutable draft ID. |
 | Search Lab (D16) | Extend the playground to compare active and draft top ten side by side. Show rank changes, matched terms, rule IDs, branch ranks, timing and degradations. Record grades 0–3. |
 | Releases | Show semantic diff, rebuild cost category, test results, approvals, job state and rollback target. |
 

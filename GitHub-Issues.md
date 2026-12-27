@@ -266,11 +266,11 @@ Add boosts, language preference, candidate limit and validated ranking presets.
 
 ### Acceptance criteria
 
-- [ ] Invalid weights and unknown fields are rejected server-side.
-- [ ] Draft tuning changes explained order without altering live results and unsupported modes stay disabled.
-- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+- [x] Invalid weights and unknown fields are rejected server-side.
+- [x] Draft tuning changes explained order without altering live results and unsupported modes stay disabled.
+- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
-See Technical-Specification.md and Roadmap.md for contracts and release gates.
+See the [D15 controls, API, screenshots and ranking evidence](docs/D15.md), [schema tests](tests/releases.test.mjs), [integration fixture](tests/profiles.mjs) and [browser tests](tests/browser.mjs).
 
 ## [D16] Build Search Lab and freeze lexical baseline
 

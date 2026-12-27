@@ -4,10 +4,10 @@ import { z } from 'zod';
 import { workUid } from './projection/almadar';
 import { documentId } from './projection/document';
 import { lexicalProfile, plan, queryGroups, request } from './search-core/lexical';
+import { defaults } from './search-core/ranking';
 import { expand, vocabulary } from './search-core/vocabulary';
 import type { publicationSync } from './sync/publication';
 
-const windowSize = 100;
 const page = z.object({
   timed_out: z.literal(false), _shards: z.object({ failed: z.literal(0) }),
   hits: z.object({
@@ -15,7 +15,7 @@ const page = z.object({
     hits: z.array(z.object({
       _index: z.string(), _id: z.string(), _score: z.number().nonnegative(),
       sort: z.tuple([z.number(), documentId]),
-    })).max(windowSize),
+    })).max(500),
   }),
 });
 
@@ -27,7 +27,9 @@ export function workSearch({ strapi }: { strapi: Core.Strapi }) {
     const plugin = strapi.plugin('discovery');
     const sync = plugin.service<ReturnType<typeof publicationSync>>('publicationSync');
     const release = await sync.release();
-    const { profile, script, identifier, fallback } = plan(parsed, release.config?.vocabulary);
+    const ranking = release.config?.ranking ?? defaults;
+    const windowSize = ranking.candidateLimit;
+    const { profile, script, identifier, fallback } = plan(parsed, release.config?.vocabulary, ranking);
     const client: Client | null = plugin.service('connection').readClient();
     if (!client) throw new Error('Search unavailable');
 

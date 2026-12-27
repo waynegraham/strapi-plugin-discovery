@@ -69,7 +69,7 @@
   },
   {
     "title": "[D15] Create relevance profile controls",
-    "body": "Milestone M3 · Depends on D11, D14\n\nAdd boosts, language preference, candidate limit and validated ranking presets.\n\n### Acceptance criteria\n\n- [ ] Invalid weights and unknown fields are rejected server-side.\n- [ ] Draft tuning changes explained order without altering live results and unsupported modes stay disabled.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
+    "body": "Milestone M3 · Depends on D11, D14\n\nAdd boosts, language preference, candidate limit and validated ranking presets.\n\n### Acceptance criteria\n\n- [x] Invalid weights and unknown fields are rejected server-side.\n- [x] Draft tuning changes explained order without altering live results and unsupported modes stay disabled.\n- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee the [D15 controls, API, screenshots and ranking evidence](docs/D15.md), [schema tests](tests/releases.test.mjs), [integration fixture](tests/profiles.mjs) and [browser tests](tests/browser.mjs)."
   },
   {
     "title": "[D16] Build Search Lab and freeze lexical baseline",

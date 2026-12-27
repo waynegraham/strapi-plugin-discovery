@@ -9,6 +9,7 @@ import { hash, type Sql } from './state';
 import { release, type Catalog } from './release';
 import { languageSettings } from '../search-core/languages';
 import { vocabulary, type Vocabulary } from '../search-core/vocabulary';
+import { ranking } from '../search-core/ranking';
 import { workTemplate } from '../search-core/work-template';
 
 const table = 'discovery_sync.revisions';
@@ -16,7 +17,7 @@ const facet = z.strictObject({ key: z.enum(facets), ar: label, en: label });
 export const codec = z.enum(['default', 'best_compression']);
 
 // Only the installed lexical provider, schema and planner can be imported.
-// Query-only changes never alter the D05 mapping or D09 ranking.
+// Query-only changes keep the installed D05 mapping.
 const legacy = z.strictObject({
   schemaVersion: z.literal(1),
   provider: z.literal('opensearch'),
@@ -25,6 +26,7 @@ const legacy = z.strictObject({
   codec,
   analysis: languageSettings.optional(),
   vocabulary: vocabulary.optional(),
+  ranking: ranking.optional(),
   snippetLength: z.int().min(40).max(500),
   facets: z.array(facet).length(facets.length).refine(list => new Set(list.map(f => f.key)).size === facets.length),
 });

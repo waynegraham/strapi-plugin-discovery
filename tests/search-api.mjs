@@ -3,6 +3,8 @@ import { testReleases } from './releases.mjs';
 import { testFields } from './fields.mjs';
 import { testLanguages } from './languages.mjs';
 import { testVocabulary } from './vocabulary.mjs';
+import { testProfiles } from './profiles.mjs';
+import { login } from './access.mjs';
 
 const post = (origin, token) => async (body, status = 200) => {
   const res = await fetch(origin + (token ? '/discovery/preview' : '/api/discovery/search'), {
@@ -82,7 +84,10 @@ export async function testApi(app, origin, client, admin, accounts) {
   await testReleases(app, origin, accounts, search);
   await testFields(app, origin, client, admin, search);
   await testLanguages(app, origin, client, admin);
-  await testVocabulary(app, origin, client, admin, search);
+  // The full editor suites exceed a single administrator's per-minute quota.
+  const role = await app.db.query('admin::role').findOne({ where: { code: 'strapi-super-admin' } });
+  await testVocabulary(app, origin, client, await login(app, origin, role), search);
+  await testProfiles(app, origin, client, search);
   let limited = false;
   for (let i = 0; i < 61 && !limited; i++) limited = (await fetch(origin + '/api/discovery/config')).status === 429;
   assert.ok(limited);
