@@ -14,8 +14,11 @@ export async function searchWorks(origin: string, request: z.input<typeof input>
   const { items, facets, meta } = output.parse(await response.json());
   return {
     items, facets,
+    next: meta.hasMore ? { ...body, page: meta.page + 1, snapshot: meta.snapshot } : null,
     meta: {
       ...meta, query: body.query, locale: body.locale,
+      // These are pages within the returned scope. Keep the same profile
+      // even if hybrid fell back to keyword results on the first request.
       totalPages: Math.ceil(meta.total / meta.pageSize),
     },
   };

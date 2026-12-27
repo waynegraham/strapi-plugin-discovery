@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto';
 import type { Core } from '@strapi/strapi';
 import type { Context } from 'koa';
 import { workUid } from '../projection/almadar';
-import { hash } from '../sync/state';
+import { paging, Restart } from './paging';
 import { configuration, input, output, preview } from './contract';
 import { results } from './results';
-import { InvalidFilters, type catalogSearch } from './search';
+import { InvalidFilters, profilesFor, type catalogSearch } from './search';
 import { checkFields, Drift, paths } from '../projection/fields';
 import { Conflict, validateFields } from '../sync/revisions';
 import { inspect, previewFields, proposed } from './fields';
@@ -24,7 +24,7 @@ function fail(ctx: Context, status: number, code: string) {
 export function discovery({ strapi }: { strapi: Core.Strapi }) {
   const plugin = () => strapi.plugin('discovery');
   const lab = () => plugin().service<ReturnType<typeof laboratory>>('laboratory');
-  const sessions = new Map<string, { digest: string; expires: number }>();
+  const sessions = paging();
   const rates = new Map<string, { count: number; expires: number }>();
 
   function available(ctx: Context, admin: boolean) {
@@ -59,30 +59,23 @@ export function discovery({ strapi }: { strapi: Core.Strapi }) {
     const request = parsed.data;
     try {
       const catalog = plugin().service<ReturnType<typeof catalogSearch>>('catalogSearch');
-      const data = await catalog.search(request, admin);
+      const session = sessions.open(request, admin ? 'admin:' + ctx.state.user.id : 'public');
+      const data = await catalog.search(request, admin, undefined, session.saved);
       if (!data) return fail(ctx, 503, 'missing_index');
       const { release, matches, local } = data;
-      const { query, filters, locale, pageSize, page } = request;
+      const { query, pageSize, page } = request;
       if (!data.layout && admin && !request.facets.length) request.facets = ['institutionIds', 'themeIds'];
       if (data.layout) {
         checkFields(paths(strapi), data.layout);
         if (admin && !request.facets.length)
           request.facets = data.layout.flatMap(f => f.visible && f.kind === 'term' ? [f.key] : []);
       }
-      const digest = hash([admin, release, query, filters, locale, pageSize, request.facets,
-        matches.map(m => [m.source.documentId, m.score])])!;
-      const now = Date.now();
-      for (const [id, session] of sessions) if (session.expires <= now) sessions.delete(id);
-      if (request.snapshot && sessions.get(request.snapshot)?.digest !== digest)
-        return fail(ctx, 409, 'results_changed');
-      const snapshot = request.snapshot ?? randomUUID();
-      if (!request.snapshot) {
-        if (sessions.size >= 2000) sessions.delete(sessions.keys().next().value!);
-        sessions.set(snapshot, { digest, expires: now + 120000 });
-      }
+      const snapshot = session.confirm(data);
       const { items, facets, total, hasMore } = results(matches, request, data.snippetLength, data.layout);
-      const meta = { release, effectiveMode: query ? 'lexical' : 'browse', scope: 'all',
-        total, page, pageSize, hasMore, snapshot };
+      const scope = data.branch === 'hybrid' || data.branch === 'semantic'
+        ? { scope: 'candidates', effectiveMode: data.branch, candidateLimit: data.candidateLimit, exhausted: !hasMore }
+        : { scope: 'all', effectiveMode: query ? 'lexical' : 'browse', warning: data.warning };
+      const meta = { release, ...scope, total, page, pageSize, hasMore, snapshot };
       if (!admin) {
         ctx.body = output.parse({ items: items.map(({ documentId, identifier, title, locale, snippet, year }) =>
           ({ documentId, identifier, title, locale, snippet, year })), facets, meta });
@@ -93,11 +86,12 @@ export function discovery({ strapi }: { strapi: Core.Strapi }) {
       });
       const canOpen = checker.can.read() && !checker.requiresEntity.read();
       ctx.body = preview.parse({
-        layout: data.layout?.filter(f => f.visible),
+        profiles: data.profiles, layout: data.layout?.filter(f => f.visible),
         items: items.map(item => ({ ...item, canOpen })), facets,
         meta: { ...meta, elapsedMs: Math.round(performance.now() - started), source: local ? 'snapshot' : 'live' },
       });
     } catch (error) {
+      if (error instanceof Restart) return fail(ctx, 409, 'results_changed');
       if (error instanceof InvalidFilters) return fail(ctx, 400, 'invalid_search');
       fail(ctx, 503, 'search_unavailable');
     }
@@ -187,7 +181,7 @@ export function discovery({ strapi }: { strapi: Core.Strapi }) {
         validateFields(strapi, active.config);
         const facets = active.config.schemaVersion === 2
           ? active.config.facets.filter((f: { visible: boolean }) => f.visible) : active.config.facets;
-        ctx.body = { ...configuration, facets, release: 'r' + active.epoch };
+        ctx.body = { ...configuration, profiles: profilesFor(active), facets, release: 'r' + active.epoch };
       } catch {
         fail(ctx, 503, 'search_unavailable');
       }

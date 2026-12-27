@@ -350,11 +350,11 @@ Count unique candidates and issue opaque short-lived snapshots tied to release a
 
 ### Acceptance criteria
 
-- [ ] Page changes preserve counts without duplicate works.
-- [ ] Expired or mismatched snapshots require restart and new withdrawals stay hidden.
-- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.
+- [x] Page changes preserve counts without duplicate works.
+- [x] Expired or mismatched snapshots require restart and new withdrawals stay hidden.
+- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
-See Technical-Specification.md and Roadmap.md for contracts and release gates.
+See the [D21 contract and verification](docs/D21.md), [paging tests](tests/paging.test.mjs), [integration tests](tests/paging.mjs), [English screenshot](docs/images/paging-en.png) and [Arabic screenshot](docs/images/paging-ar.png).
 
 ## [D22] Integrate Next.js staging pilot
 

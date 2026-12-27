@@ -126,7 +126,7 @@ export async function testVectors(app, client, onReady) {
     assert.deepEqual(found.items.map(hit => [hit.documentId, hit.rank]), [[documentId, 1]]);
     assert.equal(found.epoch, (await sync.release()).epoch);
     assert.doesNotMatch(JSON.stringify(found), /_source|_index|vector|PRIVATE/);
-    if (onReady) await onReady(documentId);
+    const afterWithdrawal = await onReady?.(documentId);
     await works.update({ ...publish, documentId, data: { titleAr: 'تحديث عربي ١٨' } });
     assert.deepEqual((await matching()).items, []);
     assert.equal(await apply(), 'indexed');
@@ -140,6 +140,7 @@ export async function testVectors(app, client, onReady) {
     await change({ titleAr: 'سحب متأخر' });
     await pause(() => change({ titleAr: null }));
     await check(false, true);
+    await afterWithdrawal?.();
     assert.equal((await status()).missing, 0);
     await change({ titleEn: 'Old asynchronous title' });
     await pause(async () => {

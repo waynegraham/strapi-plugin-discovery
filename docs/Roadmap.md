@@ -21,7 +21,7 @@ M3 starts with [D11 drafts and releases](D11.md). Editors can submit immutable l
 
 M4 starts with [D17](D17.md), a pinned private E5 endpoint and an opt-in server client. The CPU smoke test uses synthetic text. [D18](D18.md) adds resumable per-language vector writes, digest caching and coverage checks before activation. [D19](D19.md) compares E5 and BGE-M3 on the same local CPU with 48 synthetic queries. The server can retrieve filtered semantic candidates from D18. Keep BM25 public pending the independent editorial evaluation and staging tests.
 
-M5 starts with [D20](D20.md). Search Lab reviewers can compare keyword, hybrid and semantic drafts against the active keyword profile. Hybrid ranking exposes each contribution and reports degraded results separately. Public candidate counts and ranked pages follow in D21, then the Next.js pilot in D22.
+M5 starts with [D20](D20.md). Search Lab reviewers can compare keyword, hybrid and semantic drafts against the active keyword profile. Hybrid ranking exposes each contribution and reports degraded results separately. [D21](D21.md) adds opt-in candidate counts and stable ranked pages to Discovery and the Playground. The Next.js pilot follows in D22.
 
 ## First five working days
 

@@ -7,8 +7,9 @@ import type { Label } from './Overview';
 const facets = ['institutionIds', 'themeIds', 'galleryIds', 'editionIds', 'workTypeIds', 'materialIds'] as const;
 type Field = typeof facets[number];
 type Language = 'en' | 'ar';
-type Draft = Record<Field, string[]> & { query: string; from: string; to: string; language: Language };
-const blank = (language: Language): Draft => ({ language, query: '', from: '', to: '', institutionIds: [], themeIds: [],
+type Profile = Preview['profiles'][number];
+type Draft = Record<Field, string[]> & { profile: Profile; query: string; from: string; to: string; language: Language };
+const blank = (language: Language): Draft => ({ language, profile: 'lexical', query: '', from: '', to: '', institutionIds: [], themeIds: [],
   galleryIds: [], editionIds: [], workTypeIds: [], materialIds: [] });
 const normalize = (text: string) => text.normalize('NFKD').toLowerCase()
   .replace(/[\p{M}ـ’'ʾʼ]/gu, '').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
@@ -38,10 +39,11 @@ export function Ornament() {
   </svg>;
 }
 
-type Problem = 'invalid' | 'missing' | 'changed' | 'limited' | 'unavailable';
+type Problem = 'invalid' | 'invalidSelection' | 'missing' | 'changed' | 'limited' | 'unavailable';
 function failure(err: unknown): Problem {
   const failure = err as { status?: number; response?: { data?: { error?: { code?: string } } } };
   if (failure?.response?.data?.error?.code === 'missing_index') return 'missing';
+  if (failure?.status === 400) return 'invalidSelection';
   if (failure?.status === 409) return 'changed';
   if (failure?.status === 429) return 'limited';
   return 'unavailable';
@@ -50,6 +52,7 @@ function failure(err: unknown): Problem {
 export function Playground({ label, locale }: { label: Label; locale: Language }) {
   const { post } = useFetchClient();
   const [draft, update] = useState(blank(locale));
+  const [profiles, setProfiles] = useState<Profile[]>(['lexical']);
   const [active, setActive] = useState(draft);
   const [data, setData] = useState<Preview>();
   const [options, setOptions] = useState<Preview['facets']>({});
@@ -62,7 +65,7 @@ export function Playground({ label, locale }: { label: Label; locale: Language }
 
   async function run(values: Draft, page = 1, focus = false, snapshot?: string) {
     const id = ++request.current;
-    const { query, language, from, to, ...selection } = values;
+    const { profile, query, language, from, to, ...selection } = values;
     const year = from || to ? [Number(from), Number(to)] : undefined;
     if (year && (!from || !to || year[0] > year[1] || year.some(y => !Number.isInteger(y) || Math.abs(y) > 2147483647))) {
       setProblem('invalid');
@@ -74,12 +77,13 @@ export function Playground({ label, locale }: { label: Label; locale: Language }
     setProblem(undefined);
     try {
       const response = await post<Preview>('/discovery/preview', {
-        query, locale: language, filters: { ...filters, year }, page, pageSize: 10, snapshot,
+        query, profile, locale: language, filters: { ...filters, year }, page, pageSize: 10, snapshot,
       });
       if (request.current !== id) return;
       setData(response.data);
+      setProfiles(response.data.profiles);
       setActive(values);
-      if (!Object.keys(filters).length && !year) setOptions(response.data.facets);
+      if (profile !== 'lexical' || (!Object.keys(filters).length && !year)) setOptions(response.data.facets);
       else setOptions(previous => Object.fromEntries(facets.map(key => {
         const merged = new Map([...previous[key] ?? [], ...response.data.facets[key] ?? []].map(b => [b.id, b]));
         return [key, [...merged.values()]];
@@ -121,6 +125,10 @@ export function Playground({ label, locale }: { label: Label; locale: Language }
         <input type="search" dir="auto" maxLength={256} placeholder={label('discovery.hint')}
           aria-label={label('discovery.hint')} value={draft.query}
           onChange={e => update({ ...draft, query: e.target.value })} />
+        {profiles.length > 1 && <select className="profileSelect" aria-label={label('discovery.rankingMode')}
+          value={draft.profile} onChange={e => update({ ...draft, profile: e.target.value as Profile })}>
+          {profiles.map(mode => <option key={mode} value={mode}>{label(`discovery.${mode}`)}</option>)}
+        </select>}
         <button type="submit">{label('discovery.submit')}</button>
       </form>
       {meta?.source === 'snapshot' && <p>{label('discovery.note')}</p>}
@@ -129,7 +137,7 @@ export function Playground({ label, locale }: { label: Label; locale: Language }
       <form className="filters" onSubmit={e => { e.preventDefault(); void run(draft); }}>
         <div className="row">
           <h3>{label('discovery.filters')}</h3>
-          <button type="button" className="link" onClick={() => submit({ ...blank(draft.language), query: draft.query })}>
+          <button type="button" className="link" onClick={() => submit({ ...blank(draft.language), query: draft.query, profile: draft.profile })}>
             {label('discovery.clear')}
           </button>
         </div>
@@ -151,7 +159,10 @@ export function Playground({ label, locale }: { label: Label; locale: Language }
             </div>
           </fieldset>;
           const key = field.key;
-          const choices = options[key] ?? data?.facets[key] ?? [];
+          const buckets = options[key] ?? data?.facets[key] ?? [];
+          // Keep absent selections removable without reusing withdrawn labels.
+          const choices = [...buckets, ...draft[key].filter(id => !buckets.some(b => b.id === id))
+            .map(id => ({ id, label: id, locale: draft.language }))];
           const counts = new Map(data?.facets[key]?.map(b => [b.id, b.count]));
           return <fieldset key={key}>
             <legend>{title}</legend>
@@ -188,9 +199,20 @@ export function Playground({ label, locale }: { label: Label; locale: Language }
         </div>
         {problem && <div role="alert" className="empty">
           <p>{label(('discovery.' + problem) as Parameters<Label>[0])}</p>
-          {problem !== 'invalid' && <button className="link" onClick={() => void run(draft)}>{label('discovery.retry')}</button>}
+          {problem === 'invalidSelection'
+            ? <button className="link" onClick={() => submit(blank(draft.language))}>{label('discovery.reset')}</button>
+            : problem !== 'invalid' && <button className="link" onClick={() => void run(draft)}>{label('discovery.retry')}</button>}
         </div>}
         {data && !problem && !loading && <>
+          {data.meta.scope === 'candidates' && <div className="candidateScope" role="status">
+            <strong>{label(`discovery.${data.meta.effectiveMode}`)}</strong>
+            <span>{label('discovery.windowCounts')} <bdi>{number.format(data.meta.candidateLimit)}</bdi>
+              {' '}{label('discovery.perBranch')}</span>
+            {data.meta.exhausted && <span>{label('discovery.windowEnd')}</span>}
+          </div>}
+          {data.meta.scope === 'all' && data.meta.warning && <div className="candidateScope fallback" role="status">
+            {label('discovery.keywordFallback')}
+          </div>}
           {!data.items.length && <div className="empty"><h3>{label('discovery.noHits')}</h3>
             <p>{label('discovery.try')}</p>
             <button className="link" onClick={() => submit(blank(draft.language))}>{label('discovery.reset')}</button>
@@ -213,7 +235,7 @@ export function Playground({ label, locale }: { label: Label; locale: Language }
                   {item.snippet && <p dir="auto" lang={item.locale}>{highlight(item.snippet, active.query)}</p>}
                 </div>
                 {item.score != null && <div className="score">
-                  <small>{label('discovery.score')}</small><bdi dir="ltr">{item.score.toFixed(2)}</bdi>
+                  <small>{label('discovery.score')}</small><bdi dir="ltr">{item.score.toFixed(data.meta.effectiveMode === 'hybrid' ? 6 : 2)}</bdi>
                 </div>}
               </li>;
             })}

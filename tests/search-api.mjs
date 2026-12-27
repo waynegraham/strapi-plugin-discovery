@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { seedPaging, testPaging } from './paging.mjs';
 import { testFusion } from './fusion.mjs';
 import { testVectors } from './vectors.mjs';
 import { testReleases } from './releases.mjs';
@@ -90,13 +91,17 @@ export async function testApi(app, origin, client, admin, accounts) {
   const role = await app.db.query('admin::role').findOne({ where: { code: 'strapi-super-admin' } });
   await testVocabulary(app, origin, client, await login(app, origin, role), search);
   await testProfiles(app, origin, client, search);
+  const themeId = await seedPaging(app);
   await testVectors(app, client, async id => {
     const reviewer = await login(app, origin, role);
     await testFusion(app, origin, reviewer, id);
-    if (process.argv[2] === 'fusion') {
+    const runBrowser = async () => {
       const { verifyFusion } = await import('./fusion-browser.mjs');
-      await verifyFusion(origin, reviewer);
-    }
+      await verifyFusion(origin, await login(app, origin, role));
+    };
+    const publisher = await login(app, origin, role);
+    return testPaging(app, origin, publisher, search, post(origin, publisher), themeId,
+      process.argv[2] === 'fusion' ? runBrowser : undefined);
   });
   let limited = false;
   for (let i = 0; i < 61 && !limited; i++) limited = (await fetch(origin + '/api/discovery/config')).status === 429;

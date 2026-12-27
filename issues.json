@@ -93,7 +93,7 @@
   },
   {
     "title": "[D21] Implement bounded facets and ranked paging",
-    "body": "Milestone M5 · Depends on D10, D20\n\nCount unique candidates and issue opaque short-lived snapshots tied to release and filters.\n\n### Acceptance criteria\n\n- [ ] Page changes preserve counts without duplicate works.\n- [ ] Expired or mismatched snapshots require restart and new withdrawals stay hidden.\n- [ ] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee Technical-Specification.md and Roadmap.md for contracts and release gates."
+    "body": "Milestone M5 · Depends on D10, D20\n\nCount unique candidates and issue opaque short-lived snapshots tied to release and filters.\n\n### Acceptance criteria\n\n- [x] Page changes preserve counts without duplicate works.\n- [x] Expired or mismatched snapshots require restart and new withdrawals stay hidden.\n- [x] Attach reproducible evidence and update affected documentation per AGENTS.md.\n\nSee the [D21 contract and verification](docs/D21.md), [paging tests](tests/paging.test.mjs), [integration tests](tests/paging.mjs), [English screenshot](docs/images/paging-en.png) and [Arabic screenshot](docs/images/paging-ar.png)."
   },
   {
     "title": "[D22] Integrate Next.js staging pilot",

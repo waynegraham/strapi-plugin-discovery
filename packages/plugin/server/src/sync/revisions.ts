@@ -3,10 +3,11 @@ import { z } from 'zod';
 import type { Core } from '@strapi/strapi';
 import { label, layout } from '../search-core/facets';
 import { paths, checkFields } from '../projection/fields';
-import { configuration } from '../api/contract';
+import { configuration, rankedProfile } from '../api/contract';
 import { facets, lexicalProfile } from '../search-core/lexical';
 import { hash, type Sql } from './state';
-import { release, type Catalog } from './release';
+import { vectorTarget } from './vector-index';
+import { generations, release, type Catalog } from './release';
 import { languageSettings } from '../search-core/languages';
 import { vocabulary, type Vocabulary } from '../search-core/vocabulary';
 import { ranking } from '../search-core/ranking';
@@ -16,7 +17,7 @@ const table = 'discovery_sync.revisions';
 const facet = z.strictObject({ key: z.enum(facets), ar: label, en: label });
 export const codec = z.enum(['default', 'best_compression']);
 
-// Only the installed lexical provider, schema and planner can be imported.
+// The lexical profile stays the default. Ranked modes require explicit publication.
 // Query-only changes keep the installed D05 mapping.
 const legacy = z.strictObject({
   schemaVersion: z.literal(1),
@@ -27,6 +28,7 @@ const legacy = z.strictObject({
   analysis: languageSettings.optional(),
   vocabulary: vocabulary.optional(),
   ranking: ranking.optional(),
+  rankedProfiles: z.array(rankedProfile).max(2).refine(list => new Set(list).size === list.length).optional(),
   snippetLength: z.int().min(40).max(500),
   facets: z.array(facet).length(facets.length).refine(list => new Set(list.map(f => f.key)).size === facets.length),
 });
@@ -132,7 +134,9 @@ export function revisions(strapi: Core.Strapi, configured: () => Catalog) {
         .update({ submitted_at: trx.fn.now() });
       if (!changed) throw new Conflict('Draft already submitted');
       const active = await revision(trx, catalog, current.revisionId);
-      const compatible = active.config.codec === next.config.codec && active.config.mappingHash === next.config.mappingHash;
+      const compatible = active.config.codec === next.config.codec && active.config.mappingHash === next.config.mappingHash &&
+        (!next.config.rankedProfiles?.length || !!vectorTarget(catalog.stream,
+          await trx(generations).where({ stream: catalog.stream, tag: current.generation }).first()));
       return { revision: id, impact: compatible ? 'query' : 'rebuild' };
     });
   }

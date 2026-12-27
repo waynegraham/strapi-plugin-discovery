@@ -5,10 +5,12 @@ import { field } from '../search-core/facets';
 
 const language = z.enum(['ar', 'en']);
 const facet = z.enum(facets);
+export const rankedProfile = z.enum(['hybrid', 'semantic']);
+const profile = z.enum(['lexical', ...rankedProfile.options]);
 const count = z.int().nonnegative();
 export const input = request.extend({
   locale: language.default('en'),
-  profile: z.literal('lexical').default('lexical'),
+  profile: profile.default('lexical'),
   facets: z.array(facet).max(12).refine(keys => new Set(keys).size === keys.length).default([]),
   page: z.int().min(1).max(1000000).default(1),
   pageSize: z.int().min(1).max(48).default(24),
@@ -23,17 +25,28 @@ const item = z.strictObject({
   snippet: z.string(), year: z.tuple([z.int32(), z.int32()]).optional(),
 });
 const meta = z.strictObject({
-  release: z.string(), effectiveMode: z.enum(['lexical', 'browse']), scope: z.literal('all'),
+  release: z.string(),
   total: count, page: count, pageSize: count, hasMore: z.boolean(), snapshot: z.uuid(),
 });
+const all = {
+  effectiveMode: z.enum(['lexical', 'browse']), scope: z.literal('all'),
+  warning: z.literal('semantic_unavailable').optional(),
+};
+const bounded = {
+  effectiveMode: rankedProfile, scope: z.literal('candidates'),
+  candidateLimit: z.int().min(1).max(500), exhausted: z.boolean(),
+};
+const previewMeta = meta.extend({ elapsedMs: count, source: z.enum(['live', 'snapshot']) });
 const previewItem = item.extend({ score: z.number().nonnegative().nullable(), canOpen: z.boolean() });
 export const output = z.strictObject({
-  items: z.array(item), facets: z.partialRecord(facet, z.array(bucket)), meta,
+  items: z.array(item), facets: z.partialRecord(facet, z.array(bucket)),
+  meta: z.discriminatedUnion('scope', [meta.extend(all), meta.extend(bounded)]),
 });
 export const preview = output.extend({
   layout: z.array(field).optional(),
   items: z.array(previewItem),
-  meta: meta.extend({ elapsedMs: count, source: z.enum(['live', 'snapshot']) }),
+  profiles: z.array(profile),
+  meta: z.discriminatedUnion('scope', [previewMeta.extend(all), previewMeta.extend(bounded)]),
 });
 export type Preview = z.infer<typeof preview>;
 export const configuration = Object.freeze({

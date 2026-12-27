@@ -6,7 +6,7 @@ import { source, type PublicDocument } from '../projection/document';
 import { plan } from '../search-core/lexical';
 import { Conflict } from '../sync/revisions';
 import { InferenceUnavailable, semanticCandidates } from '../semantic-search';
-import { fuse, type Ranking, type Signal } from '../search-core/ranking';
+import { defaults, fuse, type Ranking, type Signal } from '../search-core/ranking';
 import type { Vocabulary } from '../search-core/vocabulary';
 import { allowed } from '../search-core/facets';
 import { hash } from '../sync/state';
@@ -14,6 +14,27 @@ import type { publicationSync } from '../sync/publication';
 import { prepareSnapshot } from './snapshot';
 import type { Match } from './results';
 import type { Input } from './contract';
+import { Restart, type Session } from './paging';
+
+type Release = Awaited<ReturnType<ReturnType<typeof publicationSync>['release']>>;
+export function profilesFor(target: Release): Input['profile'][] {
+  return ['lexical', ...(target.modelFingerprint ? target.config.rankedProfiles ?? [] : [])];
+}
+
+// Rehydrate every candidate, including off-page Works counted in facets.
+// The paging digest rejects any missing or changed projection before rendering.
+async function refresh(rows: NonNullable<Session['rows']>, projection: ReturnType<typeof workProjection>) {
+  const matches: Match[] = [];
+  for (let start = 0; start < rows.length; start += 100) {
+    const batch = rows.slice(start, start + 100);
+    const current = await projection.readMany(batch.map(row => row.documentId));
+    for (const { documentId, score } of batch) {
+      const record = current.get(documentId);
+      if (record) matches.push({ source: record._source, score });
+    }
+  }
+  return matches;
+}
 
 const response = z.object({
   _scroll_id: z.string().min(1), timed_out: z.literal(false), _shards: z.object({ failed: z.literal(0) }),
@@ -96,38 +117,46 @@ export function catalogSearch({ strapi }: { strapi: Core.Strapi }) {
 
   async function search(input: Input, admin: boolean, preview?: {
     ranking: Ranking; release: string; lab?: { mode: 'lexical' | 'hybrid' | 'semantic'; index?: string; vocabulary?: Vocabulary; explain: boolean };
-  }) {
+  }, saved?: Session) {
     if (preview && !admin) throw new Conflict();
     const local = admin ? snapshot : undefined;
     if (!local && !sync().enabled()) return null;
     const target = local ?? await sync().release();
+    const release = 'epoch' in target ? 'r' + target.epoch : target.release;
+    if (saved && saved.release !== release) throw new Restart();
+    const profiles: Input['profile'][] = 'config' in target ? profilesFor(target) : ['lexical'];
+    if (!profiles.includes(input.profile)) throw new InvalidFilters();
     const layout = 'config' in target && target.config.schemaVersion === 2 ? target.config.facets : undefined;
     if (layout && !allowed(layout, input.filters, input.facets)) throw new InvalidFilters();
-    const release = 'epoch' in target ? 'r' + target.epoch : target.release;
     if (preview && preview.release !== release) throw new Conflict();
+    const config = 'config' in target ? target.config : undefined;
+    const ranking = preview?.ranking ?? config?.ranking ?? defaults;
+    const { fusion, candidateLimit } = ranking;
+    const projection = plugin().service<ReturnType<typeof workProjection>>('workProjection');
+    const present = (matches: Match[], branch: Session['branch'], warning?: Session['warning']) => ({
+      matches, branch, warning, release, local: !!local, layout, profiles, candidateLimit,
+      snippetLength: config?.snippetLength ?? 200,
+    });
+    if (saved?.rows) return present(await refresh(saved.rows, projection), saved.branch);
+
     const client = plugin().service('connection').readClient();
     if (!client) throw new Error('No read connection');
-    const config = 'config' in target ? target.config : undefined;
     const lab = preview?.lab;
     const signals: Signal[] | undefined = preview && (!lab || lab.explain) ? [] : undefined;
     const { identifier, fallback } = plan({ query: input.query, filters: input.filters },
-      lab ? lab.vocabulary : config?.vocabulary, preview?.ranking ?? config?.ranking, signals);
-    const projection = plugin().service<ReturnType<typeof workProjection>>('workProjection');
+      lab ? lab.vocabulary : config?.vocabulary, ranking, signals);
     const selected = lab?.index ? { index: lab.index, alias: lab.index } : target;
-    const run = (query: Types.Common_QueryDsl.QueryContainer) =>
-      collect(client, selected, query, projection, signals, preview?.ranking.candidateLimit, !!lab);
-    const present = (matches: Match[], branch: 'identifier' | 'lexical' | 'semantic' | 'hybrid',
-      warning?: 'semantic_unavailable') => ({
-      matches, branch, warning, release, local: !!local, layout, snippetLength: config?.snippetLength ?? 200,
-    });
+    const run = (query: Types.Common_QueryDsl.QueryContainer, limit = preview?.ranking.candidateLimit) =>
+      collect(client, selected, query, projection, signals, limit, !!lab);
     const exact = identifier ? await run(identifier) : [];
     if (exact.length) return present(exact, 'identifier');
-    const mode = lab?.mode ?? 'lexical';
-    if (!input.query || !preview || mode === 'lexical') return present(await run(fallback), 'lexical');
+    if (saved?.branch === 'identifier') throw new Restart();
+    const mode = lab?.mode ?? input.profile;
+    if (!input.query || mode === 'lexical' || saved?.warning)
+      return present(await run(fallback), 'lexical', saved?.warning);
 
     // A staged analyzer generation is not an alias for the active vectors.
     if (lab?.index) throw new Conflict();
-    const { fusion, candidateLimit } = preview.ranking;
     let semantic: Match[] = [];
     if (mode === 'semantic' || fusion.semantic > 0) {
       try {
@@ -141,7 +170,7 @@ export function catalogSearch({ strapi }: { strapi: Core.Strapi }) {
     }
     if (mode === 'semantic') return present(semantic, 'semantic');
 
-    const lexical = fusion.lexical > 0 ? await run(fallback) : [];
+    const lexical = fusion.lexical > 0 ? await run(fallback, candidateLimit) : [];
     const records = new Map(semantic.map(item => [item.source.documentId, item]));
     for (const item of lexical) {
       const id = item.source.documentId;

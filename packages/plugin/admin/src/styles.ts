@@ -34,6 +34,15 @@ export const Screen = styled.div`
   .search:focus-within {box-shadow:0 0 0 3px #84d8c5}
   .search svg {width:20px;height:20px;fill:currentColor}
   .search input {flex:1;min-width:0;height:42px;border:0;outline:none;color:var(--ink);font-size:16px;background:white}
+  .profileSelect {font:inherit;color:var(--ink);background:white;border:0;border-inline-start:1px solid #c7d7d6;padding:6px 12px}
+  .candidateScope {display:flex;gap:4px 12px;flex-wrap:wrap;padding:12px 16px;margin-bottom:14px;
+    color:#175953;background:#e5f3ef;border-radius:7px;font-size:13px}
+  .candidateScope.fallback {color:#734411;background:#fff0cd}
+  @media(max-width:620px) {
+    .search:has(.profileSelect) {flex-wrap:wrap;width:100%}
+    .search:has(.profileSelect) input {flex-basis:70%}
+    .profileSelect {border:0;padding-inline:0;flex:1}
+  }
   .search input::placeholder {color:#76828a}
   .search button,.apply,.pager button {border:0;border-radius:6px;padding:10px 24px;font-weight:600}
   .search button {background:#f6d491;color:#193737;min-width:112px;font-size:15px}

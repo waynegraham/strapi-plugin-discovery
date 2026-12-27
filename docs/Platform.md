@@ -56,6 +56,8 @@ The [D17 service](D17.md) is opt-in and external to the Strapi process. The clie
 
 [D20](D20.md) adds authenticated Search Lab comparisons. For live hybrid evaluation, configure D17 on the querying Strapi host as well as the worker and use an active D18 vector release. The restored viewer has only lexical data. No configuration or indexing changes are required for the existing platform route.
 
+[D21](D21.md) adds optional ranked profiles to Discovery releases. Read the published profile list first. Show candidate totals and facet counts only with a visible scope label. Retain the opaque page token, locale and original request settings together. Treat 409 as a request to restart. The private snapshot and the platform's Next.js routing are unchanged.
+
 ## Compatibility checks for D10 and D22
 
 The platform accepts up to 500 UTF-16 code units and 100 results per page, defaulting to 20. Discovery accepts 256 UTF-16 code units and at most 48 hits. Route out-of-contract requests through the existing backend before issuing a Discovery request. Do the same for unsupported filters, including Hijri ranges until a mapping is approved. Never truncate a query or drop a filter. A failed visibility check must still fail closed.

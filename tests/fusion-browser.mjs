@@ -41,6 +41,57 @@ export async function verifyFusion(origin, token) {
       await lab.locator('.hideRanks input').press('Space');
       await lab.locator('.pool').waitFor();
       assert.equal(await lab.locator('.contributions').count(), 0);
+      await page.locator('.sections button').first().press('Enter');
+      const selector = page.locator('.profileSelect');
+      await selector.waitFor();
+      const input = page.locator('input[type=search]');
+      await input.fill(locale === 'ar' ? 'لوحة' : 'panel');
+      await input.press('Tab');
+      assert.ok(await selector.evaluate(el => el === document.activeElement));
+      await selector.press('ArrowDown');
+      assert.equal(await selector.inputValue(), 'hybrid');
+      await selector.press('Tab');
+      await page.keyboard.press('Enter');
+      const banner = page.locator('.candidateScope');
+      await banner.waitFor();
+      assert.match(await banner.innerText(), locale === 'ar' ? /المرشحات/ : /ranked candidates/);
+      const matches = page.locator('.matches');
+      await matches.locator('.pager').waitFor();
+      const counts = await page.locator('.options small').allTextContents();
+      const labels = matches.locator('.record .code[dir=ltr]');
+      const first = await labels.allTextContents();
+      assert.equal(first.length, 10);
+      assert.ok(first.some(code => code.startsWith('PAGE-')));
+      const filters = await page.locator('.filters').boundingBox();
+      assert.equal(filters.x > (await matches.boundingBox()).x, locale === 'ar');
+      await page.screenshot({ path: fileURLToPath(new URL('../test-results/paging-' + locale + '.png', import.meta.url)),
+        animations: 'disabled' });
+      await matches.locator('.pager button').last().press('Enter');
+      await banner.filter({ hasText: locale === 'ar' ? 'نهاية' : 'End of ranked' }).waitFor();
+      await page.waitForFunction(() => document.activeElement === document.querySelector('.toolbar h3'));
+      const second = await labels.allTextContents();
+      assert.ok(second.length && second.every(code => !first.includes(code)));
+      assert.deepEqual(await page.locator('.options small').allTextContents(), counts);
+      await matches.locator('.pager button').first().press('Enter');
+      await matches.locator('.record').nth(9).waitFor();
+      assert.deepEqual(await labels.allTextContents(), first);
+      // Submit a real continuation with a mismatched page size.
+      await page.route('**/discovery/preview', route => route.continue({
+        postData: JSON.stringify({ ...route.request().postDataJSON(), pageSize: 9 }),
+      }), { times: 1 });
+      await matches.locator('.pager button').last().press('Enter');
+      const alert = matches.getByRole('alert');
+      await alert.waitFor();
+      assert.match(await alert.innerText(), locale === 'ar' ? /الصفحة الأولى/ : /first page/);
+      assert.equal(await labels.count(), 0);
+      const restarted = page.waitForRequest(origin + '/discovery/preview');
+      await alert.getByRole('button').press('Enter');
+      const body = (await restarted).postDataJSON();
+      assert.equal(body.page, 1);
+      assert.equal(body.snapshot, undefined);
+      assert.equal(body.profile, 'hybrid');
+      await matches.locator('.record').nth(9).waitFor();
+      console.log(locale, 'D21 keyboard paging, count labels, RTL order, isolated codes, focus and restart passed');
       await page.close();
       console.log(locale, 'D20 keyboard mode, contributions, rank hiding, RTL order and isolated codes passed');
     }

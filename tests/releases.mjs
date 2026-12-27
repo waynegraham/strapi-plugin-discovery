@@ -72,6 +72,13 @@ export async function testReleases(app, origin, accounts, search) {
   const base = await active();
   assert.equal(base.epoch, 2);
   await testMigration(app, base.config.mappingHash);
+  const ranked = await save(base, { rankedProfiles: ['hybrid'] });
+  assert.equal((await submit(ranked.id)).impact, 'rebuild');
+  await admin('operate', 'releases/stage', { revision: ranked.id, generation: 'g211' });
+  const reserved = await db('discovery_sync.generations').where({ stream, tag: 'g211' }).first();
+  assert.equal(reserved.model_fingerprint, plugin.service('embedding').fingerprint);
+  await admin('publish', 'releases/publish', { ...parent(base), revision: ranked.id, reason: 'Missing vectors' }, 409);
+  assert.deepEqual((await config()).profiles, ['lexical']);
   const first = await search(query);
   assert.equal(first.items[0].snippet, 'a'.repeat(200) + '…');
   for (const bad of [{ provider: 'remote' }, { endpoint: 'PRIVATE' }, { schemaVersion: 2 },

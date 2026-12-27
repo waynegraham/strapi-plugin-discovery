@@ -78,7 +78,8 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
       const last = await trx(events).where({ generation: key.stream }).orderBy('id', 'desc').first('id');
       const watermark = String(last?.id ?? 0);
       await trx(generations).insert({ ...key, watermark, base_epoch: current.epoch, build_id: randomUUID(),
-        revision_id: selected.id, codec: selected.config.codec, model_fingerprint: vectors ? fingerprint : null });
+        revision_id: selected.id, codec: selected.config.codec,
+        model_fingerprint: vectors || selected.config.rankedProfiles?.length ? fingerprint : null });
       return { generation: key.tag, watermark, epoch: current.epoch };
     });
   }
@@ -207,6 +208,7 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
         .whereRaw('keep_until > clock_timestamp()').first())) throw new Conflict('Rollback unavailable');
 
       ctx.vectors = vectorTarget(key.stream, saved);
+      if (selected.config.rankedProfiles?.length && !ctx.vectors) throw new Conflict('Vector generation required');
       await checkIndex(client, target.index, ctx.catalog, row.build_id, ctx.vectors);
       await checkCodec(client, target.index, row.codec);
       let replayed = 0;
@@ -251,7 +253,8 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
     const current = await resolve();
     const draft = id ? await candidate(db.connection, catalog, id, current, false) : undefined;
     const config = draft?.config ?? current.config;
-    const rebuild = config.mappingHash !== current.mappingHash || config.codec !== current.config.codec;
+    const rebuild = config.mappingHash !== current.mappingHash || config.codec !== current.config.codec ||
+      (!!config.rankedProfiles?.length && !current.modelFingerprint);
     const base = { stream: catalog.stream };
     // A partially copied generation is resumable, never a preview target.
     const rows = await db.connection(generations).where(rebuild

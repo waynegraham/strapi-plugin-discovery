@@ -24,7 +24,7 @@ test('revision imports reject unknown providers, paths, unsafe labels and extra 
   const post = controller({ enabled: () => true, revisions: { save: (...args) => saved.push(args) } });
   const input = { parent: randomUUID(), epoch: 1, config };
   for (const change of [
-    { schemaVersion: 3 }, { profile: 'remote' }, { provider: 'other' }, { credentials: {} },
+    { rankedProfiles: ['draft'] }, { rankedProfiles: ['semantic','semantic'] }, { schemaVersion: 3 }, { profile: 'remote' }, { provider: 'other' }, { credentials: {} },
     { endpoint: 'https://host.invalid' }, { query: { match_all: {} } }, { snippetLength: 39 },
     { snippetLength: 501 }, { facets: Array(6).fill(config.facets[0]) },
     ...[{ en: '<b>label</b>' }, { en: 'http://localhost' }, { ar: ' ' }, { key: 'notes' }, { secret: 1 }]

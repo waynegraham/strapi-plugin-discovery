@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Discovery published Works
-  version: 1.0.0
+  version: 1.1.0
 paths:
   /api/discovery/config:
     get:
@@ -17,7 +17,7 @@ paths:
                 properties:
                   release: { type: string, pattern: '^r[1-9][0-9]*$' }
                   locales: { type: array, items: { $ref: '#/components/schemas/Language' } }
-                  profiles: { type: array, items: { const: lexical } }
+                  profiles: { type: array, items: { $ref: '#/components/schemas/Profile' } }
                   limits:
                     type: object
                     properties:
@@ -61,7 +61,7 @@ paths:
               facets: [themeIds]
       responses:
         '200':
-          description: Visible Works and exact counts across all pages
+          description: Verified Works. Counts cover all matches or the full unique ranked window before paging, as indicated by meta.scope.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Results' }
@@ -87,6 +87,7 @@ components:
                   code: { type: string }
                   requestId: { type: string, format: uuid }
   schemas:
+    Profile: { type: string, enum: [lexical, hybrid, semantic] }
     Language: { type: string, enum: [ar, en] }
     Facet: { type: string, enum: [institutionIds, galleryIds, editionIds, materialIds, themeIds, workTypeIds] }
     Id: { type: string, pattern: '^[A-Za-z0-9_-]{1,255}$' }
@@ -108,10 +109,13 @@ components:
       properties:
         query: { type: string, maxLength: 256, description: Up to 256 UTF-16 code units. Blank selects browse. }
         locale: { $ref: '#/components/schemas/Language', default: en }
-        profile: { const: lexical }
+        profile: { $ref: '#/components/schemas/Profile', default: lexical, description: Must appear in the active configuration. }
         page: { type: integer, minimum: 1, maximum: 1000000, default: 1 }
         pageSize: { type: integer, minimum: 1, maximum: 48, default: 24 }
-        snapshot: { type: string, format: uuid }
+        snapshot:
+          type: string
+          format: uuid
+          description: Echo for continued ranked pages. Expires after two minutes. On 409 restart at page one without this token.
         facets:
           type: array
           uniqueItems: true
@@ -163,10 +167,24 @@ components:
           type: object
           additionalProperties: false
           required: [release, effectiveMode, scope, total, page, pageSize, hasMore, snapshot]
+          oneOf:
+            - properties:
+                scope: { const: candidates }
+                effectiveMode: { enum: [hybrid, semantic] }
+                warning: false
+              required: [candidateLimit, exhausted]
+            - properties:
+                scope: { const: all }
+                effectiveMode: { enum: [lexical, browse] }
+                candidateLimit: false
+                exhausted: false
           properties:
             release: { type: string }
-            effectiveMode: { enum: [lexical, browse] }
-            scope: { const: all }
+            effectiveMode: { enum: [lexical, browse, hybrid, semantic] }
+            scope: { enum: [all, candidates] }
+            candidateLimit: { type: integer, minimum: 1, maximum: 500, description: Maximum per branch before merging. }
+            exhausted: { type: boolean, description: No more Works in the ranked window. }
+            warning: { const: semantic_unavailable }
             total: { type: integer, minimum: 0 }
             page: { type: integer, minimum: 1 }
             pageSize: { type: integer, minimum: 1, maximum: 48 }
