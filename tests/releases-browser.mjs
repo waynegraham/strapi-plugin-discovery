@@ -31,10 +31,11 @@ export async function verifyReleases(browser, origin, app) {
     await page.locator('.releases .queue').waitFor();
     return page;
   }
-  const editor = await open(admin, 'en', url);
-  const clipboard = () => editor.evaluate(() => navigator.clipboard.readText());
+  // Each author exercises four complete draft workflows. Keep the two
+  // authors and the release reviewer within their own admin request quotas.
+  const clipboard = page => page.evaluate(() => navigator.clipboard.readText());
   for (const locale of ['en', 'ar']) {
-    await editor.evaluate(locale => localStorage.setItem('strapi-admin-language', locale), locale);
+    const editor = await open(admin, locale, url);
     for (const view of ['fields', 'languages', 'profiles', 'vocabulary']) {
       await editor.goto(origin + '/admin/plugins/discovery?view=' + view);
       const form = editor.locator('.editor');
@@ -54,7 +55,7 @@ export async function verifyReleases(browser, origin, app) {
       assert.ok(await notice.locator('.copyLink').evaluate(el => el === document.activeElement));
       await editor.keyboard.press('Enter');
       await notice.locator('.copied:not(:empty)').waitFor();
-      assert.equal(await clipboard(), address);
+      assert.equal(await clipboard(editor), address);
       await editor.keyboard.press('Tab');
       assert.ok(await notice.locator('.copyId').evaluate(el => el === document.activeElement));
       await editor.keyboard.press('Enter');
@@ -81,9 +82,9 @@ export async function verifyReleases(browser, origin, app) {
         }
       }
     }
+    await editor.close();
   }
-  await editor.evaluate(() => localStorage.setItem('strapi-admin-language', 'en'));
-  await editor.goto(url);
+  const editor = await open(admin, 'en', url);
   const releases = editor.locator('.releases');
   const button = (name) => releases.getByRole('button', { name, exact: true });
   const download = editor.waitForEvent('download');
@@ -120,11 +121,11 @@ export async function verifyReleases(browser, origin, app) {
   assert.equal((await sync.release()).epoch, base.epoch);
   await button('Copy draft link').press('Enter');
   await releases.getByText('Draft link copied.', { exact: true }).waitFor();
-  const link = await clipboard();
+  const link = await clipboard(editor);
   assert.equal(link, url + '&draft=' + id);
   await button('Copy draft ID').press('Enter');
   await releases.getByText('Draft ID copied.', { exact: true }).waitFor();
-  assert.equal(await clipboard(), id);
+  assert.equal(await clipboard(editor), id);
   const reviewer = await open(await role('Release reviewer', 'judge'), 'en', link);
   const review = reviewer.locator('.releases');
   await review.getByRole('button', { name: 'Compare in Lab' }).waitFor();

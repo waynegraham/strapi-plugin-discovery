@@ -78,7 +78,9 @@ export async function testVocabulary(app, origin, client, admin, search) {
   await api('revisions', { parent, epoch, config: saved.config }, 409);
   await groups.unpublish({ documentId });
   assert.deepEqual((await api('vocabulary/groups')).groups, []);
-  assert.deepEqual((await api('vocabulary?revision=' + draft.revision)).vocabulary.groups, imported.groups);
+  const reopened = await api('vocabulary?revision=' + draft.revision);
+  assert.deepEqual(reopened.vocabulary.groups, imported.groups);
+  assert.deepEqual(reopened.activeGroups, [], 'A saved draft is separate from the active vocabulary');
   assert.equal((await api('revisions/submit', draft)).impact, 'query');
 
   const query = async (query, filters = {}) => (await workSearch.search({ query, filters })).items;

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useFetchClient } from '@strapi/strapi/admin';
 import styled from 'styled-components';
 import type { ImportPreview } from '../../server/src/api/term-file';
+import { groupCollection } from './TermGroups';
 import type { Label } from './Overview';
 
 type Props = { label: Label; locale: 'ar' | 'en' };
@@ -108,7 +109,7 @@ export function VocabularyImport({ label, locale }: Props) {
       {created > 0 && <div ref={feedback} className="creationResult" role="status" tabIndex={-1}>
         <strong>{label('discovery.fileCreated')} · {number.format(created)}</strong>
         <p>{label('discovery.fileNext')}</p>
-        <Link to="/content-manager/collection-types/api::search-term-group.search-term-group" target="_blank" rel="noreferrer">
+        <Link to={groupCollection} target="_blank" rel="noreferrer">
           {label('discovery.fileOpen')}</Link>
       </div>}
       {preview && <Report label={label} locale={locale} preview={preview} created={!!created} />}

@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
+import { RuleHelp, ruleTypes } from './VocabularyHelp';
 import { AuthorityPicker } from './AuthorityPicker';
 import { useFetchClient } from '@strapi/strapi/admin';
 import { useSearchParams } from 'react-router-dom';
 import { Plus } from '@strapi/icons';
 import type { TermInfo } from '../../server/src/api/vocabulary';
-import type { Addition, Rule, Group } from '../../server/src/search-core/vocabulary';
+import type { Addition, Rule } from '../../server/src/search-core/vocabulary';
 import type { Label } from './Overview';
 import { Ornament } from './Playground';
 import { DraftNotice } from './Drafts';
+import { TermGroups, type Published } from './TermGroups';
 import { VocabularyImport } from './VocabularyImport';
 
 type Props = { label: Label; locale: 'ar' | 'en' };
@@ -57,23 +59,23 @@ export function Vocabulary(props: Props) {
 }
 
 function Editor({ info, label, locale, open }: Props & { info: TermInfo; open: (draft?: string) => void }) {
-  const { get, post } = useFetchClient();
+  const { post } = useFetchClient();
   const { revision, submitted, parent, epoch, release, vocabulary } = info;
   const [rules, setRules] = useState<Rule[]>(() => vocabulary.rules.map(rule => {
     const { id, from, to, type, scope, language, direction, weight, note, approved } = rule;
     return { id, from, to, type, scope, language, direction, weight, note, approved };
   }));
   const [selected, select] = useState(0);
-  const [source, setSource] = useState<{ digest: string; groups: Group[] }>();
+  const [source, setSource] = useState<Published>();
   const [dirty, touch] = useState(false);
   const [query, type] = useState('');
   const [example, show] = useState<{ query: string; additions: Addition[] }>();
   const [error, fail] = useState<Problem>();
   const [busy, wait] = useState(false);
   const rule = rules[selected];
-  const groups = source?.groups ?? vocabulary.groups;
   const proposal = { rules, revision, importDigest: source?.digest };
   const pending = revision && !dirty;
+  const canSave = dirty && !busy;
   const number = new Intl.NumberFormat(locale);
   const clear = () => { fail(undefined); show(undefined); };
   function change(next: Rule[]) {
@@ -96,24 +98,23 @@ function Editor({ info, label, locale, open }: Props & { info: TermInfo; open: (
     catch (error) { fail(problem(error)); }
     finally { wait(false); }
   }
-  const save = () => run(async () => {
-    if (pending) {
-      await post('/discovery/revisions/submit', { revision });
-      open(revision);
-    } else {
-      const { data } = await post<{ revision: string }>(endpoint + '/drafts', { ...proposal, parent, epoch });
-      open(data.revision);
-    }
+  const saveDraft = () => run(async () => {
+    const { data } = await post<{ revision: string }>(endpoint + '/drafts', { ...proposal, parent, epoch });
+    open(data.revision);
+  });
+  const submitDraft = () => run(async () => {
+    await post('/discovery/revisions/submit', { revision });
+    open(revision);
   });
   const preview = () => run(async () => {
     const { data } = await post<NonNullable<typeof example>>(endpoint + '/preview', { ...proposal, release, query });
     show(data);
   });
-  const refresh = () => run(async () => {
-    const { data } = await get<NonNullable<typeof source>>(endpoint + '/groups');
+  function loadGroups(data: Published) {
+    clear();
     setSource(data);
     touch(true);
-  });
+  }
 
   return <div className="editor vocabulary" aria-busy={busy}>
     <div className="hero row"><Ornament />
@@ -126,41 +127,32 @@ function Editor({ info, label, locale, open }: Props & { info: TermInfo; open: (
       <div className="intro">
         <button className="reset" disabled={busy} onClick={() => open()}>
           {label(revision ? 'discovery.activeSettings' : 'discovery.discard')}</button>
-        {parent && <button className="persist" disabled={busy || (!dirty && (!revision || submitted))} onClick={save}>
+        {parent && <button className="persist" disabled={pending ? busy || submitted : !canSave}
+          onClick={pending ? submitDraft : saveDraft}>
           {label(pending ? submitted ? 'discovery.submitted' : 'discovery.submitDraft' : 'discovery.save')}</button>}
       </div>
     </div>
     {pending && revision && <DraftNotice label={label} view="vocabulary" id={revision} submitted={submitted} />}
     {error && <div className="notice warning" role="alert">{label(error)}</div>}
+    {info.canImport || vocabulary.groups.length || info.activeGroups?.length
+      ? <TermGroups label={label} locale={locale} info={info} loaded={source} onLoad={loadGroups} busy={busy} />
+      : <p className="notice">{label('discovery.noSource')}</p>}
     {info.canCreateGroups && <VocabularyImport label={label} locale={locale} />}
     <div className="panels">
-      <div className="library">
-        <section className="panel sources">
-          <div className="bar row"><h3>{label('discovery.rules')}</h3>
-            <button className="link intro" disabled={busy || rules.length >= 200} onClick={add}>
-              <Plus />{label('discovery.addRule')}</button></div>
-          {rules.length ? <ol>{rules.map((item, i) => <li key={item.id}>
-            <button className="pick" aria-pressed={selected === i} onClick={() => select(i)}>
-              <span className="tile">{number.format(i + 1)}</span>
-              <span className="caption"><strong><bdi>{item.from || label('discovery.newRule')}</bdi></strong>
-                <small>{label(`discovery.${item.type}`)} · {label(item.approved ? 'discovery.approved' : 'discovery.inactive')}</small>
-              </span></button>
-          </li>)}</ol> : <p className="example">{label('discovery.noRules')}</p>}
-        </section>
-        <section className="panel">
-          <div className="bar row"><h3>{label('discovery.termGroups')}</h3>
-            <span className="pill">{number.format(groups.length)}</span></div>
-          <div className="example">
-            <p>{label(source ? 'discovery.importReady' : info.canImport ? 'discovery.importHint' : 'discovery.noSource')}</p>
-            {info.canImport && <button className="link import" disabled={busy} onClick={refresh}>
-              {label('discovery.importGroups')}</button>}
-            <div className="groupList">{groups.map(g => <details key={g.id}>
-              <summary><bdi>{g.label}</bdi></summary>
-              {g.terms.map((t, i) => <bdi key={i}>{t}</bdi>)}
-            </details>)}</div>
-          </div>
-        </section>
-      </div>
+      <section className="panel sources">
+        <div className="bar row">
+          <div className="intro"><h3>{label('discovery.rules')}</h3>
+            <RuleHelp label={label} locale={locale} canCreateGroups={info.canCreateGroups} /></div>
+          <button className="link intro" disabled={busy || rules.length >= 200} onClick={add}>
+            <Plus />{label('discovery.addRule')}</button></div>
+        {rules.length ? <ol>{rules.map((item, i) => <li key={item.id}>
+          <button className="pick" aria-pressed={selected === i} onClick={() => select(i)}>
+            <span className="tile">{number.format(i + 1)}</span>
+            <span className="caption"><strong><bdi>{item.from || label('discovery.newRule')}</bdi></strong>
+              <small>{label(`discovery.${item.type}`)} · {label(item.approved ? 'discovery.approved' : 'discovery.inactive')}</small>
+            </span></button>
+        </li>)}</ol> : <p className="example">{label('discovery.noRules')}</p>}
+      </section>
       <section className="panel">
         <div className="bar row"><h3>{label('discovery.ruleSettings')}</h3>
           {rule && <button className="link remove" disabled={busy} onClick={() => {
@@ -171,6 +163,13 @@ function Editor({ info, label, locale, open }: Props & { info: TermInfo; open: (
           update={value => change(rules.map(r => r === rule ? { ...r, approved: false, ...value } : r))} />
           : <div className="example"><p>{label('discovery.startRule')}</p>
             <button disabled={busy} className="apply" onClick={add}>{label('discovery.addRule')}</button></div>}
+        {parent && (rule || dirty) && <div className="ruleSave">
+          <button type="button" className="apply" disabled={!canSave} onClick={saveDraft}
+            aria-describedby="discovery-rule-save-hint">{label('discovery.save')}</button>
+          <small id="discovery-rule-save-hint">
+            {label(pending ? submitted ? 'discovery.submitted' : 'discovery.saved' : 'discovery.ruleSaveHint')}
+          </small>
+        </div>}
       </section>
       <section className="panel sample">
         <div className="bar row"><h3>{label('discovery.expansion')}</h3></div>
@@ -215,7 +214,7 @@ function RuleForm({ rule, label, busy, update, locale, release, recheck }: Props
         const type = e.target.value as Rule['type'];
         update({ type, direction: 'forward', scope: authority(type) ? isId ? rule.scope : 'institution' : 'title',
           to: authority(type) === isId ? rule.to : '', approved: false });
-      }}>{(['equivalent', 'related', 'alias', 'historical'] as const).map(t =>
+      }}>{ruleTypes.map(t =>
         <option key={t} value={t}>{label(`discovery.${t}`)}</option>)}</select></label>
       <label>{label('discovery.sourceLanguage')}<select name="language" value={rule.language}
         onChange={e => update({ language: e.target.value as Rule['language'] })}>

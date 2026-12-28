@@ -36,6 +36,7 @@ export function terms(strapi: Core.Strapi) {
     return {
       release: 'r' + current.epoch, parent: current.revisionId, epoch: current.epoch,
       vocabulary: (draft?.config ?? current.config).vocabulary ?? empty, canImport: hasGroups(strapi),
+      activeGroups: draft ? current.config.vocabulary?.groups ?? [] : undefined,
       revision, submitted: !!draft?.submitted_at,
     };
   }

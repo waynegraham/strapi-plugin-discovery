@@ -213,19 +213,19 @@ export const Screen = styled.div`
     .boost label {grid-column:1/-1}
     .profiles .inputs {grid-template-columns:1fr}
   }
-  .vocabulary .library {display:grid;gap:20px;min-width:0}
   .vocabulary .pair {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
   .vocabulary .settings {gap:11px}
+  .vocabulary .settings:has(+ .ruleSave) {padding-bottom:0}
+  .vocabulary .ruleSave {display:grid;gap:8px;padding:0 20px 20px;text-align:center}
   .vocabulary .switch {border-bottom:0;border-top:1px solid var(--rule);padding-bottom:0}
   .vocabulary .intro.link {gap:5px}
+  .vocabulary .vocabularyHelp {display:flex;align-items:center;gap:5px;padding:4px 8px;border:0;border-radius:6px;
+    background:#e9f4f0;color:var(--teal);font-size:13px;font-weight:600}
+  .vocabulary .vocabularyHelp:hover {background:#d7ede6}
   .vocabulary .remove {color:#a0392d}
   .vocabulary .example p {font-size:13px;color:var(--sub);line-height:1.6}
-  .vocabulary .sources ol,.groupList {max-height:300px;overflow:auto}
-  .vocabulary .import {margin-top:12px}
-  .groupList details {padding-top:12px}
-  .groupList summary {color:var(--teal);cursor:pointer;font-weight:600}
-  .groupList details > bdi {display:inline-block;background:#eef5f4;border-radius:6px;padding:3px 6px;margin:5px}
-  .vocabulary .inputs .apply {margin:0}
+  .vocabulary .sources ol {max-height:300px;overflow:auto}
+  .vocabulary .inputs .apply,.vocabulary .ruleSave .apply {margin:0}
   .vocabulary .exampleGroup > strong {display:block;font-size:16px}
   .vocabulary .exampleGroup > strong bdi {display:inline-block;background:#fff1ce;
     color:#704917;padding:4px 10px;border-radius:6px;margin-top:6px}

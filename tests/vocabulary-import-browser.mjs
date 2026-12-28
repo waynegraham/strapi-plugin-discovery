@@ -31,6 +31,11 @@ export async function verifyVocabularyImport(browser, origin, app, local = false
         assert.equal(await scope.evaluate(el => getComputedStyle(el).direction), rtl ? 'rtl' : 'ltr');
       }
       const panel = page.locator('.termImport');
+      await panel.waitFor();
+      const manage = page.getByRole('link', { name: rtl ? /إدارة مجموعات المصطلحات/ : /Manage term groups/ });
+      await manage.waitFor();
+      assert.equal(await manage.count(), 1, 'Content Manager should be reachable before choosing a file');
+      assert.ok((await manage.boundingBox()).y < (await panel.boundingBox()).y);
       const before = await source.count({ status: 'draft' });
       await panel.locator('.toggleImport').press('Enter');
       await page.keyboard.press('Tab');

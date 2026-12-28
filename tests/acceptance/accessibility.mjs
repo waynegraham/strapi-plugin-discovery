@@ -4,10 +4,10 @@ import axe from 'axe-core';
 
 // Scan the settled screen reached by keyboard, preserving the current focus.
 // Keep rule identifiers, counts and element types. No page text or form data in reports.
-export async function auditScreen(page, screen, locale) {
+export async function auditScreen(page, screen, locale, scope) {
   if (process.env.DISCOVERY_A11Y !== '1') return;
   const pilot = screen.startsWith('pilot');
-  const root = page.locator(pilot ? '.search-page__results' : 'main > [lang]');
+  const root = scope ?? page.locator(pilot ? '.search-page__results' : 'main > [lang]');
   await root.waitFor();
   await page.evaluate(async () => {
     await document.fonts.ready;

@@ -141,7 +141,11 @@ try {
       const { chromium } = await import('playwright');
       const { verifyVocabularyImport } = await import('./vocabulary-import-browser.mjs');
       const browser = await chromium.launch();
-      try { await verifyVocabularyImport(browser, origin, app, true); }
+      const { verifyTermGroups } = await import('./term-groups-browser.mjs');
+      try {
+        await verifyVocabularyImport(browser, origin, app, true);
+        await verifyTermGroups(browser, origin, app, api, admin);
+      }
       finally { await browser.close(); }
     }
   }

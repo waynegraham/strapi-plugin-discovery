@@ -257,6 +257,10 @@ Snapshot approved Search Term Groups without double expansion. Persist approved 
 
 - [x] One-hop expansion preserves original terms and caps additions at eight.
 - [x] Cycle, scope and historical label cases prevent unintended equivalence.
+- [x] Link to Content Manager from [Vocabulary](docs/D14.md#manage-term-groups), show published and active groups, and compare changes before explicitly loading a draft. Check [English](docs/images/term-groups-en.png) and [Arabic](docs/images/term-groups-ar.png) keyboard navigation, access guidance and [draft isolation](tests/term-groups-browser.mjs).
+- [x] Explain when to use a group or each rule type in [English](docs/images/rule-help-en.png) and [Arabic](docs/images/rule-help-ar.png) help. Check keyboard focus and preservation of unsaved edits, approval and preview in the [browser tests](tests/browser.mjs).
+- [x] Explain pending counts, all four group tabs and activation in [English](docs/images/group-help-en.png) and [Arabic](docs/images/group-help-ar.png). [Check](tests/term-groups-browser.mjs) that Help preserves the comparison, selected tab and draft.
+- [x] Save the whole vocabulary draft beneath Rule settings in [English](docs/images/rule-save-en.png) and [Arabic](docs/images/rule-save-ar.png). [Verify](tests/term-groups-browser.mjs) keyboard access and saved contents. Keep submission in the header and [hide saving on preview-only hosts](tests/browser.mjs).
 - [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
 See the [D14 editor, API, screenshots and ranking evidence](docs/D14.md), [rule tests](tests/vocabulary.test.mjs), [integration fixture](tests/vocabulary.mjs) and [browser tests](tests/browser.mjs).

@@ -80,14 +80,21 @@ Choose **Arabic** or **English**, enter sample text and select **Analyze**. This
 
 ## Vocabulary
 
-[See a vocabulary rule](images/vocabulary-en.png)
+**Manage term groups** opens **Content Manager → Search Term Group** in a new tab. Create, edit and publish synonyms there. If you cannot open the collection, ask your administrator for access.
 
-Use a rule when someone might search for the same thing under another name. An **expansion** adds a way to match while keeping the original words.
+Return to Vocabulary. **Published** shows eligible groups from Content Manager. **Active in search** shows what search uses today. Choose **Pending changes** to review additions, edits and removals. **Refresh** updates the comparison and keeps your draft intact. **Load published groups** puts the published set into your proposal. Review **In this draft** before saving.
+
+Choose [**Help** beside **Search Term Groups**](images/group-help-en.png) for an explanation of each tab. The **Pending changes** count includes each changed group once, even if several terms changed. Loading or saving a draft leaves the count unchanged. A publisher must activate the release for search to use the changes.
+
+[Compare term groups](images/term-groups-en.png) · [See a vocabulary rule](images/vocabulary-en.png)
+
+Choose [**Help** beside **Rules**](images/rule-help-en.png) to see examples. Use a term group for interchangeable spellings such as Mecca, Makkah and مكة. Use a rule to limit where a match applies, make it one-way or link a name to a specific record. An **expansion** adds a way to match while keeping the original words.
 
 1. Choose **Add rule**. For a practice example choose **Equivalent**, source language **English**, search term **Folio** and expansion **ورقة**. For your own rule, match **Source language** to the letters in the search term. Choose **Mixed** if it contains both Arabic and Latin letters.
 2. Choose **Title** as the scope (where to look). Choose **Both directions** if each expression should also find the other. **Weight** runs from 0.01 to 1. A smaller value gives the added match less influence.
 3. After reviewing the rule, switch on **Approve this rule**. Enter **Persian Folio** under **Test query** and select **Preview expansions**. Look for **ورقة** under **Added terms**. Test **ورقة** alone and look for **Folio**. Try an unrelated term too.
 4. Editing the rule clears approval. Review it again. **Remove** drops the selected rule from the proposal. Remove the practice rule before saving any real changes. Approval enables a rule in the preview. A separate release changes active search.
+5. Choose [**Save draft** below **Approve this rule**](images/rule-save-en.png). This saves all rules and term groups in the draft. When ready, choose **Submit for review** at the top of Vocabulary.
 
 Use **Related** for a one-way association in titles or descriptions, with a review note. For **Authority alias** or **Historical name**, choose the kind of linked record, such as Institution. [Search by name or full authority ID](AuthorityPicker.md), compare IDs when labels match and press Enter on the right record. A Work code identifies the Work itself. Changing scope clears the target. **Linked to an eligible Work** confirms the record can match. **Added terms** shows the expansion. Retest in the Lab and add a note for historical names.
 
@@ -97,7 +104,7 @@ To propose new groups, select **Import term groups** and preview a [CSV or JSON 
 
 [See the file review](images/vocabulary-import-en.png)
 
-**Load published groups** replaces the proposed term groups with a copy of the published groups, keeping manual rules separate. Review the groups before saving. Later changes need another import. Rules add at most eight alternatives. Added words cannot trigger another rule. For duplicate or cycle warnings, check for overlapping groups and rules that lead back to the starting word.
+Manual rules stay separate. To include later edits, load the published groups again and save a new draft. Rules add at most eight alternatives. Added words cannot trigger another rule. For duplicate or cycle warnings, check for overlapping groups and rules that lead back to the starting word.
 
 ## Relevance
 

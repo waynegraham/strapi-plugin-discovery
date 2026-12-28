@@ -2,6 +2,10 @@
 
 This extends [D14](D14.md) with a separate way to propose new groups in the host’s existing Search Term Group collection. It also protects D14’s published snapshot on hosts that classify terms. Importing creates drafts only. Existing records, manual rules, published groups, the active search release and the index stay unchanged.
 
+## Manage existing groups
+
+Use **Manage term groups** at the top of **Discovery → Vocabulary** to open **Content Manager → Search Term Group** in a new tab. This link requires read access to the collection. Strapi checks editing and publication permissions separately. After publishing approved groups, review [Pending changes](D14.md#manage-term-groups) in Vocabulary. A file is only needed for bulk creation.
+
 ## Review a file
 
 1. On the [local editor on 1339](D01b.md#try-synonyms-on-port-1339) or a synchronized host, open **Discovery → Vocabulary → Import term groups**. In Arabic, choose **المفردات ← استيراد مجموعات المصطلحات**. Look above **Rules**. The separate library on 1338 has no importer.

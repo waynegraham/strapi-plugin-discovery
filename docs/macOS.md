@@ -82,7 +82,7 @@ npm run platform:check
 npm run platform:start
 ```
 
-Open [Vocabulary](http://127.0.0.1:1339/admin/plugins/discovery?view=vocabulary) in the local admin and check for **Local search**. Expand **Import term groups** above Rules. In the file picker press **Command+Shift+G** and paste the full path to your private CSV or JSON file. Choose **Preview file** and follow the [local draft and release workflow](D01b.md#try-synonyms-on-port-1339). Use **Command+Shift+R** if a rebuilt admin still shows the old interface. Saved groups and releases survive `npm run platform:stop`.
+Open [Vocabulary](http://127.0.0.1:1339/admin/plugins/discovery?view=vocabulary) in the local admin and check for **Local search**. Choose **Manage term groups** to open the collection in Content Manager, or expand **Import term groups** above Rules for a file. In the file picker press **Command+Shift+G** and paste the full path to your private CSV or JSON file. Choose **Preview file** and follow the [local draft and release workflow](D01b.md#try-synonyms-on-port-1339). Use **Command+Shift+R** if a rebuilt admin still shows the old interface. Saved groups and releases survive `npm run platform:stop`.
 
 ## Run checks
 

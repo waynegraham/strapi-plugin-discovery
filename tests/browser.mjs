@@ -10,6 +10,54 @@ import { login } from './access.mjs';
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
+async function verifyRuleHelp(page, locale, output) {
+  const rtl = locale === 'ar';
+  const help = page.locator('.vocabulary .sources').getByRole('button', { name: rtl ? 'مساعدة' : 'Help' });
+  const dialog = page.getByRole('dialog', { name: rtl ? 'قواعد توسيع البحث' : 'Search expansion rules' });
+  const close = dialog.getByRole('button', { name: rtl ? 'إغلاق' : 'Close', exact: true });
+  const focused = page.locator(':focus');
+  assert.equal(await help.getAttribute('aria-controls'), null);
+  await help.press('Enter');
+  await dialog.waitFor();
+  assert.equal(await page.locator('.sources .vocabularyHelp').getAttribute('aria-controls'), await dialog.getAttribute('id'));
+  assert.equal(await dialog.getAttribute('aria-describedby'), null, 'Read the headings and examples as structured content');
+  assert.equal(await dialog.getAttribute('lang'), locale);
+  assert.equal(await dialog.getAttribute('dir'), rtl ? 'rtl' : 'ltr');
+  assert.match(await dialog.innerText(), rtl ? /مجموعات مصطلحات البحث/ : /Search Term Groups/);
+  assert.doesNotMatch(await dialog.innerText(), /Manage term groups|إدارة مجموعات المصطلحات/);
+  assert.deepEqual(await dialog.locator('dt').allTextContents(), rtl
+    ? ['مكافئ', 'مرتبط', 'اسم بديل لجهة', 'اسم تاريخي']
+    : ['Equivalent', 'Related', 'Authority alias', 'Historical name']);
+  assert.equal(await dialog.locator('bdi[dir=ltr]').first().textContent(), 'Mecca');
+  await close.and(focused).waitFor();
+  assert.equal((await close.boundingBox()).x < (await dialog.locator('h2').boundingBox()).x, rtl);
+  for (const key of ['Shift+Tab', 'Tab']) {
+    await page.keyboard.press(key);
+    assert.ok(await dialog.evaluate(el => el.contains(document.activeElement)));
+  }
+  await auditScreen(page, 'rule-help', locale, dialog);
+  await page.screenshot({ path: fileURLToPath(new URL('rule-help-' + locale + '.png', output)), animations: 'disabled' });
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'detached' });
+  await help.and(focused).waitFor();
+  assert.equal(await help.getAttribute('aria-controls'), null);
+  const size = page.viewportSize();
+  await help.press('Space');
+  await dialog.waitFor();
+  await page.setViewportSize({ width: 390, height: 480 });
+  await close.and(focused).waitFor();
+  assert.ok(await dialog.evaluate(el => el.offsetWidth <= innerWidth && el.offsetHeight <= innerHeight));
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('End');
+  assert.ok(await dialog.locator(':focus').evaluate(el => el.scrollWidth <= el.clientWidth));
+  await page.waitForFunction(() => document.activeElement.scrollTop > 0);
+  await close.press('Enter');
+  await dialog.waitFor({ state: 'detached' });
+  await help.and(focused).waitFor();
+  await page.setViewportSize(size);
+  console.log(locale, 'D14 rules help, keyboard focus, Escape, Close and narrow layout passed');
+}
+
 async function verifyBuilder(browser, origin, app) {
   const output = new URL('../test-results/', import.meta.url);
   await mkdir(output, { recursive: true });
@@ -156,6 +204,14 @@ export async function verifyEditor(origin, token, app) {
     console.log('D13 live draft, preview block, submission, generation build and protected Arabic preview passed');
     await page.locator('.sections button').nth(2).press('Enter');
     const vocab = page.locator('.vocabulary');
+    await vocab.getByText('No published groups yet.').waitFor();
+    assert.ok(await vocab.getByRole('link', { name: /Manage term groups/ }).isVisible());
+    assert.ok(await vocab.locator('.persist').isDisabled());
+    await app.documents('api::search-term-group.search-term-group').create({ status: 'published',
+      data: { label: 'Pages', terms: [{ text: 'Folio' }, { text: 'ورقة' }] } });
+    await vocab.locator('.refreshGroups').press('Enter');
+    await vocab.getByText('Pages', { exact: true }).waitFor();
+    assert.ok(await vocab.locator('.persist').isDisabled());
     await vocab.locator('.import').press('Enter');
     await vocab.getByText(/Published groups loaded/).waitFor();
     await vocab.locator('.sources button.link').press('Enter');
@@ -179,6 +235,7 @@ export async function verifyEditor(origin, token, app) {
     await vocab.locator('.notice a').click();
     await vocab.getByRole('button', { name: 'Submit for review' }).press('Enter');
     await vocab.getByRole('button', { name: 'Submitted for review' }).waitFor();
+    assert.ok(await vocab.locator('.panels').getByRole('button', { name: 'Save draft' }).isDisabled());
     assert.equal(await vocab.locator('[name=from]').inputValue(), 'Old museum');
     assert.deepEqual(await config(), original);
     console.log('D14 import, scoped historical rule, validation, draft reopen, submit and public isolation passed');
@@ -368,12 +425,19 @@ export async function verifyOverview(origin, app) {
         await vocab.locator('.addition').waitFor();
         assert.equal(await vocab.locator('.addition .row bdi').first().textContent(), target);
         assert.equal(await vocab.locator('.addition .code').getAttribute('dir'), 'ltr');
-        assert.equal(await vocab.locator('.persist,.import').count(), 0);
+        assert.equal(await vocab.locator('.persist,.import,.manage').count(), 0);
+        assert.equal(await vocab.getByRole('button', { name: locale === 'ar' ? 'حفظ المسودة' : 'Save draft' }).count(), 0);
+        assert.match(await vocab.innerText(), locale === 'ar' ? /لا تحتوي هذه النسخة على مصدر/ : /no published term group source/);
         assert.equal((await from.boundingBox()).x > (await query.boundingBox()).x, locale === 'ar');
         await page.mouse.move(10, 760);
         await page.locator('[role=tooltip]').first().waitFor({ state: 'hidden' });
         await auditScreen(page, 'vocabulary', locale);
         await page.screenshot({ path: fileURLToPath(new URL('vocabulary-' + locale + '.png', output)), animations: 'disabled', fullPage: true });
+        await verifyRuleHelp(page, locale, output);
+        assert.equal(await from.inputValue(), source);
+        assert.equal(await to.inputValue(), target);
+        assert.ok(await vocab.getByRole('switch').isChecked());
+        assert.equal(await vocab.locator('.addition .row bdi').first().textContent(), target);
         await query.fill(target);
         await query.press('Enter');
         await vocab.locator('.addition').waitFor();
