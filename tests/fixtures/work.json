@@ -29,7 +29,7 @@
   ],
   "workType": { "documentId": "k1", "publishedAt": "2026-01-01T00:00:00Z", "slug": "book", "labelEn": "Book" },
   "reviewStatus": "PRIVATE", "reviewNotes": "PRIVATE", "reviewedAt": "PRIVATE", "importProvenance": "PRIVATE",
-  "agentCredits": [{ "agent": { "nameEn": "PRIVATE" } }],
+  "agentCredits": [{ "agent": { "documentId": "a1", "nameEn": "PRIVATE" } }],
   "media": [{ "url": "PRIVATE" }],
   "stories": [{ "titleAr": "PRIVATE" }],
   "localizations": [{ "publishedAt": null, "titleAr": "DRAFT" }]

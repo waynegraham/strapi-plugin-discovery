@@ -118,12 +118,16 @@ Manual rules stay separate. To include later edits, load the published groups ag
 [See the ranking controls](images/profiles-en.png)
 
 1. Enter a word such as **gold** that occurs in several titles and descriptions. Choose **Preview** and note the first few codes.
-2. Change one **field boost** and preview again. A higher number (0.1–20) gives a match more influence. **Exact title** rewards the whole title. **Title** rewards words in it. **Subject** includes themes, materials and Work types. **Institution** includes galleries and editions. **Description** rewards matches in the description.
-3. Compare the order and the labels under each title. **×** shows the weight applied. A larger boost does not guarantee first place. Check an Arabic query and a known code too. **Reset** restores active settings. **Use defaults** loads the original starting values, which may differ.
+2. Change one **field boost** and preview again. A higher number (0.1–20) gives a match more influence. **Exact title** rewards the complete title. **Title** and **Description** reward words in each field. **Subject group** covers Theme, Medium and Work type. **Institution group** covers Institution, Gallery and Biennale edition.
+3. To favor gallery names alone, choose **Gallery** under **Individual boosts**, then **Add field boost**. Try 6 and search for a gallery name. Look for **Gallery ×6** under matching Works. Compare their positions by code. The score also depends on term frequency and field length. A full Work code takes priority.
+4. **Remove** makes Gallery follow the current group weight again. **Creator** and **Place of origin** start off. Adding them suggests 7 and 4 respectively. Removing either turns it off. The picker shows only eligible fields without an individual boost. A field in Content Manager may be absent from the search snapshot.
+5. Check Arabic, English and a known code. **Compare in Lab** carries the query and settings into a side-by-side comparison. **Save draft** keeps a copy where saving is enabled. **Reset** reloads active settings. **Use defaults** clears individual boosts and restores the visible settings to their starting values. Neither action changes active search.
+
+Open **Help** beside [Field boosts](images/boost-help-en.png), [Ranking settings](images/ranking-help-en.png) or [Ranking preview](images/results-help-en.png). Press Escape to return to the control. [See a Gallery override and its matching results](images/profile-overrides-en.png).
 
 **Language preference** favors a language without excluding the other. **Follow query script** favors the script typed and gives mixed text equal weight. **Candidate limit** (1–500) controls how many Works search considers for ranking. The preview shows up to ten.
 
-This preview uses **Keyword**. To test **Fusion preset**, choose **Compare in Lab** and switch the draft to **Hybrid**. **Precise** favors keywords (85%), **Balanced** gives keywords 60% and meaning 40%, and **Discovery** favors meaning (65%). **Custom** takes two numbers from 0 to 1 totaling 1. Save first if you want to keep this draft.
+This preview uses **Keyword**. **Fusion preset** and its two weights appear only when **Hybrid** is available in Search Lab. They stay hidden on port 1339. To test a preset, choose **Compare in Lab** and switch the draft to **Hybrid**. **Precise** favors keywords (85%), **Balanced** gives keywords 60% and meaning 40%, and **Discovery** favors meaning (65%). **Custom** takes two numbers from 0 to 1 totaling 1. Save first if you want to keep this draft.
 
 ## Save and submit a draft
 

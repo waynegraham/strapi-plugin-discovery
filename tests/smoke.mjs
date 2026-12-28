@@ -97,6 +97,8 @@ export async function runSmoke(app, origin) {
     else {
       await testLexical(app, client, index);
       if (process.argv[2] === 'test') {
+        const { testRankingSources } = await import('./compat/ranking-sources.mjs');
+        await testRankingSources(app);
         await testAuthority(app, origin, token);
         await testSetup(origin, accounts.get('all'), true);
       }

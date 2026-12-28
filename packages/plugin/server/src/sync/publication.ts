@@ -1,7 +1,7 @@
 import type { Core, UID } from '@strapi/strapi';
 import { z } from 'zod';
 import { documentId, publicDocument } from '../projection/document';
-import { authorityUids, workUid as work } from '../projection/almadar';
+import { agentRoleUid, authorityUids, rankingSourcesFor, workUid as work } from '../projection/almadar';
 import { publishedReader } from '../projection/reader';
 import { workTemplate } from '../search-core/work-template';
 import { invalidation, syncTarget } from './contract';
@@ -17,7 +17,6 @@ import { reports } from './health';
 import { Conflict, revision, revisions } from './revisions';
 import { release, writeTargets, type Catalog, type FrozenWorks } from './release';
 
-const authorities = new Set<string>(Object.values(authorityUids));
 const actions = new Set(['create', 'update', 'publish', 'unpublish', 'delete']);
 
 // Opt-in native i18n adapter for a localized, plain string title. Fetch each
@@ -82,6 +81,9 @@ export function publicationSync({ strapi }: { strapi: Core.Strapi }) {
   async function enable(input: unknown) {
     if (catalog) throw new Error('Discovery sync already configured');
     const config = syncTarget.parse(input);
+    const authorities = new Set<string>(Object.values(authorityUids));
+    if (rankingSourcesFor(strapi).creatorRoles.length) authorities.add(agentRoleUid);
+    else authorities.delete(authorityUids.creator);
     if (config.nativeUid && authorities.has(config.nativeUid)) throw new Error('Expected a separate collection');
     const template = workTemplate(config.prefix);
     const { mappingHash } = template.body._meta;

@@ -84,6 +84,12 @@ npm run platform:start
 
 Open [Vocabulary](http://127.0.0.1:1339/admin/plugins/discovery?view=vocabulary) in the local admin and check for **Local search**. Choose **Manage term groups** to open the collection in Content Manager, or expand **Import term groups** above Rules for a file. In the file picker press **Command+Shift+G** and paste the full path to your private CSV or JSON file. Choose **Preview file** and follow the [local draft and release workflow](D01b.md#try-synonyms-on-port-1339). Use **Command+Shift+R** if a rebuilt admin still shows the old interface. Saved groups and releases survive `npm run platform:stop`.
 
+## Try field boosts on port 1339
+
+Back up the viewer before upgrading. Follow [the viewer upgrade steps](D01b.md#upgrade-and-rollback), then open [Relevance](http://127.0.0.1:1339/admin/plugins/discovery?view=profiles). Under **Individual boosts**, select an eligible field and choose **Add field boost**. Preview an example, then choose **Compare in Lab**. The [Relevance guide](D15.md) explains the controls and how to save a draft.
+
+The expanded snapshot has its own search history when the indexed contents change. To reopen a draft from the previous snapshot, stop the viewer and run `DISCOVERY_VIEWER_LEGACY=1 npm run platform:start`. Content Manager records remain available in both modes.
+
 ## Run checks
 
 After building, run the following from the repository root. The integration and worker checks each create and remove their own Docker services. `npm run worker` demonstrates publication and removal, then exits.
@@ -114,4 +120,5 @@ See [all verification commands](Development.md#verify) for compatibility and bun
 | Docker cannot connect or Compose reports a missing password | Start Docker Desktop, confirm the local context and run `npm start` from the root. The harness supplies `DISCOVERY_TEST_PASSWORD` for Compose. |
 | Port 1337 is busy | Run `lsof -nP -iTCP:1337 -sTCP:LISTEN`. For Docker, check `docker ps --filter publish=1337`. Stop the conflicting development server if you own it, or run the integration checks on automatically assigned ports. |
 | OpenSearch fails its health check | Check Docker Desktop’s memory limit and the OpenSearch logs for the project printed at startup. If the logs report a low `vm.max_map_count`, the minimum of 262144 applies to Docker’s Linux VM. |
+| Several test suites time out together | Run the suites one at a time. Each starts its own OpenSearch and PostgreSQL services. |
 | The example cannot find the admin build or shows old code | Stop it, run `npm run build` from the root and start again. The example copies the built admin into a new temporary directory at launch. |

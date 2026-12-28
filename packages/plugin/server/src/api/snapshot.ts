@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import type { Client } from '@opensearch-project/opensearch';
 import { z } from 'zod';
 import { workUid } from '../projection/almadar';
-import { documentId, publicDocument, type PublicDocument } from '../projection/document';
+import { documentId, publicDocument, type Authority, type PublicDocument } from '../projection/document';
+import { boostFields, type BoostField } from '../search-core/ranking';
 import { workTemplate } from '../search-core/work-template';
 import { hash } from '../sync/state';
 import { indexIds, inventory } from '../sync/inventory';
@@ -11,29 +12,49 @@ const text = z.string().nullish();
 const row = z.object({
   documentId, iabCode: z.string(), titleAr: text, titleEn: text, descriptionAr: text, descriptionEn: text,
   earliestDate: z.int32().nullish(), latestDate: z.int32().nullish(),
-  relations: z.array(z.object({ kind: z.string(), documentId, labelAr: text, labelEn: text })),
+  originEn: text, originAr: text,
+  relations: z.array(z.object({ kind: z.string(), documentId, labelAr: text, labelEn: text,
+    qualifier: text, roleId: documentId.nullish(), roleEn: text })),
 });
-// D01b has already checked publication and extracted plain text. Its flat links
-// lack the medium and reserved-type discriminators required by D04.
+// The private D01b SQL adapter joins published versions by row ID. Require
+// evidence from that exact link, never a sibling credit or a viewer edit.
 const approved = z.enum(['institution', 'theme', 'gallery', 'edition']);
+type Sources = { origin?: boolean; creatorRoles?: string[] };
 
-export async function prepareSnapshot(client: Client, prefix: string, rows: unknown) {
+function links(entry: z.infer<typeof row>, roles: Set<string>, origin: boolean) {
+  const authorities: Authority[] = [];
+  for (const link of entry.relations) {
+    const qualifier = link.qualifier?.trim();
+    const kind = link.kind === 'material' && link.qualifier === 'medium' ? 'material'
+      : link.kind === 'workType' && qualifier && !['object', 'story'].includes(qualifier) ? 'workType'
+      : link.kind === 'agent' && link.roleId && link.roleEn && roles.has(link.roleEn.trim().toLowerCase()) ? 'creator'
+      : approved.safeParse(link.kind).data;
+    if (kind) authorities.push({ kind, documentId: link.documentId,
+      label: { ar: link.labelAr ?? undefined, en: link.labelEn ?? undefined } });
+  }
+  if (origin) authorities.push({ kind: 'origin', documentId: entry.documentId,
+    label: { ar: entry.originAr ?? undefined, en: entry.originEn ?? undefined } });
+  return authorities;
+}
+
+export async function prepareSnapshot(client: Client, prefix: string, rows: unknown, sources: Sources = {}) {
   const template = workTemplate(prefix);
   const records = new Map<string, PublicDocument>();
+  const roles = new Set(sources.creatorRoles?.map(role => role.toLowerCase()));
+  const indexed = new Set<BoostField>();
   for (const entry of z.array(row).nonempty().parse(rows)) {
     const record = publicDocument(workUid, {
       documentId: entry.documentId, identifier: entry.iabCode,
       title: { ar: entry.titleAr ?? undefined, en: entry.titleEn ?? undefined },
       description: { ar: entry.descriptionAr ?? undefined, en: entry.descriptionEn ?? undefined },
       dateStart: entry.earliestDate, dateEnd: entry.latestDate,
-      authorities: entry.relations.flatMap(link => {
-        const kind = approved.safeParse(link.kind);
-        return kind.success ? [{ kind: kind.data, documentId: link.documentId,
-          label: { ar: link.labelAr ?? undefined, en: link.labelEn ?? undefined } }] : [];
-      }),
+      authorities: links(entry, roles, !!sources.origin),
     });
     if (!record || records.has(entry.documentId)) throw new Error('Invalid snapshot Work');
     records.set(entry.documentId, record);
+    for (const { kind, label } of record._source.authorities ?? []) {
+      if (label.ar || label.en) indexed.add(kind);
+    }
   }
 
   const docs = [...records.values()];
@@ -65,5 +86,6 @@ export async function prepareSnapshot(client: Client, prefix: string, rows: unkn
   const { body } = await client.indices.getAlias({ name: alias });
   if (Object.keys(body).length !== 1 || Object.keys(body[index]?.aliases?.[alias] ?? { invalid: true }).length)
     throw new Error('Unexpected snapshot alias');
-  return { index, alias, records, mappingHash, release: 'snapshot-' + digest.slice(0, 12) };
+  return { index, alias, records, mappingHash, release: 'snapshot-' + digest.slice(0, 12),
+    boostFields: boostFields.filter(field => indexed.has(field)) };
 }

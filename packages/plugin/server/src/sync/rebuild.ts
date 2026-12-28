@@ -75,7 +75,7 @@ export async function verifyLocalRelease(strapi: Core.Strapi, readers: Map<strin
   const db = strapi.db.connection;
   const active = await release(db, catalog);
   const { config } = await revision(db, catalog, active.revisionId);
-  validateFields(strapi, config, true);
+  validateFields(strapi, config, catalog.snapshot?.boostFields);
   if (active.generation === 'g1') return;
   const client: Client = strapi.plugin('discovery').service('connection').indexingClient();
   const key = { stream: catalog.stream, tag: active.generation };
@@ -231,7 +231,7 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
         throw new Conflict('A publisher is required');
       const selected = change.operation === 'publish'
         ? await candidate(trx, catalog, revisionId, current) : await revision(trx, catalog, revisionId);
-      validateFields(strapi, selected.config, !!catalog.snapshot);
+      validateFields(strapi, selected.config, catalog.snapshot?.boostFields);
       const ctx = context(generation);
       ctx.catalog = { ...catalog, mappingHash: selected.config.mappingHash };
       if (same && (await revision(trx, catalog, current.revisionId)).config.mappingHash !== ctx.catalog.mappingHash)

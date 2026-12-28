@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { login } from './access.mjs';
+import { testFieldRanking } from './field-ranking.mjs';
 import { testLab } from './lab.mjs';
 
 export async function testProfiles(app, origin, client, search) {
@@ -7,8 +8,7 @@ export async function testProfiles(app, origin, client, search) {
   const sync = plugin.service('publicationSync');
   const active = await sync.release();
   const role = await app.db.query('admin::role').findOne({ where: { code: 'strapi-super-admin' } });
-  const token = await login(app, origin, role);
-  async function api(path, body, expected = 200) {
+  const editor = token => async (path, body, expected = 200) => {
     const response = await fetch(origin + '/discovery/' + path, {
       method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -17,8 +17,10 @@ export async function testProfiles(app, origin, client, search) {
     assert.equal(response.status, expected, path + ' ' + JSON.stringify(data).slice(0, 300));
     assert.doesNotMatch(JSON.stringify(data), /PRIVATE|_index|_source|matched_queries|127\.0\.0\.1|match_phrase/);
     return data;
-  }
+  };
+  const api = editor(await login(app, origin, role));
   const info = await api('profiles');
+  assert.equal(info.hybridAvailable, false, 'A keyword generation cannot use fusion');
   const { parent, epoch, release, defaults } = info;
   assert.deepEqual(info.ranking, defaults);
   const base = { parent, epoch };
@@ -103,4 +105,6 @@ export async function testProfiles(app, origin, client, search) {
   assert.deepEqual(order(stale), [a]);
   await lab.withdrawn();
   console.log('D15 typed controls, immutable preview, explanations, candidate window, full totals and rollback passed');
+  // Keep the field evidence and its editor quota separate from the browser fixture.
+  if (process.argv[2] === 'test') await testFieldRanking(app, client, editor(await login(app, origin, role)));
 }

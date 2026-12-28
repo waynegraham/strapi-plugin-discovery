@@ -42,7 +42,15 @@ export async function testFusion(app, origin, token, documentId) {
     const headers = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' };
     const profile = await fetch(origin + '/discovery/profiles', { headers });
     assert.equal(profile.status, 200);
-    const { parent, epoch, defaults, presets } = await profile.json();
+    const { parent, epoch, defaults, presets, hybridAvailable } = await profile.json();
+    assert.equal(hybridAvailable, true, 'Lab can use fusion before Hybrid is published');
+    const enabled = embedding.enabled;
+    try {
+      embedding.enabled = () => false;
+      const unavailable = await fetch(origin + '/discovery/profiles', { headers });
+      assert.equal((await unavailable.json()).hybridAvailable, false);
+    } finally { embedding.enabled = enabled; }
+    assert.equal(calls, 1, 'Loading the editor must not call inference');
     const ranking = { ...defaults, candidateLimit: 1, fusion: { preset: 'discovery', ...presets.discovery } };
     const draft = await fetch(origin + '/discovery/profiles/drafts', {
       method: 'POST', headers, body: JSON.stringify({ parent, epoch, ranking }),

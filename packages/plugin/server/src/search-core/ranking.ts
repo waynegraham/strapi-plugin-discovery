@@ -2,6 +2,12 @@ import { z } from 'zod';
 
 const boost = z.number().min(0.1).max(20);
 const boosts = z.strictObject({ exactTitle: boost, title: boost, subject: boost, institution: boost, description: boost });
+export const boostFields = ['theme', 'material', 'workType', 'institution', 'gallery', 'edition', 'creator', 'origin'] as const;
+export type BoostField = typeof boostFields[number];
+
+// Parse in a fixed order so JSONB key reordering cannot change a revision digest.
+const overrides = z.strictObject(Object.fromEntries(boostFields.map(field => [field, boost])) as
+  Record<BoostField, typeof boost>).partial();
 
 export const presets = {
   precise: { lexical: 0.85, semantic: 0.15 },
@@ -18,6 +24,7 @@ const fusion = z.strictObject({
 export const ranking = z.strictObject({
   mode: z.literal('lexical'),
   boosts,
+  overrides: overrides.optional(),
   language: z.enum(['auto', 'equal', 'ar', 'en']),
   candidateLimit: z.int().min(1).max(500),
   fusion,
@@ -27,6 +34,14 @@ export const defaults: Ranking = {
   mode: 'lexical', boosts: { exactTitle: 10, title: 8, subject: 5, institution: 4, description: 2 },
   language: 'auto', candidateLimit: 100, fusion: { preset: 'balanced', ...presets.balanced },
 };
+
+export function inheritedBoost(field: BoostField, boosts: Ranking['boosts']): number | undefined {
+  switch (field) {
+    case 'theme': case 'material': case 'workType': return boosts.subject;
+    case 'institution': case 'gallery': case 'edition': return boosts.institution;
+    case 'creator': case 'origin': return undefined;
+  }
+}
 
 // Each input is already ordered by its own scoring function. Never compare
 // the underlying BM25 and vector scores. Deduplicate before assigning ranks.
@@ -54,7 +69,7 @@ export type Contributions = ReturnType<typeof fuse>[number]['contributions'];
 export type Signal = {
   term?: string;
   ruleId?: string;
-  field: keyof Ranking['boosts'] | 'identifier';
+  field: Exclude<keyof Ranking['boosts'], 'subject'> | BoostField | 'identifier';
   language?: 'ar' | 'en';
   boost: number;
 };

@@ -111,6 +111,8 @@ async function run(project, archive) {
       DISCOVERY_PORT: mode === 'start' ? '1337' : '0',
       DISCOVERY_TEST_ENDPOINT: 'http://127.0.0.1:' + port('opensearch', '9200'),
       DISCOVERY_TEST_INDEX: source + '-smoke',
+      DISCOVERY_TEST_RANKING: ['test', 'fusion', 'editor', 'start', 'viewer', 'browser'].includes(mode) ||
+        (mode === 'compat' && process.argv[3]) ? '1' : '0',
       DISCOVERY_TEST_SETUP: ['test', 'browser', 'editor'].includes(mode) ? '1' : '0',
       DISCOVERY_TEST_SYNC: ['worker', 'recovery', 'acceptance', 'start'].includes(mode) ? '1' : '0',
       DISCOVERY_ENGINE_VERSION: version,
@@ -129,7 +131,7 @@ async function run(project, archive) {
       }
     }
     if (mode === 'viewer') {
-      for (const phase of ['first', 'restart', 'analyzer']) {
+      for (const phase of ['legacy', 'first', 'restart', 'restore-legacy', 'analyzer']) {
         const code = await runChild('tests/viewer-editor.mjs', phase, ...process.argv.slice(3));
         if (code !== 0) throw new Error('Local editor failed during ' + phase);
       }

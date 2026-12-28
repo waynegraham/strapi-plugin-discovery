@@ -10,10 +10,12 @@ const id = z.string().min(1).max(255);
 const relation = z.strictObject({
   kind: z.enum(kinds), documentId: id, labelEn: z.string().optional(), labelAr: z.string().optional(),
   roleId: id.optional(), roleEn: z.string().optional(), roleAr: z.string().optional(),
+  qualifier: z.string().optional(),
 });
 const work = z.strictObject({
   documentId: id, iabCode: id, titleEn: z.string().refine(s => s.trim().length > 0),
   titleAr: z.string().nullable(), descriptionEn: z.string().nullable(), descriptionAr: z.string().nullable(),
+  originEn: z.string().nullish(), originAr: z.string().nullish(),
   earliestDate: z.int32().nullable(), latestDate: z.int32().nullable(), relations: z.array(relation),
 });
 export const relationFields = {
@@ -44,15 +46,26 @@ function plainText(html) {
   return parts.join('').replace(/\s+/gu, ' ').trim() || null;
 }
 
-export function projectWork(value) {
+export function projectWork(value, ranking = false) {
   const parsed = work.safeParse(value);
   if (!parsed.success) throw new Error('Unexpected platform Work or relation shape');
   const data = parsed.data;
+  // Only the editor snapshot uses the approval evidence. Keep the archive
+  // alias and Content Manager import on their original strict contract.
+  if (ranking) {
+    data.originEn = plainText(data.originEn);
+    data.originAr = plainText(data.originAr);
+  } else {
+    delete data.originEn;
+    delete data.originAr;
+    for (const link of data.relations) delete link.qualifier;
+  }
   data.descriptionEn = plainText(data.descriptionEn);
   if (data.titleAr?.trim()) data.descriptionAr = plainText(data.descriptionAr);
   else {
     delete data.titleAr;
     delete data.descriptionAr;
+    delete data.originAr;
     for (const link of data.relations) {
       delete link.labelAr;
       delete link.roleAr;
@@ -97,9 +110,9 @@ export async function checkIndex(stack, expected) {
   }
 }
 
-export function readCatalog(stack, expected) {
+export function readCatalog(stack, expected, ranking = false) {
   const raw = stack.sql('BEGIN READ ONLY;\n' + query + '\nCOMMIT;');
-  const works = raw.split('\n').map(line => projectWork(JSON.parse(line)));
+  const works = raw.split('\n').map(line => projectWork(JSON.parse(line), ranking));
   if (works.length !== expected || new Set(works.map(w => w.documentId)).size !== expected)
     throw new Error('Published Work IDs or count disagree with the restore');
   return works;

@@ -1,4 +1,4 @@
-import styled from 'styled-components';
+import styled, { css } from 'styled-components';
 
 export const Screen = styled.div`
   --ink:#1a3438; --sub:#58696e; --teal:#12635f; --rule:#dce3e4;
@@ -179,15 +179,33 @@ export const Screen = styled.div`
     .lab .score {display:flex;align-items:center;width:100%;gap:6px}
     .lab .grade {margin:0;margin-inline-start:auto}
   }
-  .profileGrid {display:grid;grid-template-columns:minmax(390px,0.95fr) minmax(0,1.25fr);
+  .profiles,.profiles .panel {container-type:inline-size}
+  .profileGrid {display:grid;grid-template-columns:minmax(390px,1fr) minmax(0,1.2fr);
     gap:22px;margin-top:22px;align-items:start}
-  .profiles .boost {display:grid;grid-template-columns:minmax(105px,1fr) minmax(80px,1.25fr) 70px;
-    gap:14px;align-items:center}
-  .boost + .boost {margin-top:10px}
-  .boost input {accent-color:var(--teal);min-width:0;width:100%;cursor:pointer}
+  .profiles .bar .intro {gap:8px}
+  .profiles .bar .link {min-height:32px}
+  .profiles .boostSettings {padding-block-start:14px}
+  .profiles .boostSettings p:first-child {margin:0 0 14px}
+  .profiles .boost {display:grid;grid-template-columns:minmax(0,1.15fr) minmax(90px,1fr) 70px;
+    grid-template-areas:'name slider number' 'hint slider number';gap:1px 12px;align-items:center}
+  .profiles .boost[data-field] {grid-template-areas:'name slider number' 'hint hint remove'}
+  .boost + .boost,.boost + .boostPicker {margin-block-start:13px}
+  .boost label {grid-area:name}
+  .boost small {grid-area:hint;line-height:1.4}
+  .boost input {min-width:0;width:100%}
+  .boost input[type=range] {grid-area:slider;accent-color:var(--teal);cursor:pointer;min-height:32px;margin:0}
   .boost input[type=number] {background:white;color:var(--ink);text-align:center;cursor:text;
-    padding:6px;border:1px solid #becbcd;border-radius:6px;font-variant-numeric:tabular-nums}
-  .profiles .controls {grid-template-columns:1.45fr 1fr;border-top:1px solid var(--rule);padding-top:16px;margin-top:18px}
+    grid-area:number;padding:6px;border:1px solid #82999b;border-radius:6px;font-variant-numeric:tabular-nums}
+  .boost input[aria-invalid=true] {outline:2px solid #a0392d}
+  .profiles .removeBoost {grid-area:remove;color:#a0392d;min-height:28px}
+  .profiles .boostPicker {grid-template-columns:minmax(0,1fr) auto;gap:10px}
+  .profiles .boostPicker select {margin:0}
+  .profiles .addBoost {padding:8px 14px;color:var(--teal);background:#edf7f4;border:1px solid #79a69f;
+    border-radius:6px;font-size:13px;font-weight:600}
+  .profiles .addBoost:hover:enabled {background:#d7ede6}
+  .profiles .boostPicker + small {display:block;margin-block-start:6px}
+  .profiles .rankingSettings {border-block-start:1px solid var(--rule)}
+  .profiles .controls {grid-template-columns:1.45fr 1fr}
   .profiles .fusion {grid-template-columns:1.4fr 1fr 1fr;gap:10px;margin-top:16px}
   .profiles .inputs label {min-width:0}
   .profiles .settings h4 {font-size:15px;margin:15px 0 8px;padding-top:14px;border-top:1px solid var(--rule)}
@@ -195,9 +213,13 @@ export const Screen = styled.div`
   .profiles .modes button {flex:1;padding:6px}
   .profiles p {color:var(--sub);font-size:13px;line-height:1.6;margin-top:10px}
   .profiles .hero p {color:#d8ebe7}
-  .profiles .search {width:100%;margin:0;border:1px solid #c2d4d3;gap:8px;padding-inline-start:14px;box-shadow:none}
+  .profiles .search {width:100%;margin:0;border:1px solid #82999b;gap:8px;padding-inline-start:14px;box-shadow:none}
   .profiles .search button {background:var(--teal);color:white;min-width:0;padding-inline:16px}
   .profiles .search input {height:36px;font-size:14px}
+  .profiles .search input::placeholder {color:var(--sub)}
+  .profiles :focus-visible,.profiles .search:focus-within {outline:3px solid #3677ee;outline-offset:3px}
+  .profiles .search input:focus-visible {outline:none}
+  .profiles .hero :focus-visible {outline-color:white}
   .profiles .summary {padding:16px 0 10px}
   .profiles .list li {gap:12px;padding:13px}
   .profiles .record h4 {font-size:16px;margin-top:2px}
@@ -205,14 +227,34 @@ export const Screen = styled.div`
   .signals span {display:flex;align-items:center;gap:6px;padding:3px 7px;border-radius:5px;
     background:#e8f5f1;color:#105d55;font-size:12px;font-weight:600}
   .signals bdi {font-size:11px;font-variant-numeric:tabular-nums}
-  @media(max-width:990px) {
-    .profileGrid {grid-template-columns:1fr}
+  @container (max-width:820px) {
+    .profileGrid {grid-template-columns:minmax(0,1fr)}
   }
-  @media(max-width:500px) {
-    .profiles .boost {grid-template-columns:1fr 70px}
-    .boost label {grid-column:1/-1}
-    .profiles .inputs {grid-template-columns:1fr}
+  @container (max-width:420px) {
+    .profiles .boost,.profiles .boost[data-field] {grid-template-columns:minmax(0,1fr) 70px;
+      grid-template-areas:'name name' 'hint hint' 'slider number';row-gap:4px}
+    .profiles .boost[data-field] {grid-template-areas:'name remove' 'hint hint' 'slider number'}
+    .profiles .inputs {grid-template-columns:minmax(0,1fr)}
+    .profiles .list li {gap:8px;padding:10px;flex-wrap:wrap}
+    .profiles .signals span {flex-wrap:wrap}
   }
+  ${({ theme }) => theme.colorScheme === 'dark' && css`
+    .profiles {color-scheme:dark;--ink:${theme.colors.neutral800};--sub:${theme.colors.neutral500};
+      --rule:${theme.colors.neutral200};--teal:#91dfce;color:var(--ink)}
+    .profiles .panel,.profiles .list,.profiles .inputs select,.profiles .inputs input:not([type=checkbox]),
+    .profiles .search,.profiles .search input,.profiles .boost input[type=number] {background:${theme.colors.neutral0}}
+    .profiles .inputs select,.profiles .inputs input:not([type=checkbox]) {border-color:#82999b}
+    .profiles .sample,.profiles .modes,.profiles .rank,.profiles .list li:hover {
+      color:var(--ink);background:${theme.colors.neutral100};border-color:var(--rule)}
+    .profiles .modes button {color:var(--ink)}
+    .profiles .pill,.profiles .bar .helpTrigger,.profiles .addBoost,.profiles .signals span,
+    .profiles .modes button[aria-pressed=true],.profiles .notice.draftHandoff {background:#193e40;color:var(--teal)}
+    .profiles .addBoost:hover:enabled,.profiles .bar .helpTrigger:hover {background:#285456}
+    .profiles .search button,.profiles .persist {color:#143738}
+    .profiles .removeBoost {color:#ffab9e}
+    .profiles .boost input[aria-invalid=true] {outline-color:#ffab9e}
+    .profiles :focus-visible,.profiles .search:focus-within {outline-color:#9bc7ff}
+  `}
   .vocabulary .pair {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
   .vocabulary .settings {gap:11px}
   .vocabulary .settings:has(+ .ruleSave) {padding-bottom:0}

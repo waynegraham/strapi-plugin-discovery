@@ -43,6 +43,7 @@ Restore a verified local PostgreSQL dump for offline indexing. Keep the Search L
 - [x] Verify foreign keys, index validity, publication counts and read-only defaults.
 - [x] Index published Works with allowlisted published relations and verify document contents before alias activation.
 - [x] Import that projection into a separate persistent Strapi Content Manager and verify Work links and agent credits.
+- [x] Verify [expanded ranking sources and legacy draft recovery](tests/viewer-editor.mjs) in separate snapshot histories.
 - [x] Exercise draft and hidden relations and Arabic search with synthetic fixtures. Document [operation and rollback](docs/D01b.md).
 - [x] Extend the private viewer with [local lexical releases](docs/D01b.md#try-synonyms-on-port-1339) while preserving the original restore and public API boundary. Exercise [restart, comparison, analyzer copy and reversal](tests/viewer-editor.mjs) on disposable Works.
 
@@ -86,6 +87,7 @@ Create strict allowlisted projections and a reusable schema adapter. Map paired 
 
 - [x] A bilingual fixture produces one logical record with stable IDs.
 - [x] Draft translations, restricted fields and private relations are absent from snapshots.
+- [x] Gate [optional origin and creator labels](docs/D04.md#optional-ranking-sources) by language, schema and publication. Verify [role and agent changes](tests/compat/ranking-sources.mjs).
 - [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
 See [D04 projection rules and verification](docs/D04.md) and the [expected public snapshot](tests/fixtures/work.public.json). Editorial review of language eligibility and linked authorities remains an M1 release gate.
@@ -277,6 +279,9 @@ Add boosts, language preference, candidate limit and validated ranking presets.
 
 - [x] Invalid weights and unknown fields are rejected server-side.
 - [x] Draft tuning changes explained order without altering live results and unsupported modes stay disabled.
+- [x] Hide fusion controls and preset help on keyword-only hosts, preserve saved weights and [verify controls with Hybrid available](tests/fusion-browser.mjs).
+- [x] Offer approved individual boosts and explain inheritance, settings and results with [bilingual keyboard-accessible help](tests/profile-browser.mjs).
+- [x] Verify [per-field Preview and Lab signals, ranking deltas, locale withdrawal and rollback](tests/field-ranking.mjs) against disposable OpenSearch.
 - [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
 See the [D15 controls, API, screenshots and ranking evidence](docs/D15.md), [schema tests](tests/releases.test.mjs), [integration fixture](tests/profiles.mjs) and [browser tests](tests/browser.mjs).

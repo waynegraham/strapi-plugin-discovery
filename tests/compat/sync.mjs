@@ -5,6 +5,7 @@ import { operate } from '../../worker/operations.mts';
 import { testVectors } from '../vectors.mjs';
 import { testRepair } from './repair.mjs';
 import { testRebuild } from './rebuild.mjs';
+import { testRankingSources } from './ranking-sources.mjs';
 
 const uid = 'api::work.work';
 const nativeUid = 'api::localized-item.localized-item';
@@ -14,6 +15,7 @@ export async function testSync(app, Client, node, prefix) {
   const plugin = app.plugin('discovery');
   const sync = plugin.service('publicationSync');
   await sync.enable({ prefix, generation: 'g2', nativeUid });
+  if (app.contentType(uid).attributes.identifiers) await testRankingSources(app);
   const client = new Client({ node });
   const index = sync.target();
   const alias = prefix + '-release-g2';

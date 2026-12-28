@@ -46,7 +46,10 @@ export function compatibilityHost(prepared, ...extra) {
   cpSync(join(base, 'config'), join(root, 'config'), { recursive: true });
   if (prepared) {
     writeFileSync(join(root, 'config/plugins.js'), `module.exports = ({ env }) => ({
-      discovery: { enabled: true, config: { endpoint: env('DISCOVERY_TEST_ENDPOINT') } },
+      discovery: { enabled: true, config: {
+        endpoint: env('DISCOVERY_TEST_ENDPOINT'),
+        ...(env('DISCOVERY_TEST_RANKING') === '1' && { rankingSources: { origin: true, creatorRoles: ['Creator'] } }),
+      } },
       maps: { enabled: true, resolve: './src/plugins/maps' },
       'strapi-cloud': false, 'users-permissions': false, 'img-convert': false,
     });`);

@@ -7,11 +7,17 @@ import type { Ranking } from '../../server/src/search-core/ranking';
 import type { Label } from './Overview';
 import { Ornament } from './Playground';
 import { DraftNotice } from './Drafts';
+import { ProfileBoosts, validBoost } from './ProfileBoosts';
+import { RankingHelp, ResultsHelp } from './ProfileHelp';
 
 type Props = { label: Label; locale: 'ar' | 'en'; judge?: boolean };
 type Problem = Parameters<Label>[0];
 const endpoint = '/discovery/profiles';
-const fields = ['exactTitle', 'title', 'subject', 'institution', 'description'] as const;
+
+function profileKey({ overrides, ...settings }: Ranking) {
+  return JSON.stringify([settings, Object.entries(overrides ?? {}).sort()]);
+}
+
 function problem(error: unknown): Problem {
   const status = (error as { status?: number })?.status;
   return status === 409 ? 'discovery.stale' : status === 400 ? 'discovery.invalidProfile'
@@ -54,22 +60,25 @@ function Editor({ info, label, locale, open, query, type, judge }: Props & {
   const navigate = useNavigate();
   const { parent, epoch, release, revision, submitted } = info;
   const [ranking, set] = useState<Ranking>(info.ranking);
-  const { boosts, language, candidateLimit, fusion } = ranking;
+  const { boosts, overrides, language, candidateLimit, fusion } = ranking;
   const [result, show] = useState<ProfilePreview>();
   const [busy, wait] = useState(false);
   const [error, fail] = useState<Problem>();
-  const dirty = JSON.stringify(ranking) !== JSON.stringify(info.ranking);
+  const dirty = profileKey(ranking) !== profileKey(info.ranking);
   const saved = revision && !dirty;
-  const invalid = !Number.isInteger(candidateLimit) || candidateLimit < 1 || candidateLimit > 500 ||
-    fields.some(key => !(boosts[key] >= 0.1 && boosts[key] <= 20)) ? 'discovery.invalidProfile'
+  const unavailable = Object.keys(overrides ?? {}).some(key => !info.boostFields.some(field => field === key));
+  const invalid = unavailable ? 'discovery.boostUnavailable'
+    : !Number.isInteger(candidateLimit) || candidateLimit < 1 || candidateLimit > 500 ||
+    !Object.values(boosts).every(validBoost) || !Object.values(overrides ?? {}).every(validBoost) ? 'discovery.invalidProfile'
     : fusion.lexical + fusion.semantic !== 1 || fusion.lexical < 0 || fusion.semantic < 0
       ? 'discovery.invalidFusion' : undefined;
   const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 3 });
   const clear = () => { fail(undefined); show(undefined); };
-  function change(value: Partial<Ranking>) {
+  function update(next: Ranking) {
     clear();
-    set({ ...ranking, ...value });
+    set(next);
   }
+  const change = (value: Partial<Ranking>) => update({ ...ranking, ...value });
   async function run(action: () => Promise<void>) {
     if (busy || invalid) return;
     wait(true);
@@ -108,7 +117,7 @@ function Editor({ info, label, locale, open, query, type, judge }: Props & {
         {judge && <button className="reset" disabled={busy || !!invalid}
           onClick={() => navigate('?view=lab', { state: { query, ...(saved ? { revision } : { ranking }) } })}>
           {label('discovery.openLab')}</button>}
-        <button className="reset" disabled={busy} onClick={() => open()}>
+        <button className="reset" disabled={busy} aria-describedby="defaults-hint" onClick={() => open()}>
           {label(revision ? 'discovery.activeSettings' : 'discovery.discard')}</button>
         {parent && <button className="persist" disabled={busy || !!invalid || (!dirty && (!revision || submitted))}
           onClick={save}>{label(saved ? submitted ? 'discovery.submitted' : 'discovery.submitDraft' : 'discovery.save')}</button>}
@@ -118,18 +127,12 @@ function Editor({ info, label, locale, open, query, type, judge }: Props & {
     {(invalid || error) && <div className="notice warning" role="alert">{label((invalid || error)!)}</div>}
     <div className="profileGrid">
       <section className="panel">
-        <div className="bar row"><h3>{label('discovery.fieldBoosts')}</h3>
-          <button className="link" disabled={busy} onClick={() => change(info.defaults)}>{label('discovery.useDefaults')}</button>
+        <ProfileBoosts info={info} ranking={ranking} update={update} label={label} locale={locale} busy={busy} />
+        <div className="bar intro rankingSettings">
+          <h3>{label('discovery.rankingSettings')}</h3>
+          <RankingHelp label={label} locale={locale} hybridAvailable={info.hybridAvailable} />
         </div>
-        <fieldset className="settings" disabled={busy}>
-          {fields.map(key => <div className="boost" key={key}>
-            <label htmlFor={'boost-' + key}>{label(`discovery.boost.${key}`)}</label>
-            <input type="range" min="0.1" max="20" step="0.1" value={value(boosts[key])}
-              aria-label={label(`discovery.boost.${key}`)} onChange={e =>
-                change({ boosts: { ...boosts, [key]: e.target.valueAsNumber } })} />
-            <input id={'boost-' + key} name={key} type="number" dir="ltr" min="0.1" max="20" step="0.1"
-              value={value(boosts[key])} onChange={e => change({ boosts: { ...boosts, [key]: e.target.valueAsNumber } })} />
-          </div>)}
+        <fieldset className="settings" disabled={busy} aria-label={label('discovery.rankingSettings')}>
           <div className="inputs controls">
             <label>{label('discovery.languagePreference')}<select name="preference" value={language}
               onChange={e => change({ language: e.target.value as Ranking['language'] })}>
@@ -146,25 +149,30 @@ function Editor({ info, label, locale, open, query, type, judge }: Props & {
             <button type="button" disabled>{label('discovery.semantic')}</button>
             <button type="button" disabled>{label('discovery.hybrid')}</button>
           </div>
-          <div className="inputs fusion">
-            <label>{label('discovery.fusionPreset')}<select name="preset" value={fusion.preset}
-              onChange={e => {
-                const preset = e.target.value as Ranking['fusion']['preset'];
-                change({ fusion: preset === 'custom' ? { ...fusion, preset } : { preset, ...info.presets[preset] } });
-              }}>
-              {(['precise', 'balanced', 'discovery', 'custom'] as const).map(key => <option key={key} value={key}>
-                {label(`discovery.preset.${key}`)}</option>)}
-            </select></label>
-            {(['lexical', 'semantic'] as const).map(key => <label key={key}>{label(`discovery.${key}`)}
-              <input name={key} type="number" dir="ltr" min="0" max="1" step="0.01" value={value(fusion[key])}
-                disabled={fusion.preset !== 'custom'} onChange={e => change({ fusion: { ...fusion, [key]: e.target.valueAsNumber } })} />
-            </label>)}
-          </div>
-          <p>{label('discovery.futureFusion')}</p>
+          {info.hybridAvailable && <>
+            <div className="inputs fusion">
+              <label>{label('discovery.fusionPreset')}<select name="preset" value={fusion.preset}
+                onChange={e => {
+                  const preset = e.target.value as Ranking['fusion']['preset'];
+                  change({ fusion: preset === 'custom' ? { ...fusion, preset } : { preset, ...info.presets[preset] } });
+                }}>
+                {(['precise', 'balanced', 'discovery', 'custom'] as const).map(key => <option key={key} value={key}>
+                  {label(`discovery.preset.${key}`)}</option>)}
+              </select></label>
+              {(['lexical', 'semantic'] as const).map(key => <label key={key}>{label(`discovery.${key}`)}
+                <input name={key} type="number" dir="ltr" min="0" max="1" step="0.01" value={value(fusion[key])}
+                  disabled={fusion.preset !== 'custom'} onChange={e => change({ fusion: { ...fusion, [key]: e.target.valueAsNumber } })} />
+              </label>)}
+            </div>
+            <p>{label('discovery.futureFusion')}</p>
+          </>}
         </fieldset>
       </section>
       <section className="panel sample">
-        <div className="bar row"><h3>{label('discovery.rankPreview')}</h3>
+        <div className="bar row">
+          <div className="intro"><h3>{label('discovery.rankPreview')}</h3>
+            <ResultsHelp label={label} locale={locale} judge={judge} canSave={!!parent} />
+          </div>
           <span className="pill">{label(dirty || revision ? 'discovery.draftPreview' : 'discovery.activeProfile')}</span>
         </div>
         <div className="example">

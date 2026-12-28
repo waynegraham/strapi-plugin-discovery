@@ -1,6 +1,6 @@
 import type { Core } from '@strapi/strapi';
 import { z } from 'zod';
-import { source, type Authority } from '../projection/document';
+import { facetKinds, source, type Authority } from '../projection/document';
 import type { Rule } from '../search-core/vocabulary';
 import { Conflict } from '../sync/revisions';
 import { input } from './contract';
@@ -9,7 +9,7 @@ import type { catalogSearch } from './search';
 const projected = source.shape.authorities.unwrap().element;
 const limit = 12;
 export const authorityLookup = z.strictObject({
-  release: z.string().min(1).max(64), scope: projected.shape.kind,
+  release: z.string().min(1).max(64), scope: z.enum(facetKinds),
   locale: z.enum(['en', 'ar']), query: z.string().trim().max(255),
 });
 const response = z.strictObject({
@@ -26,7 +26,7 @@ async function eligible(strapi: Core.Strapi, release: string, scopes: Set<Rule['
   const result = new Map<string, AuthorityResults['options'][number]>();
   for (const { source } of data.matches) {
     for (const { kind, documentId, label } of source.authorities ?? []) {
-      if (!scopes.has(kind) || !source[`${kind}Ids`]?.includes(documentId)) continue;
+      if (kind === 'creator' || kind === 'origin' || !scopes.has(kind) || !source[`${kind}Ids`]?.includes(documentId)) continue;
       const key = kind + ':' + documentId;
       const permitted: Authority['label'] = result.get(key)?.label ?? {};
       for (const locale of source.availableLocales) {

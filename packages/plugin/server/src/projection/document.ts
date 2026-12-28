@@ -5,7 +5,8 @@ const text = z.string().min(1);
 const languages = ['ar', 'en'] as const;
 type Locale = typeof languages[number];
 const localized = z.strictObject({ ar: text.optional(), en: text.optional() });
-const kinds = ['institution', 'gallery', 'edition', 'material', 'theme', 'workType'] as const;
+export const facetKinds = ['institution', 'gallery', 'edition', 'material', 'theme', 'workType'] as const;
+const kinds = [...facetKinds, 'creator', 'origin'] as const;
 type Kind = typeof kinds[number];
 const authority = z.strictObject({ kind: z.enum(kinds), documentId, label: localized });
 const ids = z.array(documentId).nonempty().optional();
@@ -51,12 +52,13 @@ export function publicDocument(uid: string, input: Input) {
     throw new Error('Reversed public date range');
 
   const authorities: Authority[] = [];
-  const filters: Partial<Record<`${Kind}Ids`, string[]>> = {};
+  const filters: Partial<Record<`${typeof facetKinds[number]}Ids`, string[]>> = {};
   for (const kind of kinds) {
     const byId = new Map<string, Labels>();
     for (const item of input.authorities) {
       if (item.kind !== kind) continue;
       const label = select(item.label, availableLocales);
+      if ((kind === 'creator' || kind === 'origin') && !label.ar && !label.en) continue;
       const prior = byId.get(item.documentId);
       if (prior && (prior.ar !== label.ar || prior.en !== label.en))
         throw new Error('Conflicting labels for one public authority');
@@ -64,7 +66,8 @@ export function publicDocument(uid: string, input: Input) {
     }
     if (!byId.size) continue;
     const keys = [...byId.keys()].sort();
-    filters[`${kind}Ids`] = keys;
+    // Ranking-only labels have no facet, vocabulary target or public ID array.
+    if (kind !== 'creator' && kind !== 'origin') filters[`${kind}Ids`] = keys;
     for (const id of keys) authorities.push({ kind, documentId: id, label: byId.get(id)! });
   }
 

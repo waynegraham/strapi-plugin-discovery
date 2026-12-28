@@ -86,3 +86,120 @@ test('reader applies field, model and global privacy before and after published 
   options.draftAndPublish = false;
   await assert.rejects(read('w1'), /publishable/);
 });
+
+function rankingHost(policy, middleware = () => {}) {
+  const scalar = { type: 'string' };
+  const collection = attributes => ({ kind: 'collectionType', options: { draftAndPublish: true }, attributes });
+  const relation = target => ({ type: 'relation', relation: 'oneToOne', target });
+  const models = {
+    'api::work.work': collection({
+      titleEn: scalar, titleAr: scalar, iabCode: scalar, originEn: { type: 'text' }, originAr: scalar,
+      agentCredits: { type: 'component', component: 'shared.agent-credit', repeatable: true },
+    }),
+    'api::agent.agent': collection({ nameEn: scalar, nameAr: scalar, biographyEn: scalar }),
+    'api::agent-role.agent-role': collection({ labelEn: scalar, labelAr: scalar }),
+  };
+  const credit = { attributes: {
+    agent: relation('api::agent.agent'), agent_role: relation('api::agent-role.agent-role'),
+  } };
+  const { documentId, iabCode, publishedAt, titleEn, titleAr } = work;
+  const agent = { documentId: 'a1', publishedAt, nameEn: '<em>Mary</em>', nameAr: 'مَريم', biographyEn: 'PRIVATE' };
+  const role = { documentId: 'r1', publishedAt, labelEn: '  cREAtor ', labelAr: 'PRIVATE' };
+  const row = { documentId, iabCode, publishedAt, titleEn, titleAr,
+    originEn: 'Tunis <script>PRIVATE</script>', originAr: '<b>تونس</b>',
+    agentCredits: [{ agent, agent_role: role }] };
+  const queries = [];
+  const hidden = [];
+  function result(query) {
+    queries.push(structuredClone(query));
+    middleware(query);
+    return row;
+  }
+  const strapi = {
+    plugin: () => ({ config: key => key === 'rankingSources' ? policy : undefined }),
+    config: { get: () => hidden }, components: { 'shared.agent-credit': credit }, contentType: uid => models[uid],
+    // Middleware returns extra columns even when the selection omitted them.
+    documents: () => ({
+      findOne: async query => result(query),
+      findMany: async query => [result(query)],
+    }),
+  };
+  return { ...adapter({ strapi }), hidden, models, credit, row, agent, role, queries };
+}
+
+test('creator and origin require separate opt-ins even with a compatible host', async () => {
+  for (const [policy, kinds] of [[undefined, []], [{ creatorRoles: [] }, []],
+    [{ origin: true }, ['origin']], [{ creatorRoles: ['Artist', 'Creator'] }, ['creator']]]) {
+    const { read, project, row, queries } = rankingHost(policy);
+    const record = await read('w1');
+    assert.deepEqual(project(row), record);
+    assert.deepEqual(record._source.authorities?.map(a => a.kind) ?? [], kinds);
+    assert.equal(queries[0].fields.includes('originEn'), kinds.includes('origin'));
+    assert.equal(!!queries[0].populate.agentCredits, kinds.includes('creator'));
+  }
+});
+
+test('ranking uses plain localized text and a published matching role on the same credit', async () => {
+  const { read, readMany, row, agent, role, queries } = rankingHost({ origin: true, creatorRoles: ['Creator'] });
+  const other = { ...agent, documentId: 'a2', nameEn: 'PRIVATE' };
+  row.agentCredits.push(
+    { agent: other, agent_role: { ...role, labelEn: 'Co-Creator', labelAr: 'Creator' } },
+    { agent: other, agent_role: { ...role, publishedAt: null } },
+    { agent: { ...other, publishedAt: null }, agent_role: role },
+    { agent: other, agent_role: null }, { agent: null, agent_role: role },
+    { agent, agent_role: role },
+  );
+  const record = await read('w1');
+  assert.deepEqual((await readMany(['w1'])).get('w1'), record);
+  assert.deepEqual(record._source.authorities, [
+    { kind: 'creator', documentId: 'a1', label: { ar: 'مَريم', en: 'Mary' } },
+    { kind: 'origin', documentId: 'w1', label: { ar: 'تونس', en: 'Tunis' } },
+  ]);
+  assert.doesNotMatch(JSON.stringify(record), /PRIVATE|agent_role|creatorIds|originIds|r1/);
+  for (const query of queries) {
+    assert.equal(query.status, 'published');
+    const { agent, agent_role } = query.populate.agentCredits.populate;
+    assert.deepEqual(agent.fields, ['documentId', 'publishedAt', 'nameAr', 'nameEn']);
+    assert.deepEqual(agent_role.fields, ['documentId', 'publishedAt', 'labelEn']);
+  }
+  row.titleAr = null;
+  assert.deepEqual((await read('w1'))._source.authorities.map(a => a.label), [{ en: 'Mary' }, { en: 'Tunis' }]);
+  row.originEn = '<span hidden>PRIVATE</span>';
+  agent.nameEn = null;
+  assert.equal((await read('w1'))._source.authorities, undefined);
+});
+
+test('recheck ranking fields, component and both relation schemas on every published read', async () => {
+  const policy = { origin: true, creatorRoles: ['Creator'] };
+  const { read, readMany, models, credit, queries, hidden } = rankingHost(policy, query => {
+    query.fields.push('originAr');
+    query.populate.agentCredits?.populate.agent.fields.push('nameEn');
+  });
+  const root = models['api::work.work'];
+  const agent = models['api::agent.agent'];
+  const role = models['api::agent-role.agent-role'];
+  hidden.push('originAr');
+  agent.options.privateAttributes = ['nameEn'];
+  const record = await read('w1');
+  assert.deepEqual(record._source.authorities.map(a => a.label), [{ ar: 'مَريم' }, { en: 'Tunis' }]);
+  assert.deepEqual((await readMany(['w1'])).get('w1'), record);
+  assert.ok(!queries[0].fields.includes('originAr'));
+  assert.ok(!queries[0].populate.agentCredits.populate.agent.fields.includes('nameEn'));
+  root.attributes.originEn = { type: 'integer' };
+  for (const [target, patch] of [
+    [root.attributes.agentCredits, { private: true }], [root.attributes.agentCredits, { repeatable: false }],
+    [root.attributes.agentCredits, { component: 'other.credit' }], [credit, { options: { privateAttributes: ['agent'] } }],
+    [credit.attributes.agent_role, { private: true }], [credit.attributes.agent, { target: 'api::other.other' }],
+    [credit.attributes.agent_role, { relation: 'oneToMany' }], [role.options, { draftAndPublish: false }],
+    [agent.options, { draftAndPublish: false }], [role.attributes, { labelEn: { type: 'password' } }],
+    [agent.attributes, { nameAr: { type: 'json' } }],
+  ]) {
+    const original = { ...target };
+    Object.assign(target, patch);
+    assert.equal((await readMany(['w1'])).get('w1')._source.authorities, undefined);
+    assert.equal(queries.at(-1).populate.agentCredits, undefined);
+    assert.ok(!queries.at(-1).fields.includes('originEn'));
+    for (const key of Object.keys(patch)) delete target[key];
+    Object.assign(target, original);
+  }
+});

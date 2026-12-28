@@ -19,6 +19,10 @@ const config = {
     .map(key => ({ key, en: 'Name', ar: 'الاسم' })),
 };
 
+const boosts = { exactTitle: 10, title: 8, subject: 5, institution: 4, description: 2 };
+const ranking = { mode: 'lexical', boosts, language: 'auto', candidateLimit: 100,
+  fusion: { preset: 'balanced', lexical: 0.6, semantic: 0.4 } };
+
 test('revision imports reject unknown providers, paths, unsafe labels and extra keys before persistence', async () => {
   const saved = [];
   const post = controller({ hasReleases: () => true, revisions: { save: (...args) => saved.push(args) } });
@@ -37,9 +41,6 @@ test('revision imports reject unknown providers, paths, unsafe labels and extra 
 test('profile imports enforce finite boosts, integer K and exact preset totals', async () => {
   const saved = [];
   const post = controller({ hasReleases: () => true, revisions: { save: value => saved.push(value) } });
-  const boosts = { exactTitle: 10, title: 8, subject: 5, institution: 4, description: 2 };
-  const ranking = { mode: 'lexical', boosts, language: 'auto', candidateLimit: 100,
-    fusion: { preset: 'balanced', lexical: 0.6, semantic: 0.4 } };
   const send = changes => post('save', { parent: randomUUID(), epoch: 1,
     config: { ...config, ranking: { ...ranking, ...changes } } });
   for (const invalid of [
@@ -53,6 +54,27 @@ test('profile imports enforce finite boosts, integer K and exact preset totals',
   for (const [preset, lexical, semantic] of [['precise', 0.85, 0.15], ['balanced', 0.6, 0.4],
     ['discovery', 0.35, 0.65], ['custom', 0.42, 0.58]]) await send({ fusion: { preset, lexical, semantic } });
   assert.equal(saved.length, 4);
+});
+
+test('authority overrides are sparse, strict and stable across JSONB key reordering', async () => {
+  const saved = [];
+  const post = controller({ hasReleases: () => true, revisions: { save: value => saved.push(value.config.ranking) } });
+  const send = changes => post('save', { parent: randomUUID(), epoch: 1,
+    config: { ...config, ranking: { ...ranking, ...changes } } });
+  for (const overrides of [
+    null, [], 1, { title: 8 }, { subject: 5 }, { theme: 1, notes: 2 }, { ['__proto__']: 4 },
+    ...[0, 0.09, 20.01, Infinity, NaN, '7', null, {}].map(creator => ({ creator })),
+  ]) assert.equal((await send({ overrides })).status, 400);
+  assert.equal(saved.length, 0);
+  await send({});
+  assert.equal(JSON.stringify(saved[0]), JSON.stringify(ranking));
+  await send({ overrides: { creator: 7 } });
+  assert.deepEqual(saved[1], { ...ranking, overrides: { creator: 7 } });
+  const all = { theme: 0.1, material: 1, workType: 20, institution: 5, gallery: 6, edition: 7, creator: 8, origin: 9 };
+  await send({ overrides: all });
+  await send({ overrides: Object.fromEntries(Object.entries(all).reverse()) });
+  assert.deepEqual(saved[2].overrides, all);
+  assert.equal(JSON.stringify(saved[2]), JSON.stringify(saved[3]));
 });
 
 test('publishing requires explicit parent, epoch and reason and takes actor only from Strapi', async () => {

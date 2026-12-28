@@ -135,11 +135,16 @@ export async function testPreview(app, origin, prefix, token, viewer) {
       descriptionAr: ['ذهب وحبر على ورق، تحيط به زخارف نباتية دقيقة.',
         'تجليد من الجلد المزخرف ببطانة حريرية نيلية.', 'صفحتان متقابلتان مع لوحة افتتاحية مذهبة.'][i % 5 % 3],
       relations: [
+        { kind: 'gallery', documentId: 'hall', labelEn: 'Oriental Gallery', labelAr: 'قاعة المخطوطات' },
+        { kind: 'edition', documentId: 'biennale', labelEn: 'First edition', labelAr: 'الدورة الأولى' },
         { kind: 'institution', documentId: 'i' + i % 2, labelEn: i % 2 ? 'Museum of Art' : 'Royal Library',
           labelAr: i % 2 ? 'متحف الفن' : 'المكتبة الملكية' },
         { kind: 'theme', documentId: 't' + i % 3, labelEn: ['Illumination', 'Calligraphy', 'Geometry'][i % 3],
           labelAr: ['التذهيب', 'الخط', 'الهندسة'][i % 3] },
         { kind: 'agent', documentId: 'a', labelEn: 'PRIVATE' },
+        { kind: 'workType', qualifier: 'story', documentId: 'story', labelEn: 'PRIVATE' },
+        { kind: 'material', documentId: 'missing', labelEn: 'PRIVATE' },
+        { kind: 'agent', documentId: 'artist', labelEn: 'Salīm', labelAr: 'سليم', roleId: 'role', roleEn: 'Artist' },
       ],
     };
   });

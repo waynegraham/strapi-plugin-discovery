@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { attribute, collection, fieldPath, type Binding, type Field, type Term } from '../search-core/facets';
 import { workUid } from './almadar';
 import { checkFields, Drift, paths } from './fields';
+import type { BoostField } from '../search-core/ranking';
 
 // Deployment policy. Editors can only narrow this list. In particular, a
 // non-private Strapi field is not automatically approved for publication.
@@ -77,7 +78,7 @@ function customFields(fields: Field[]) {
   return fields.filter((field): field is Custom => field.visible && field.kind === 'term' && !!field.binding);
 }
 
-export function validateLayout(strapi: Core.Strapi, fields: Field[], snapshot = false) {
+export function validateLayout(strapi: Core.Strapi, fields: Field[], snapshot?: readonly BoostField[]) {
   checkFields(paths(strapi, snapshot), fields);
   const custom = customFields(fields);
   if (!custom.length) return [];

@@ -16,7 +16,8 @@ export async function inspect(strapi: Core.Strapi) {
   const plugin = strapi.plugin('discovery');
   const sync = plugin.service<ReturnType<typeof publicationSync>>('publicationSync');
   const active = sync.hasReleases() ? await sync.release() : undefined;
-  const available = paths(strapi, !sync.enabled());
+  const available = paths(strapi, sync.enabled() ? undefined
+    : plugin.service<ReturnType<typeof catalogSearch>>('catalogSearch').snapshotBoosts());
   if (!active) {
     const release = plugin.service<ReturnType<typeof catalogSearch>>('catalogSearch').snapshotRelease();
     if (!release) return null;

@@ -7,7 +7,7 @@ import { plan, request } from '../search-core/lexical';
 import { facetReader } from '../projection/facet-values';
 import { hasGroups } from '../projection/term-groups';
 import { validateLayout } from '../projection/facet-sources';
-import { Conflict } from '../sync/revisions';
+import { Conflict, validateBoosts } from '../sync/revisions';
 import { InferenceUnavailable, semanticCandidates } from '../semantic-search';
 import { defaults, fuse, type Ranking, type Signal } from '../search-core/ranking';
 import type { Vocabulary } from '../search-core/vocabulary';
@@ -114,7 +114,8 @@ export function catalogSearch({ strapi }: { strapi: Core.Strapi }) {
     const endpoint = plugin().config('endpoint');
     if (sync().hasReleases() || snapshot || typeof endpoint !== 'string' || !/^http:\/\/127\.0\.0\.1:\d+$/.test(endpoint))
       throw new Error('Local snapshot unavailable');
-    const prepared = await prepareSnapshot(plugin().service('connection').indexingClient(), prefix, rows);
+    const prepared = await prepareSnapshot(plugin().service('connection').indexingClient(), prefix, rows,
+      plugin().config('rankingSources'));
     if (options?.localReleases) {
       if (!hasGroups(strapi)) throw new Error('Missing local term group schema');
       await sync().openLocalReleases(prepared);
@@ -142,11 +143,12 @@ export function catalogSearch({ strapi }: { strapi: Core.Strapi }) {
     if (layout && !allowed(layout, input.filters, input.facets)) throw new InvalidFilters();
     if (!layout && [...Object.keys(input.filters), ...input.facets].some(k => k.startsWith('custom_')))
       throw new InvalidFilters();
-    const bindings = layout ? validateLayout(strapi, layout, !!local) : [];
+    const bindings = layout ? validateLayout(strapi, layout, local?.boostFields) : [];
     const reader = facetReader(strapi, bindings.filter(({ field }) => input.filters[field.key] ||
       input.facets.includes(field.key) || (admin && !preview && !input.facets.length)), input.filters);
     const filters = request.shape.filters.unwrap().strip().parse(input.filters);
     const ranking = preview?.ranking ?? config?.ranking ?? defaults;
+    validateBoosts(strapi, ranking, local?.boostFields);
     const { fusion, candidateLimit } = ranking;
     const projection = plugin().service<ReturnType<typeof workProjection>>('workProjection');
     const present = async (matches: Match[], branch: Session['branch'], warning?: Session['warning']) => ({
@@ -209,6 +211,6 @@ export function catalogSearch({ strapi }: { strapi: Core.Strapi }) {
       .map(({ documentId, score, contributions }) => ({ ...records.get(documentId)!, score, contributions }));
     return present(merged, 'hybrid');
   }
-  return { search, loadSnapshot, snapshotRelease: () => snapshot?.release,
+  return { search, loadSnapshot, snapshotRelease: () => snapshot?.release, snapshotBoosts: () => snapshot?.boostFields,
     snapshotTarget: () => snapshot && { release: snapshot.release, index: snapshot.index, mappingHash: snapshot.mappingHash } };
 }

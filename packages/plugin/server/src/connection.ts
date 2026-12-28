@@ -23,10 +23,17 @@ const profiles = z.array(z.strictObject({
   id: profileId, endpoint: origin.refine(value => value.startsWith('https://')),
 })).min(1).max(12).refine(items => new Set(items.map(item => item.id)).size === items.length);
 
+const rankingSources = z.strictObject({
+  origin: z.boolean().optional(),
+  creatorRoles: z.array(z.string().min(1).max(100).refine(s => s.trim() === s && !/[*?<>\p{Cc}\p{Cf}]/u.test(s)))
+    .max(32).refine(roles => new Set(roles.map(s => s.toLowerCase())).size === roles.length).optional(),
+});
+
 const settings = z.strictObject({
   embedding: embeddingOptions.optional(),
   sync: syncTarget.optional(),
   facetSources: facetSources.optional(),
+  rankingSources: rankingSources.optional(),
   endpoint: origin.optional(),
   connections: profiles.optional(),
   setupPrefix: namespace.optional(),

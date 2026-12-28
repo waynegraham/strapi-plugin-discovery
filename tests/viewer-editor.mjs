@@ -1,6 +1,7 @@
 // Fresh Strapi processes share only this disposable harness project.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { projectWork } from '../scripts/platform-index.mjs';
 import { openViewerEditor, seedViewer } from '../scripts/platform-viewer.mjs';
 import { login } from './access.mjs';
 
@@ -10,16 +11,26 @@ assert.match(process.env.DISCOVERY_TEST_ENDPOINT, /^http:\/\/127\.0\.0\.1:\d+$/)
 assert.equal(process.env.DISCOVERY_TEST_SYNC, '0');
 const phase = process.argv[2];
 const first = phase === 'first';
+const legacy = phase === 'legacy' || phase === 'restore-legacy';
+if (legacy) process.env.DISCOVERY_TEST_RANKING = '0';
 const rows = [{ documentId: 'book1', iabCode: 'TEST-1', titleEn: 'Folio', titleAr: 'ورقة',
+  descriptionEn: null, descriptionAr: null, earliestDate: null, latestDate: null,
+  originEn: 'Cairo', originAr: 'القاهرة',
   relations: [{ kind: 'institution', documentId: 'library', labelEn: 'Library', labelAr: 'مكتبة' },
+    { kind: 'material', documentId: 'ink', labelEn: 'Ink', labelAr: 'حبر', qualifier: 'medium' },
+    { kind: 'material', documentId: 'paper', labelEn: 'PRIVATE', qualifier: 'support' },
+    { kind: 'material', documentId: 'unknown', labelEn: 'PRIVATE', qualifier: ' medium ' },
+    { kind: 'workType', documentId: 'book', labelEn: 'Codex', qualifier: 'codex' },
+    { kind: 'agent', documentId: 'maker', labelEn: 'Salīm', labelAr: 'سليم', roleId: 'r1', roleEn: 'Maker' },
+    { kind: 'agent', documentId: 'editor', labelEn: 'PRIVATE', roleId: 'r2', roleEn: 'Editor' },
     { kind: 'agent', documentId: 'hidden', labelEn: 'PRIVATE' }] }];
 const app = createRequire(import.meta.url)('@strapi/strapi').createStrapi();
 try {
   await app.load();
-  await seedViewer(app, 'synthetic', first ? () => rows : assert.fail);
+  await seedViewer(app, 'synthetic', phase === 'legacy' ? () => rows.map(row => projectWork(row)) : assert.fail);
   const plugin = app.plugin('discovery');
   const catalog = plugin.service('catalogSearch');
-  assert.equal(await openViewerEditor(app, prefix, rows), rows.length);
+  assert.equal(await openViewerEditor(app, prefix, rows.map(row => projectWork(row, !legacy))), rows.length);
   const sync = plugin.service('publicationSync');
   assert.equal(sync.enabled(), false);
   assert.throws(() => sync.reconcile(), /disabled/);
@@ -54,6 +65,47 @@ try {
   assert.equal(result.meta.source, 'snapshot');
   assert.equal(result.meta.total, 1);
   assert.equal(result.items[0].identifier, 'TEST-1');
+  const profiles = await api('profiles');
+  assert.equal(profiles.hybridAvailable, false, 'The restored viewer is keyword-only');
+  if (legacy) {
+    assert.deepEqual(profiles.boostFields, ['institution']);
+    assert.equal(info.epoch, 1);
+    if (phase === 'legacy') {
+      const { parent, epoch, ranking } = profiles;
+      await api('profiles/drafts', { parent, epoch, ranking: { ...ranking, candidateLimit: 37 } });
+    } else {
+      const { items } = await api('revisions/list?state=saved');
+      assert.equal(items.length, 1);
+      assert.equal((await api('profiles?revision=' + items[0].id)).ranking.candidateLimit, 37);
+      assert.equal(await source.count({ status: 'published' }), 1);
+      assert.equal((await preview('Leaf')).meta.total, 0);
+      console.log('D15 restored the previous snapshot draft with shared term records and separate release history');
+    }
+  } else await verifyExpandedSnapshot({ api, profiles, info, preview, origin, source, admin });
+} finally {
+  await app.destroy();
+}
+
+async function verifyExpandedSnapshot({ api, profiles, info, preview, origin, source, admin }) {
+  if (first) assert.equal((await api('revisions/list?state=saved')).items.length, 0);
+  assert.deepEqual(profiles.boostFields, ['material', 'workType', 'institution', 'creator', 'origin']);
+  const overrides = { material: 9, workType: 3, creator: 7, origin: 4 };
+  const ranking = { ...profiles.ranking, overrides };
+  const check = (query, value = ranking, expected) => api('profiles/preview',
+    { locale: 'en', release: profiles.release, query, ranking: value }, expected);
+  const creator = phase === 'analyzer' ? 'Salīm' : 'Salim';
+  for (const [field, query] of Object.entries({ material: 'حبر', workType: 'Codex', creator, origin: 'القاهرة' })) {
+    const { items } = await check(query);
+    assert.equal(items.length, 1, field);
+    assert.deepEqual(items[0].signals, [{ field, boost: overrides[field] }]);
+  }
+  for (const query of ['Salim', 'Cairo', 'PRIVATE']) assert.equal((await preview(query)).meta.total, 0);
+  assert.deepEqual((await check('PRIVATE')).items, []);
+  await check('Folio', { ...ranking, overrides: { gallery: 5 } }, 409);
+  await api('profiles/drafts', { parent: profiles.parent, epoch: profiles.epoch,
+    ranking: { ...ranking, overrides: { gallery: 5 } } }, 409);
+  await api('vocabulary/authorities', { release: info.release, scope: 'creator', locale: 'en', query: '' }, 400);
+  console.log('D15 viewer verified medium, Work type, published creator roles, origin and unavailable overrides');
   const file = { format: 'csv', content: 'label,text,behavior\nPages,Folio,equivalent\nPages,Leaf,equivalent' };
   const lab = revision => api('lab/compare', { selection: { revision, locale: 'en' },
     corpusVersion: 'viewer-v1', querySetVersion: 'synonyms-v1',
@@ -83,7 +135,7 @@ try {
     assert.equal((await preview('Leaf')).meta.total, 1);
     const active = await api('profiles');
     await api('profiles/drafts', { parent: active.parent, epoch: active.epoch,
-      ranking: { ...active.ranking, boosts: { ...active.ranking.boosts, title: 9 } } });
+      ranking: { ...active.ranking, overrides, boosts: { ...active.ranking.boosts, title: 9 } } });
     await app.documents('api::work.work').update({ documentId: 'book1', data: { titleEn: 'PRIVATE' } });
     assert.equal((await preview('PRIVATE')).meta.total, 0);
     console.log('D01b local term imports, draft comparisons, publication and private API boundary passed');
@@ -93,7 +145,9 @@ try {
     assert.equal((await api('vocabulary/import/preview', file)).ready, 0);
     assert.equal((await app.documents('api::work.work').findOne({ documentId: 'book1' })).titleEn, 'PRIVATE');
     const [saved] = (await api('revisions/list?state=saved')).items;
-    assert.equal((await api('profiles?revision=' + saved.id)).ranking.boosts.title, 9);
+    const reopened = await api('profiles?revision=' + saved.id);
+    assert.equal(reopened.ranking.boosts.title, 9);
+    assert.deepEqual(reopened.ranking.overrides, overrides);
     await api('releases/rollback', { parent: info.parent, epoch: info.epoch, generation: 'g1', reason: 'Local reversal' });
     assert.equal((await preview('Leaf')).meta.total, 0);
     assert.equal(await source.count({ status: 'published' }), 1);
@@ -155,6 +209,4 @@ try {
       finally { await browser.close(); }
     }
   }
-} finally {
-  await app.destroy();
 }

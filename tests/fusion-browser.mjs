@@ -17,6 +17,23 @@ export async function verifyFusion(origin, token) {
         localStorage.setItem('isLoggedIn', 'true');
         localStorage.setItem('strapi-admin-language', locale);
       }, { token, locale });
+      await page.goto(origin + '/admin/plugins/discovery?view=profiles');
+      const profile = page.locator('.profiles');
+      await profile.locator('[name=preset]').selectOption('custom');
+      await profile.locator('[name=semantic]').fill('0.3');
+      await profile.getByRole('alert').waitFor();
+      assert.equal(await profile.locator('.search button').isDisabled(), true);
+      await profile.locator('[name=lexical]').fill('0.7');
+      await profile.getByRole('alert').waitFor({ state: 'hidden' });
+      await profile.locator('[name=preset]').selectOption('balanced');
+      await profile.locator('.rankingSettings .helpTrigger').press('Enter');
+      const dialog = page.getByRole('dialog');
+      await dialog.getByRole('heading', { name: locale === 'ar' ? 'إعداد الدمج' : 'Fusion preset' }).waitFor();
+      await dialog.locator('button:focus').waitFor();
+      await dialog.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({ state: 'detached' });
+      console.log(locale, 'D15 Hybrid preset controls, validation and help passed');
       await page.goto(origin + '/admin/plugins/discovery?view=lab');
       const lab = page.locator('.lab');
       const query = lab.locator('.search input');
@@ -72,12 +89,16 @@ export async function verifyFusion(origin, token) {
         animations: 'disabled' });
       await matches.locator('.pager button').last().press('Enter');
       await banner.filter({ hasText: locale === 'ar' ? 'نهاية' : 'End of ranked' }).waitFor();
-      await page.waitForFunction(() => document.activeElement === document.querySelector('.toolbar h3'));
+      // Paging moves focus on the next animation frame, including on a
+      // rejected continuation. Let that finish before pressing another key.
+      const heading = matches.locator('.toolbar h3:focus');
+      await heading.waitFor();
       const second = await labels.allTextContents();
       assert.ok(second.length && second.every(code => !first.includes(code)));
       assert.deepEqual(await page.locator('.options small').allTextContents(), counts);
       await matches.locator('.pager button').first().press('Enter');
       await matches.locator('.record').nth(9).waitFor();
+      await heading.waitFor();
       assert.deepEqual(await labels.allTextContents(), first);
       // Submit a real continuation with a mismatched page size.
       await page.route('**/discovery/preview', route => route.continue({
@@ -86,6 +107,7 @@ export async function verifyFusion(origin, token) {
       await matches.locator('.pager button').last().press('Enter');
       const alert = matches.getByRole('alert');
       await alert.waitFor();
+      await heading.waitFor();
       assert.match(await alert.innerText(), locale === 'ar' ? /الصفحة الأولى/ : /first page/);
       assert.equal(await labels.count(), 0);
       const restarted = page.waitForRequest(origin + '/discovery/preview');

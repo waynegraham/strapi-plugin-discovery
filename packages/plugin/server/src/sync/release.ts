@@ -3,10 +3,11 @@ import { vectorTarget } from './vector-index';
 import { tag } from './contract';
 import type { Sql } from './state';
 import type { PublicDocument } from '../projection/document';
+import type { BoostField } from '../search-core/ranking';
 
 export const releases = 'discovery_sync.releases';
 export const generations = 'discovery_sync.generations';
-export type FrozenWorks = { index: string; alias: string; records: ReadonlyMap<string, PublicDocument> };
+export type FrozenWorks = { index: string; alias: string; records: ReadonlyMap<string, PublicDocument>; boostFields: BoostField[] };
 export type Catalog = { stream: string; prefix: string; name: string; mappingHash: string; snapshot?: FrozenWorks };
 
 export function destination(catalog: Catalog, generation: string) {

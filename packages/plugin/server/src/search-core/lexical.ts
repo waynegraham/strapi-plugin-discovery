@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { eligibility } from './retrieval';
 import { documentId } from '../projection/document';
 import { expand, scriptOf, type Addition, type Vocabulary } from './vocabulary';
-import { defaults, type Ranking, type Signal } from './ranking';
+import { boostFields, defaults, inheritedBoost, type BoostField, type Ranking, type Signal } from './ranking';
 
 type Query = Types.Common_QueryDsl.QueryContainer;
 const languages = ['ar', 'en'] as const;
@@ -30,6 +30,45 @@ export function queryGroups(text: string) {
   const groups: string[] = [];
   for (let i = 0; i < tokens.length; i += width) groups.push(tokens.slice(i, i + width).join(' '));
   return groups;
+}
+
+// Lucene counts a phrase as one leaf. Reserve 16 of 1,024 leaves for the
+// exact titles, eligibility filters and engine filters. Each Work lookup costs
+// ten text variants plus one kind filter and three labels per enabled field.
+function boundedGroups(text: string, config: Vocabulary | undefined, kinds: number) {
+  const groups = queryGroups(text);
+  const additions = config ? expand(groups, config) : [];
+  const cost = 10 + 4 * kinds;
+  const extra = additions.reduce((sum, { scope }) => sum + (scope === 'work' ? cost :
+    scope === 'title' || scope === 'description' ? 5 : 1), 0);
+  const limit = Math.floor((1024 - 16 - extra) / cost);
+  if (groups.length <= limit) return { groups, additions };
+
+  // Preserve D09 phrase boundaries wherever possible, especially on either
+  // side of a D14 expansion. Join the shortest adjacent groups first.
+  while (groups.length > limit) {
+    let cut = -1;
+    let shortest = Infinity;
+    for (let i = groups.length - 1; i > 0; i--) {
+      if (additions.some(a => a.start === i || a.start + a.length === i)) continue;
+      const size = groups[i - 1].length + groups[i].length;
+      if (size < shortest) { cut = i; shortest = size; }
+    }
+    // Eight separate expansions alternating with nine gaps can need 17
+    // originals when only 16 fit. Include the adjacent word in both the
+    // source and replacement phrases of one Work rule. Never alter an ID.
+    if (cut === -1) {
+      const rule = additions.find(a => a.scope === 'work')!;
+      cut = rule.start + rule.length;
+      rule.to += ' ' + groups[cut];
+    }
+    groups.splice(cut - 1, 2, groups[cut - 1] + ' ' + groups[cut]);
+    for (const a of additions) {
+      if (a.start > cut) a.start--;
+      else if (a.start + a.length > cut) a.length--;
+    }
+  }
+  return { groups, additions };
 }
 
 const best = (queries: Query[]): Query => ({ dis_max: { queries, tie_breaker: 0 } });
@@ -63,34 +102,34 @@ function lexical(text: string, script: ReturnType<typeof scriptOf>, config: Voca
     return queries;
   }
 
-  function authority(token: string, kinds: string[], field: 'subject' | 'institution', factor: number, ruleId?: string): Query {
-    const boost = profile[field] * factor;
+  const weights = new Map<BoostField, number>();
+  for (const field of boostFields) {
+    const weight = ranking.overrides?.[field] ?? inheritedBoost(field, ranking.boosts);
+    if (weight !== undefined) weights.set(field, weight);
+  }
+
+  function authority(token: string, field: BoostField, boost: number, ruleId?: string): Query {
     return { nested: { path: 'authorities', score_mode: 'max', ...name(signals, { field, boost, term: token, ruleId }), query: { bool: {
-      filter: [{ terms: { 'authorities.kind': kinds } }],
+      filter: [{ term: { 'authorities.kind': field } }],
       must: [best(fields(token, 'authorities.label', boost, false))],
     } } } };
   }
 
-  // Bound the cross-product of terms, fields and analyzers below Lucene's
-  // clause limit. Long queries group adjacent words into short phrases.
-  const groups = queryGroups(text);
   // A group may match either language. Only its best field or nested label scores.
   const original = (token: string, factor = 1, ruleId?: string) => best([
     ...fields(token, 'title', profile.title * factor, true, ruleId),
     ...fields(token, 'description', profile.description * factor, true, ruleId),
-    authority(token, ['theme', 'material', 'workType'], 'subject', factor, ruleId),
-    authority(token, ['institution', 'gallery', 'edition'], 'institution', factor, ruleId),
+    ...Array.from(weights, ([field, weight]) => authority(token, field, weight * factor, ruleId)),
   ]);
   function alternative({ scope, weight, to, from, id }: Addition): Query {
     if (scope === 'work') return original(to, weight, id);
     if (scope === 'title' || scope === 'description')
       return best(fields(to, scope, profile[scope] * weight, true, id));
-    const field = ['theme', 'material', 'workType'].includes(scope) ? 'subject' : 'institution';
-    const boost = profile[field] * weight;
+    const boost = weights.get(scope)! * weight;
     return { constant_score: { filter: { term: { [scope + 'Ids']: to } }, boost,
-      ...name(signals, { field, boost, term: from, ruleId: id }) } };
+      ...name(signals, { field: scope, boost, term: from, ruleId: id }) } };
   }
-  const additions = config ? expand(groups, config) : [];
+  const { groups, additions } = boundedGroups(text, config, weights.size);
   const must: Query[] = [];
   for (let i = 0; i < groups.length;) {
     const choices = additions.filter(a => a.start === i);

@@ -1,10 +1,12 @@
 import type { Core } from '@strapi/strapi';
 import { z } from 'zod';
+import type { embedding } from '../embedding';
 import { defaults, presets, ranking } from '../search-core/ranking';
 import type { publicationSync } from '../sync/publication';
 import { checkParent, Conflict, parent } from '../sync/revisions';
 import { hash } from '../sync/state';
 import { input } from './contract';
+import { availableBoosts } from '../projection/fields';
 import { results } from './results';
 import type { catalogSearch } from './search';
 
@@ -20,19 +22,24 @@ export function profiles(strapi: Core.Strapi) {
   const catalog = plugin.service<ReturnType<typeof catalogSearch>>('catalogSearch');
 
   async function inspect(revision?: string) {
+    const boostFields = availableBoosts(strapi, catalog.snapshotBoosts());
     if (!sync.hasReleases()) {
       const release = catalog.snapshotRelease();
       if (revision) throw new Conflict();
-      return release ? { release, ranking: defaults, presets, defaults } : null;
+      return release ? { release, ranking: defaults, presets, defaults, boostFields, hybridAvailable: false } : null;
     }
     const current = await sync.release();
+    // Lab can compare Hybrid before it is published. Check the active
+    // generation and local binding without sending a query to the provider.
+    const provider = plugin.service<ReturnType<typeof embedding>>('embedding');
+    const hybridAvailable = !!current.modelFingerprint && current.modelFingerprint === provider.fingerprint && provider.enabled();
     const draft = revision ? await sync.revisions.read(revision) : undefined;
     // A submit from this editor must cover only the settings it can preview.
     if (draft && (draft.parent !== current.revisionId || draft.base_epoch !== current.epoch ||
       !draft.config.ranking || hash({ ...draft.config, ranking: undefined }) !==
         hash({ ...current.config, ranking: undefined }))) throw new Conflict();
     return {
-      release: 'r' + current.epoch, parent: current.revisionId, epoch: current.epoch, presets, defaults,
+      release: 'r' + current.epoch, parent: current.revisionId, epoch: current.epoch, presets, defaults, boostFields, hybridAvailable,
       ranking: (draft?.config ?? current.config).ranking ?? defaults, revision, submitted: !!draft?.submitted_at,
     };
   }

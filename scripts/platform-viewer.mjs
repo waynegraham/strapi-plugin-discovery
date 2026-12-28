@@ -153,7 +153,10 @@ export async function runViewer(stack, project, hash, expected, serve) {
   const address = stack.compose('port', 'viewer', '5432').trim();
   const port = /^127\.0\.0\.1:(\d+)$/.exec(address)?.[1];
   if (!port) throw new Error('Expected a loopback viewer database');
+  // Previous local histories remain tied to their original corpus fingerprint.
+  const ranking = process.env.DISCOVERY_VIEWER_LEGACY !== '1';
   Object.assign(process.env, {
+    DISCOVERY_TEST_RANKING: ranking ? '1' : '0',
     NODE_ENV: 'production', STRAPI_TELEMETRY_DISABLED: 'true', DISCOVERY_PORT: String(viewerPort),
     DISCOVERY_PG_PORT: port, DISCOVERY_TEST_SYNC: '0', DISCOVERY_TEST_SETUP: '0',
   });
@@ -172,8 +175,10 @@ export async function runViewer(stack, project, hash, expected, serve) {
       // This copy is derived only from the read-only published projection.
       // Keep Content Manager usable even when the preview is unavailable.
       try {
-        const count = await openViewerEditor(app, project, readCatalog(stack, expected));
+        const count = await openViewerEditor(app, project, readCatalog(stack, expected, ranking));
         console.log('Local search editor ready. Verified snapshot Works:', count);
+        const fields = app.plugin('discovery').service('catalogSearch').snapshotBoosts();
+        console.log(ranking ? 'Available field boosts:' : 'Legacy snapshot field boosts:', fields.join(', ') || 'none');
       } catch {
         console.warn('Local search editor unavailable. Check the projection, viewer schema and local OpenSearch, then restart.');
       }

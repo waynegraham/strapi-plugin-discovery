@@ -6,6 +6,8 @@ Use the [disposable example](../README.md#run-the-disposable-example) for a firs
 
 The plugin projects published `api::work.work` records using [the Work adapter](../packages/plugin/server/src/projection/almadar.ts). Compare your schema to [Platform](Platform.md) and the [projection contract](D04.md). You need Draft & Publish, a stable document ID and the paired title and identifier fields. Test relation visibility, withdrawal of just one language and full withdrawal. A new content type needs its own reviewed projection, visibility checks and result routing before use. The localized fixture in [D06](D06.md) tests synchronization only.
 
+To enable individual Creator or Place of origin boosts, review the [optional ranking sources](D04.md#optional-ranking-sources) before indexing. Set the same `rankingSources` policy on the web host and worker. These fields start off in [Relevance](D15.md#tune-one-field) even when indexed. An existing installation needs a fresh projection to change the policy.
+
 ## Install the matching pair
 
 Run `npm ci` and `npm run package:v1` in this repository. Keep the printed directory under `test-results/` together. Check its manifest against a trusted copy as described in [D25](D25.md#install-on-a-clean-approved-test-host). From the Strapi application root, with the verified tarball under `vendor/` and the matching worker copied to `worker/`, run

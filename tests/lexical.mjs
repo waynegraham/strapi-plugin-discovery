@@ -98,5 +98,16 @@ export async function testLexical(app, client, prefix) {
   // The 256-character limit also admits a large number of short words.
   await check(Array.from({ length: 128 }, (_, i) => String.fromCodePoint(0x4e00 + i)).join(' '), []);
   await check('a-'.repeat(127) + 'b', []);
+  const terms = ['a b c d', ...Array.from({ length: 8 }, (_, i) => 'alternative' + i)];
+  const overrides = { theme: 9, material: 8, workType: 5, institution: 4, gallery: 6, edition: 2, creator: 7, origin: 3 };
+  const boosts = { exactTitle: 10, title: 8, subject: 5, institution: 4, description: 2 };
+  const signals = [];
+  const plan = service.plan({ query: 'a b c d ' + 'x '.repeat(124) },
+    { rules: [], groups: [{ id: 'g1', label: 'Group', terms }] }, { boosts, overrides, language: 'auto' }, signals);
+  assert.equal(signals.filter(s => s.field === 'creator' && s.ruleId === 'g1').length, 8);
+  const expanded = await client.search({ index: alias, allow_partial_search_results: false,
+    body: { query: plan.fallback, _source: false } });
+  assert.equal(expanded.body._shards.failed, 0);
+  assert.equal(expanded.body.hits.hits.length, 0);
   console.log('D09 passed filtered identifiers, withdrawals, stable ties and bilingual BM25');
 }

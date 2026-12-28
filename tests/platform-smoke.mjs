@@ -10,11 +10,12 @@ export async function testPlatformProjection(app, reader, node, alias) {
       CREATE TEMP TABLE works ON COMMIT DROP AS
         SELECT id, 'work1' AS document_id, 'T1' AS iab_code, 'Book' AS title_en, 'كتاب' AS title_ar,
           '<p>Public</p>' AS description_en, NULL AS description_ar, 1200 AS earliest_date, 1300 AS latest_date,
+          'Cairo' AS origin_en, 'القاهرة' AS origin_ar,
           CASE WHEN id=1 THEN now() END AS published_at FROM generate_series(1,2) AS id;
       CREATE TEMP TABLE authorities ON COMMIT DROP AS
         SELECT id, 'link' || id AS document_id, 'Museum' AS name_en, 'متحف' AS name_ar,
           'Label' AS label_en, NULL AS label_ar, 'Story' AS title_en, NULL AS title_ar,
-          CASE WHEN id!=2 THEN now() END AS published_at,
+          'medium' AS type, 'book' AS slug, CASE WHEN id!=2 THEN now() END AS published_at,
           CASE WHEN id=3 THEN TRUE END AS hide_from_listings, FALSE AS is_visible
         FROM generate_series(1,3) AS id;
       CREATE TEMP TABLE links ON COMMIT DROP AS
@@ -35,7 +36,12 @@ export async function testPlatformProjection(app, reader, node, alias) {
       'components_shared_agent_credits_agent_role_lnk','media_items_works_lnk','iiif_assets_work_lnk',
       'iiif_images_iiif_asset_lnk'])
       await trx.raw('CREATE TEMP TABLE ?? ON COMMIT DROP AS SELECT * FROM links', [table]);
-    return (await trx.raw(query)).rows.map(row => projectWork(row.document));
+    const { rows } = await trx.raw(query);
+    const rich = projectWork(rows[0].document, true);
+    assert.equal(rich.originEn, 'Cairo');
+    assert.equal(rich.relations.find(r => r.kind === 'material').qualifier, 'medium');
+    assert.equal(rich.relations.find(r => r.kind === 'workType').qualifier, 'book');
+    return rows.map(row => projectWork(row.document));
   });
   assert.equal(works.length, 1);
   assert.ok(works[0].relations.every(r => r.documentId === 'link1'));

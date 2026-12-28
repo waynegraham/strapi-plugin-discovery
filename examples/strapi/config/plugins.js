@@ -13,6 +13,8 @@ module.exports = ({ env }) => {
     config.embedding = { origin, timeoutMs: Number(env('DISCOVERY_EMBEDDING_TIMEOUT_MS', '2500')) };
   if (local && env('DISCOVERY_TEST_SETUP') === '1')
     config.setupPrefix = env('DISCOVERY_TEST_INDEX') + '-setup';
+  if (local && env('DISCOVERY_TEST_RANKING') === '1')
+    config.rankingSources = { origin: true, creatorRoles: ['Creator', 'Artist', 'Maker'] };
   if (local && env('DISCOVERY_TEST_SYNC') === '1') {
     config.sync = { prefix: env('DISCOVERY_TEST_INDEX'), generation: 'g1' };
     const test = env('DISCOVERY_TEST_EMBEDDING_ENDPOINT');

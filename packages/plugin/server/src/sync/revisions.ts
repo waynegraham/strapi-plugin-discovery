@@ -10,7 +10,8 @@ import { vectorTarget } from './vector-index';
 import { generations, release, type Catalog } from './release';
 import { languageSettings } from '../search-core/languages';
 import { vocabulary, type Vocabulary } from '../search-core/vocabulary';
-import { ranking } from '../search-core/ranking';
+import { ranking, type Ranking, type BoostField } from '../search-core/ranking';
+import { availableBoosts } from '../projection/fields';
 import { workTemplate } from '../search-core/work-template';
 
 const table = 'discovery_sync.revisions';
@@ -37,8 +38,15 @@ const editable = legacy.extend({ schemaVersion: z.literal(2), facets: layout });
 export const settings = z.discriminatedUnion('schemaVersion', [legacy, editable]);
 export type Editable = z.infer<typeof editable>;
 
-export function validateFields(strapi: Core.Strapi, config: z.infer<typeof settings>, snapshot = false) {
+export function validateBoosts(strapi: Core.Strapi, profile?: Ranking, snapshot?: BoostField[]) {
+  if (!profile?.overrides) return;
+  const allowed = new Set<string>(availableBoosts(strapi, snapshot));
+  if (Object.keys(profile.overrides).some(key => !allowed.has(key))) throw new Conflict('Unavailable ranking field');
+}
+
+export function validateFields(strapi: Core.Strapi, config: z.infer<typeof settings>, snapshot?: BoostField[]) {
   if (config.schemaVersion === 2) validateLayout(strapi, config.facets, snapshot);
+  validateBoosts(strapi, config.ranking, snapshot);
   if (snapshot && config.rankedProfiles?.length) throw new Conflict('Local releases require lexical search');
 }
 
@@ -146,7 +154,7 @@ export function revisions(strapi: Core.Strapi, configured: () => Catalog) {
       if (request.config.schemaVersion < active.config.schemaVersion) throw new Conflict('Legacy layout');
       if (!reviewed && hash(request.config.vocabulary) !== hash(active.config.vocabulary))
         throw new Conflict('Use the vocabulary editor');
-      validateFields(strapi, request.config, !!catalog.snapshot);
+      validateFields(strapi, request.config, catalog.snapshot?.boostFields);
       const id = randomUUID();
       await trx(table).insert({
         stream: catalog.stream, id, author: actor.parse(user), parent: current.revisionId,
@@ -170,7 +178,7 @@ export function revisions(strapi: Core.Strapi, configured: () => Catalog) {
       const current = await release(trx, catalog, 'share');
       const next = await candidate(trx, catalog, id, current, false);
       if (next.author !== user || next.submitted_at) throw new Conflict('Draft unavailable');
-      validateFields(strapi, next.config, !!catalog.snapshot);
+      validateFields(strapi, next.config, catalog.snapshot?.boostFields);
       const changed = await trx(table).where({ stream: catalog.stream, id }).whereNull('submitted_at')
         .update({ submitted_at: trx.fn.now() });
       if (!changed) throw new Conflict('Draft already submitted');

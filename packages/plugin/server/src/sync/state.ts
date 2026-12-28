@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto';
 import type { Core } from '@strapi/strapi';
 import { authorityUids, workUid } from '../projection/almadar';
-import { documentId, type Authority, type PublicDocument } from '../projection/document';
+import { documentId, type PublicDocument } from '../projection/document';
 
 export type Sql = Core.Strapi['db']['connection'];
 export type Reader = (id: string) => Promise<PublicDocument | null>;
 export type Key = { generation: string; uid: string; document_id: string };
-type Edge = Pick<Authority, 'kind' | 'documentId'>;
+type Edge = { kind: keyof typeof authorityUids; documentId: string };
 export const state = 'discovery_sync.state';
 export const edges = 'discovery_sync.edges';
 
@@ -15,12 +15,13 @@ export function hash(source: unknown) {
 }
 
 export function links(record: PublicDocument | null): Edge[] {
-  return (record?._source.authorities ?? []).map(({ kind, documentId }) => ({ kind, documentId }));
+  return (record?._source.authorities ?? []).flatMap(({ kind, documentId }) =>
+    kind === 'origin' ? [] : [{ kind, documentId }]);
 }
 
 export async function storedLinks(trx: Sql, key: Key): Promise<Edge[]> {
   const rows = await trx(edges).where(key).select('authority_uid', 'authority_id');
-  const kinds = Object.keys(authorityUids) as Authority['kind'][];
+  const kinds = Object.keys(authorityUids) as Edge['kind'][];
   return rows.map(row => {
     const kind = kinds.find(k => authorityUids[k] === row.authority_uid);
     if (!kind) throw new Error('Unknown Discovery authority');

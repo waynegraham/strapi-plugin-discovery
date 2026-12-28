@@ -2,6 +2,29 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { restoreList } from '../scripts/platform-db.mjs';
 import { projectWork } from '../scripts/platform-index.mjs';
+import plugin from 'strapi-plugin-discovery/strapi-server';
+
+test('ranking sources must be explicitly declared without arbitrary field paths or role patterns', () => {
+  const validate = rankingSources => plugin.config.validator({ rankingSources });
+  validate({ origin: true, creatorRoles: ['Creator', 'Artist', 'Maker'] });
+  for (const value of [{ origin: 'originAr' }, { creatorRoles: ['*'] }, { creatorRoles: ['Artist', 'artist'] },
+    { creatorRoles: [' '] }, { reviewNotes: true }, { creatorRoles: 'Maker' }]) assert.throws(() => validate(value));
+});
+
+test('editor-only ranking evidence stays outside the flat archive index and respects locale withdrawal', () => {
+  const row = {
+    documentId: 'w', iabCode: 'W1', titleEn: 'Work', titleAr: null, descriptionEn: null, descriptionAr: null,
+    earliestDate: null, latestDate: null, originEn: '<i>Cairo</i>', originAr: 'القاهرة',
+    relations: [{ kind: 'material', documentId: 'm', qualifier: 'medium', labelEn: 'Ink' }],
+  };
+  assert.equal(projectWork(row).relations[0].qualifier, undefined);
+  assert.equal(projectWork(row).originEn, undefined);
+  const rich = projectWork(row, true);
+  assert.equal(rich.originEn, 'Cairo');
+  assert.equal(rich.originAr, undefined);
+  assert.equal(rich.relations[0].qualifier, 'medium');
+  assert.equal(projectWork({ ...row, titleAr: 'عمل' }, true).originAr, 'القاهرة');
+});
 
 test('restore keeps links but excludes live configuration, identities and stored code', () => {
   const toc = ['; Dumped from database version: 17.11',

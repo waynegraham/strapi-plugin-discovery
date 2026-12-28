@@ -1,6 +1,7 @@
 import type { Core, UID } from '@strapi/strapi';
 import type { Field, FieldKey, Path } from '../search-core/facets';
-import { authorityUids, workUid } from './almadar';
+import { boostFields, type BoostField } from '../search-core/ranking';
+import { authorityUids, rankingSourcesFor, workUid } from './almadar';
 
 const terms = {
   institutionIds: ['institution', 'institution', 'name'],
@@ -16,7 +17,7 @@ export class Drift extends Error {
 
 // Only inspect the paths used by the published Work adapter. Never enumerate
 // the host schema or accept field names, relation targets or joins from JSON.
-export function paths(strapi: Core.Strapi, snapshot = false): Path[] {
+export function paths(strapi: Core.Strapi, snapshot?: readonly BoostField[]): Path[] {
   const result: Path[] = [];
   const global = strapi.config.get<string[]>('api.responses.privateAttributes', []);
   function check(item: Path, uid: UID.ContentType, path: string, types: string[], target?: string) {
@@ -43,7 +44,8 @@ export function paths(strapi: Core.Strapi, snapshot = false): Path[] {
     const item: Path = { key, path };
     result.push(item);
     if (snapshot) {
-      if (kind === 'workType' || kind === 'material') Object.assign(item, { issue: 'excluded', problemPath: path });
+      if ((kind === 'workType' || kind === 'material') && !snapshot.includes(kind))
+        Object.assign(item, { issue: 'excluded', problemPath: path });
       continue;
     }
     if (kind === 'edition') check(item, workUid, 'gallery', ['relation'], authorityUids.gallery);
@@ -57,6 +59,16 @@ export function paths(strapi: Core.Strapi, snapshot = false): Path[] {
   const dates: Path = { key: 'year', path: 'earliestDate → latestDate' };
   if (!snapshot) for (const name of ['earliestDate', 'latestDate']) check(dates, workUid, name, ['integer']);
   return [...result, dates];
+}
+
+// Closed set of projected labels, independent of curator-defined facet paths.
+export function availableBoosts(strapi: Core.Strapi, snapshot?: BoostField[]): BoostField[] {
+  if (snapshot) return snapshot;
+  const links = paths(strapi);
+  const extra = rankingSourcesFor(strapi);
+  return boostFields.filter(field => field === 'origin' ? extra.origin
+    : field === 'creator' ? extra.creatorRoles.length > 0
+    : links.some(link => link.key === field + 'Ids' && !link.issue));
 }
 
 export function checkFields(available: Path[], fields: Field[]) {
