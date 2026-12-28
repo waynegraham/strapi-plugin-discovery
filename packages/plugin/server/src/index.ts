@@ -106,6 +106,7 @@ export default {
         adminRoute('operate', '/setup/provision', 'setup.provision', 'POST', true),
         adminRoute('view', '/status', 'overview.read'),
         adminRoute('view', '/preview', 'discovery.preview', 'POST'),
+        adminRoute('judge', '/lab/modes', 'discovery.labModes', 'GET', true),
         adminRoute('judge', '/lab/import', 'discovery.importSet', 'POST', true),
         adminRoute('judge', '/lab/compare', 'discovery.compare', 'POST', true),
         adminRoute('judge', '/lab/run', 'discovery.runLab', 'POST', true),

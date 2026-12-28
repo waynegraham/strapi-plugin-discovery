@@ -26,14 +26,14 @@ if (mode === 'acceptance') {
     await app.listen();
     const { port } = app.server.httpServer.address();
     const origin = 'http://127.0.0.1:' + port;
-    const token = await runSmoke(app, origin);
+    await runSmoke(app, origin);
     if (mode === 'browser') {
       const { verifyOverview } = await import('../tests/browser.mjs');
       await verifyOverview(origin, app);
     }
     if (mode === 'editor') {
       const { verifyEditor } = await import('../tests/browser.mjs');
-      await verifyEditor(origin, token, app);
+      await verifyEditor(origin, app);
     }
   } finally {
     await app.destroy();

@@ -141,6 +141,7 @@ export function discovery({ strapi }: { strapi: Core.Strapi }) {
       const traffic = metrics.summary();
       return { enabled: true, ...await sync.health(traffic), traffic };
     }),
+    labModes: editorAction(z.strictObject({}), () => profiles(strapi).labModes()),
     importSet: editorAction(querySet, body => body),
     compare: editorAction(comparison, (body, user) => lab().compare(body, user)),
     runLab: editorAction(batch, (body, user) => lab().run(body, user)),

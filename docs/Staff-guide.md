@@ -145,8 +145,10 @@ If the release changed, keep your notes, reload active settings and check what c
 
 [See a graded comparison](images/lab-en.png) · [See Hybrid results](images/d24-fusion-en.png)
 
+Use **Help** beside [Search Lab](images/lab-help-en.png) to start a comparison, beside the [grading count](images/grading-help-en.png) to check the scale, and beside [Evaluation results](images/evaluation-help-en.png) to interpret the report. Press Enter or Space to open help and Escape to return to your place. Comparing and grading leave public results unchanged.
+
 1. Enter a search. **Active profile** uses current keyword settings. **Trial** deliberately favors descriptions. **Default weights** uses the starting settings. **From Relevance** carries your experiment. For **Saved draft**, pick a submitted or unsubmitted revision by change, date and author, or paste the full ID. Short codes on results identify the comparison settings.
-2. Select the draft search mode. Tick **Shuffle & hide ranks** before **Compare** to judge without seeing order. Otherwise compare the first ten, or select **Top 20**. An up arrow means a Work rose. **New** means absent from the active top 20. In Hybrid, each line shows how much one method contributed. A dash for rank means that method missed the Work.
+2. Choose a draft search mode if available. On the local viewer, **Keyword only** replaces the selector. Tick **Shuffle & hide ranks** before **Compare** to judge without seeing order. Otherwise compare the first ten, or select **Top 20**. An up arrow means a Work rose. **New** means absent from the active top 20. In Hybrid, each line shows how much one method contributed. A dash for rank means that method missed the Work.
 3. Grade how well each Work answers the search. A grade applies to that Work in both lists. **0** irrelevant · **1** marginal · **2** relevant · **3** highly relevant. Leave it blank if undecided. Choose **Save grades** and wait for **Grades saved**. **Reset** discards unsaved grades.
 4. Choose **Evaluate**. For a batch, use **Download template** or request a prepared query file from the study organizer. **Import query set** accepts JSON files up to 900 KB. Compare and save each query using the same account. Evaluate includes all development queries, even ungraded ones. Reserved blind tests stay separate. **Export JSON** downloads a summary to share privately.
 
@@ -157,7 +159,11 @@ If the release changed, keep your notes, reload active settings and check what c
 | Judged recall@20 | What share of the known relevant Works appeared in the first twenty? | Higher |
 | Zero-result rate | How often did a search return nothing? A value of 0.10 means 10%. | Lower |
 
-Read **Active → Draft**. If recall stays at 1 but MRR drops from 1 to 0.5 for one search, the first relevant Work moved from first to second. Check **Ungraded results**, **Queries without grades** and fallback warnings before drawing conclusions. Ungraded results earn no credit. Finish grading and compare by language and task before recommending a change.
+Read the **Active** and **Draft** values under each measure. If recall stays at 1 but MRR drops from 1 to 0.5 for one search, the first relevant Work moved from first to second.
+
+**Incomplete grading** means some returned Works still need a grade. They earn no credit, and queries without grades score zero on the first three measures. If neither search returned a Work, there is nothing to grade. That query still contributes to the averages and the zero-result rate. You can export a partial report. To resume, import the same file with the same account, save remaining grades and evaluate again.
+
+If Hybrid used keyword results because semantic search was unavailable, the warning counts affected queries. The averages include them. Check that count and compare by language and task before recommending a change.
 
 ## Health
 

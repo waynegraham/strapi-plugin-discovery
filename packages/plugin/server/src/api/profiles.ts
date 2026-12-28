@@ -21,6 +21,17 @@ export function profiles(strapi: Core.Strapi) {
   const sync = plugin.service<ReturnType<typeof publicationSync>>('publicationSync');
   const catalog = plugin.service<ReturnType<typeof catalogSearch>>('catalogSearch');
 
+  // Reviewers can test a model before public rollout. Checking the binding
+  // here never sends a query to the provider.
+  function supportsHybrid(current: Awaited<ReturnType<typeof sync.release>>) {
+    const provider = plugin.service<ReturnType<typeof embedding>>('embedding');
+    return !!current.modelFingerprint && current.modelFingerprint === provider.fingerprint && provider.enabled();
+  }
+
+  async function labModes() {
+    return { hybridAvailable: sync.hasReleases() && supportsHybrid(await sync.release()) };
+  }
+
   async function inspect(revision?: string) {
     const boostFields = availableBoosts(strapi, catalog.snapshotBoosts());
     if (!sync.hasReleases()) {
@@ -29,10 +40,7 @@ export function profiles(strapi: Core.Strapi) {
       return release ? { release, ranking: defaults, presets, defaults, boostFields, hybridAvailable: false } : null;
     }
     const current = await sync.release();
-    // Lab can compare Hybrid before it is published. Check the active
-    // generation and local binding without sending a query to the provider.
-    const provider = plugin.service<ReturnType<typeof embedding>>('embedding');
-    const hybridAvailable = !!current.modelFingerprint && current.modelFingerprint === provider.fingerprint && provider.enabled();
+    const hybridAvailable = supportsHybrid(current);
     const draft = revision ? await sync.revisions.read(revision) : undefined;
     // A submit from this editor must cover only the settings it can preview.
     if (draft && (draft.parent !== current.revisionId || draft.base_epoch !== current.epoch ||
@@ -69,7 +77,8 @@ export function profiles(strapi: Core.Strapi) {
     const draft = await sync.revisions.save({ parent, epoch, config: { ...current.config, ranking } }, actor);
     return { revision: draft.id };
   }
-  return { inspect, preview, save };
+  return { inspect, preview, save, labModes };
 }
+export type LabModes = Awaited<ReturnType<ReturnType<typeof profiles>['labModes']>>;
 export type ProfileInfo = NonNullable<Awaited<ReturnType<ReturnType<typeof profiles>['inspect']>>>;
 export type ProfilePreview = Awaited<ReturnType<ReturnType<typeof profiles>['preview']>>;

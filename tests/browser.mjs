@@ -3,12 +3,12 @@ import { verifyReleases } from './releases-browser.mjs';
 import { verifySetup } from './setup-browser.mjs';
 import { verifyProfileHelp } from './profile-browser.mjs';
 import { verifyVocabularyImport } from './vocabulary-import-browser.mjs';
-import { chooseMode } from './select-mode.mjs';
+import { verifyLabGuidance, verifyLabGrades } from './lab-browser.mjs';
 import assert from 'node:assert/strict';
 import { auditScreen } from './acceptance/accessibility.mjs';
 import { chromium } from 'playwright';
 import { login } from './access.mjs';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 async function verifyRuleHelp(page, locale, output) {
@@ -218,7 +218,10 @@ async function verifyBuilder(browser, origin, app) {
   }
 }
 
-export async function verifyEditor(origin, token, app) {
+export async function verifyEditor(origin, app) {
+  // Keep the editor's request budget independent of the permission matrix.
+  const role = await app.db.query('admin::role').findOne({ where: { code: 'strapi-super-admin' } });
+  const token = await login(app, origin, role);
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 830 } });
@@ -630,6 +633,9 @@ export async function verifyOverview(origin, app) {
         assert.equal((await columns.first().boundingBox()).x > (await columns.last().boundingBox()).x, locale === 'ar');
         assert.match(await lab.locator('.active .record .code[dir=ltr]').first().textContent(), /^MS-/);
         assert.ok(await lab.locator('.move').count() > 0);
+        assert.equal(await lab.locator('.hero .helpTrigger').count(), 1, 'Lab setup help is available');
+        await lab.locator('.hero').getByText(locale === 'ar' ? /بالكلمات فقط/ : /Keyword only/).waitFor();
+        assert.equal(await lab.locator('.retrieval').count(), 0);
         await firstGrade.press('3');
         assert.equal(await firstGrade.inputValue(), '3');
         await lab.locator('.actions .reset').first().press('Enter');
@@ -644,9 +650,16 @@ export async function verifyOverview(origin, app) {
         await page.mouse.move(12, 770);
         await auditScreen(page, 'lab', locale);
         await page.screenshot({ path: fileURLToPath(new URL('lab-' + locale + '.png', output)), animations: 'disabled', fullPage: true });
+        await verifyLabGuidance(page, locale, output);
         const downloading = page.waitForEvent('download');
-        await lab.locator('.baseline button').press('Enter');
-        assert.match((await downloading).suggestedFilename(), /^lexical-manual-v1-.*\.json$/);
+        await lab.locator('.baseline .link').press('Enter');
+        const download = await downloading;
+        assert.match(download.suggestedFilename(), /^lexical-manual-v1-.*\.json$/);
+        const exported = JSON.parse(await readFile(await download.path(), 'utf8'));
+        assert.equal(exported.overall.count, 1);
+        assert.ok(exported.overall.unjudged > 0);
+        assert.equal(typeof exported.overall.draft.ndcg10, 'number');
+        assert.doesNotMatch(JSON.stringify(exported), /"query"|"documentId"|"reviewer"/);
         const example = { id: 'one', query: 'MS-1200', family: 'codes', language: 'en', task: 'known', split: 'dev' };
         const data = { querySetVersion: 'set-v1', corpusVersion: 'snapshot-v1', queries: [example,
           { ...example, id: 'two', query: 'hidden', family: 'other', split: 'blind' }] };
@@ -658,21 +671,7 @@ export async function verifyOverview(origin, app) {
         assert.doesNotMatch(await lab.innerText(), /hidden/);
         await lab.locator('.search button').press('Enter');
         await lab.locator('.active .grade').waitFor();
-        await chooseMode(lab.locator('.retrieval'), 'hybrid');
-        await lab.locator('input[type=file]').setInputFiles({
-          name: 'fallback.json', mimeType: 'application/json',
-          buffer: Buffer.from(JSON.stringify({ ...data, queries: [{ ...example, query: 'gold' }] })),
-        });
-        await lab.locator('.search option').filter({ hasText: 'gold' }).waitFor({ state: 'attached' });
-        await lab.locator('.search button').press('Enter');
-        await lab.locator('.warning[role=status]').waitFor();
-        await chooseMode(lab.locator('.retrieval'), 'semantic');
-        const unavailable = page.waitForResponse(origin + '/discovery/lab/compare');
-        await lab.locator('.search button').press('Enter');
-        assert.equal((await unavailable).status(), 503);
-        await lab.locator('.warning[role=alert]').waitFor();
-        assert.equal(await lab.locator('.lanes').count(), 0);
-        console.log(locale, 'D20 snapshot fallback and semantic error passed');
+        await verifyLabGrades(page, locale, data);
         console.log(locale, 'D16 keyboard, mirrored columns, pool, grade, import and download passed');
         await page.setViewportSize({ width: 1280, height: 800 });
         await main.locator('.sections button').nth(5).focus();

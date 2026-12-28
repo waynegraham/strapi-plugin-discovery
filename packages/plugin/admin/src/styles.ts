@@ -141,13 +141,19 @@ export const Screen = styled.div`
     padding:10px;border:1px solid #d2e6df;max-width:100%}
   .lab .variant,.lab .uuid {height:54px}
   .lab .template {color:white;text-decoration:underline;font-size:13px;background:none;border:0}
-  .lab .hideRanks {display:flex;align-items:center;gap:7px;margin-top:14px;cursor:pointer;color:#e4f3f0}
+  .lab .hero :focus-visible {outline-color:white}
+  .lab .hero .search :focus-visible {outline-color:#3677ee}
+  .lab .ornament {opacity:.18}
+  .lab .hero p {overflow-wrap:anywhere;color:white}
+  .lab .hideRanks {display:flex;align-items:center;gap:7px;margin-top:8px;cursor:pointer;color:white}
   .lab .hideRanks input {width:16px;height:16px;accent-color:#135e58}
   .lab .baseline summary {cursor:pointer;color:var(--teal);font-weight:600;margin-top:8px}
-  .lab .measures strong {grid-column:1/-1;overflow-wrap:anywhere}
+  .lab .measures>strong {grid-column:1/-1;overflow-wrap:anywhere}
   .lab .uuid {flex:1 1 300px}
   .lab .feedback:not(:empty) {color:var(--teal);padding-top:14px}
-  .lab .actions {padding:20px 0}
+  .lab .actions {padding:18px 0 12px}
+  .lab .gradingHint {margin-bottom:16px;font-size:13px}
+  .lab .baseline .warning {margin-top:12px;font-size:13px}
   .lab .actions .reset {padding:8px 15px;background:var(--teal)}
   .lab .lanes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
   .lab .lanes .list {border:0;border-radius:0 0 12px 12px}
@@ -164,9 +170,12 @@ export const Screen = styled.div`
   .lab .evidence {display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
   .lab .evidence span {color:#205b56;background:#edf5f3;font-size:12px;border-radius:5px;padding:3px 7px}
   .lab .baseline {margin-bottom:20px;padding:16px 20px}
-  .lab .measures {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:14px 0;gap:14px}
-  .lab .measures div {display:grid;gap:5px;background:#f2f7f6;border-radius:8px;padding:12px}
-  .lab .measures bdi {color:var(--teal);font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+  .lab .measures {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:14px 0;gap:12px}
+  .lab .measures>div {display:flex;flex-direction:column;gap:3px;background:#f2f7f6;border-radius:8px;padding:12px 14px}
+  .lab .measures strong {font-size:14px;font-weight:600}
+  .lab .measures dl {display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:auto;padding-top:8px}
+  .lab .measures dt {font-size:12px;color:#475e60}
+  .lab .measures dd {color:var(--teal);font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
   @media(max-width:980px) {
     .lab .lanes {grid-template-columns:1fr}
     .lab .measures {grid-template-columns:repeat(2,minmax(0,1fr))}

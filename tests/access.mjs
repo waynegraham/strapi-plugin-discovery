@@ -50,7 +50,7 @@ export async function checkAccess(app, origin, admin) {
       ['all', 'GET', '/vocabulary'], ['all', 'GET', '/vocabulary/groups'],
       ['all', 'POST', '/vocabulary/import/preview'], ['all', 'POST', '/vocabulary/import/drafts'],
       ['all', 'GET', '/profiles'], ['all', 'POST', '/profiles/preview'], ['all', 'POST', '/profiles/drafts'],
-      ['all', 'POST', '/lab/import'], ['all', 'POST', '/lab/compare'], ['all', 'POST', '/lab/run'],
+      ['all', 'GET', '/lab/modes'], ['all', 'POST', '/lab/import'], ['all', 'POST', '/lab/compare'], ['all', 'POST', '/lab/run'],
       ['all', 'POST', '/vocabulary/preview'], ['all', 'POST', '/vocabulary/drafts'],
       ['view', 'GET', '/releases'], ['view', 'GET', '/revisions'], ['view', 'GET', '/revisions/list'],
       ['edit', 'POST', '/revisions'], ['edit', 'POST', '/revisions/submit'],
@@ -61,11 +61,12 @@ export async function checkAccess(app, origin, admin) {
         method, headers: token ? { Authorization: 'Bearer ' + token } : {},
       });
       const expected = !token ? 401 : grant !== 'all' && grant !== action ? 403
-        : path === '/setup' ? 200 : path.startsWith('/setup/') ? 400 : path === '/health' ? 200
+        : path === '/setup' ? 200 : path.startsWith('/setup/') ? 400 : path === '/health' || path === '/lab/modes' ? 200
         : path.endsWith('/analyze') || (/^\/(vocabulary|profiles|lab)\//.test(path) && method === 'POST') ? 400 : 404;
       total++;
       assert.equal(response.status, expected, grant + ' accessing ' + method + ' ' + path);
       if (expected === 200 && path === '/setup') assert.equal((await response.json()).active, 'default');
+      else if (expected === 200 && path === '/lab/modes') assert.deepEqual(await response.json(), { hybridAvailable: false });
       else if (expected === 200) assert.deepEqual(await response.json(), { enabled: false });
       if (expected === 404) assert.equal((await response.json()).error.code, 'unavailable');
     }

@@ -98,7 +98,7 @@ export async function testApi(app, origin, client, admin, accounts) {
     await testFusion(app, origin, reviewer, id);
     const runBrowser = async () => {
       const { verifyFusion } = await import('./fusion-browser.mjs');
-      await verifyFusion(origin, await login(app, origin, role));
+      await verifyFusion(origin, await login(app, origin, role), plugin.service('embedding'));
     };
     const publisher = await login(app, origin, role);
     return testPaging(app, origin, publisher, search, post(origin, publisher), themeId,

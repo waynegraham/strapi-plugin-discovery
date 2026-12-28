@@ -4,7 +4,7 @@ import { auditScreen } from './acceptance/accessibility.mjs';
 import { chromium } from 'playwright';
 import { fileURLToPath } from 'node:url';
 
-export async function verifyFusion(origin, token) {
+export async function verifyFusion(origin, token, provider) {
   const browser = await chromium.launch();
   try {
     for (const locale of ['en', 'ar']) {
@@ -37,6 +37,7 @@ export async function verifyFusion(origin, token) {
       await page.goto(origin + '/admin/plugins/discovery?view=lab');
       const lab = page.locator('.lab');
       const query = lab.locator('.search input');
+      await lab.locator('.retrieval').waitFor();
       await query.fill(locale === 'ar' ? 'مصحف' : 'Gilded');
       await query.press('Tab');
       await page.keyboard.press('Tab');
@@ -61,6 +62,22 @@ export async function verifyFusion(origin, token) {
       await lab.locator('.hideRanks input').press('Space');
       await lab.locator('.pool').waitFor();
       assert.equal(await lab.locator('.contributions').count(), 0);
+      // An enabled model can fail after the reviewer has selected a mode.
+      const original = provider.query;
+      try {
+        provider.query = async () => { throw new Error('PRIVATE timeout'); };
+        await lab.locator('.search button').press('Enter');
+        await lab.locator('.notice[role=status]').waitFor();
+        await lab.locator('.actions .reset').last().press('Enter');
+        await lab.locator('.baseline .fallback').filter({ hasText: '1 / 1' }).waitFor();
+        await chooseMode(mode, 'semantic');
+        const unavailable = page.waitForResponse(origin + '/discovery/lab/compare');
+        await lab.locator('.search button').press('Enter');
+        assert.equal((await unavailable).status(), 503);
+        await lab.locator('.warning[role=alert]').waitFor();
+        assert.equal(await lab.locator('.lanes').count(), 0);
+      } finally { provider.query = original; }
+      console.log(locale, 'D20 Hybrid fallback, evaluation warning and Semantic outage passed');
       await page.locator('.sections button').first().press('Enter');
       const selector = page.locator('.profileSelect');
       await selector.waitFor();

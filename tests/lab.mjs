@@ -6,6 +6,9 @@ export async function testLab(app, origin, draft, release, a, b) {
   await app.admin.services.role.assignPermissions(role.id, ['judge', 'view'].map(key =>
     ({ action: 'plugin::discovery.' + key })));
   const token = await login(app, origin, role);
+  const modes = await fetch(origin + '/discovery/lab/modes', { headers: { Authorization: 'Bearer ' + token } });
+  assert.equal(modes.status, 200, 'Reviewers can check search modes without edit permission');
+  assert.deepEqual(await modes.json(), { hybridAvailable: false });
   async function api(action, body, status = 200, who = token) {
     const res = await fetch(origin + '/discovery/lab/' + action, {
       method: 'POST', headers: { Authorization: 'Bearer ' + who, 'Content-Type': 'application/json' },

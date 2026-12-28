@@ -38,7 +38,7 @@ For a new checkout, build the plugin and follow the [snapshot preparation instru
 
 [D19](D19.md) adds internal filtered retrieval and an offline comparison of E5 and BGE-M3. After the plugin and inference image builds, run `npm run prepare:semantic` to verify both model exports or download missing artifacts (about 3.4 GB total). Then run `npm run benchmark:semantic` on synthetic Works. Lexical search remains the default.
 
-[D20](D20.md) lets reviewers select **Hybrid** or **Semantic** for the draft in **Discovery → Search Lab**. Hybrid shows each branch’s rank, weight and contribution. With a lexical-only snapshot or an unavailable embedding service, Hybrid shows a keyword fallback warning and Semantic returns 503. Use a synchronized D18 generation and a D17 query binding for live comparisons.
+[D20](D20.md) lets reviewers select **Hybrid** or **Semantic** for the draft in **Discovery → Search Lab** when a synchronized D18 generation matches an enabled D17 query binding. Lexical snapshots show **Keyword only**. Hybrid shows each branch’s rank, weight and contribution. If the embedding service fails during a comparison, Hybrid shows a keyword fallback warning and Semantic returns 503.
 
 [D21](D21.md) adds stable ranked pages and candidate counts to the public API and **Search playground**. Only explicitly published modes appear. The restored viewer stays lexical. See the [English](images/paging-en.png) and [Arabic](images/paging-ar.png) examples from the isolated vector test.
 

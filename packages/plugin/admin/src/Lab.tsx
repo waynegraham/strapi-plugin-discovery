@@ -1,18 +1,19 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useFetchClient } from '@strapi/strapi/admin';
 import { Search } from '@strapi/icons';
 import type { Baseline, Comparison } from '../../server/src/api/lab';
+import type { LabModes } from '../../server/src/api/profiles';
 import type { Grade, QuerySet } from '../../server/src/search-core/evaluation';
 import type { Ranking } from '../../server/src/search-core/ranking';
 import type { Label } from './Overview';
 import { Ornament } from './Playground';
 import { DraftPicker } from './Drafts';
+import { EvaluationHelp, GradingHelp, LabHelp, MetricName, metrics } from './LabHelp';
 
 type Props = { label: Label; locale: 'en' | 'ar' };
 type Item = Comparison['active']['items'][number];
 const endpoint = '/discovery/lab/';
-const metrics = ['ndcg10', 'mrr', 'recall20', 'zero'] as const;
 const template = { querySetVersion: 'pilot-v1', corpusVersion: 'works-v1', queries: [
   { id: 'q1', family: 'gold', language: 'en', task: 'thematic', split: 'dev', query: 'gold' },
   { id: 'q2', family: 'gold', language: 'ar', task: 'thematic', split: 'dev', query: 'ذهب' },
@@ -45,11 +46,21 @@ function shuffled(result: Comparison) {
 }
 
 export function Lab({ label, locale }: Props) {
-  const { post } = useFetchClient();
+  const { get, post } = useFetchClient();
   const initial = useLocation().state as { query?: string; ranking?: Ranking; revision?: string } | null;
   const [query, type] = useState(initial?.query ?? '');
   const [mode, choose] = useState(initial?.revision ? 'saved' : initial?.ranking ? 'custom' : 'trial');
   const [retrieval, setRetrieval] = useState('lexical');
+  const [modes, setModes] = useState<LabModes | null>();
+  useEffect(() => {
+    let current = true;
+    void get<LabModes>(endpoint + 'modes').then(
+      ({ data }) => { if (current) setModes(data); },
+      () => { if (current) setModes(null); },
+    );
+    return () => { current = false; };
+  }, [get]);
+  const hybridAvailable = modes?.hybridAvailable === true;
   const [revision, setId] = useState(initial?.revision ?? '');
   const [set, load] = useState<QuerySet>();
   const [index, select] = useState(0);
@@ -63,12 +74,15 @@ export function Lab({ label, locale }: Props) {
   const [pool, shuffle] = useState<Item[]>([]);
   const [pooled, toggle] = useState(false);
   const file = useRef<HTMLInputElement>(null);
-  const selection = { locale, mode: retrieval, ...(mode === 'saved' ? { revision: revision.trim() } :
+  const selection = { locale, mode: hybridAvailable ? retrieval : 'lexical', ...(mode === 'saved' ? { revision: revision.trim() } :
     mode === 'custom' ? { ranking: initial?.ranking } : mode === 'trial' ? { trial: 'description' } : {}) };
   const data = set ?? single(query, locale);
   const example = data.queries[index];
   const disabled = busy || !example.query.trim() || (mode === 'saved' && !revision.trim());
   const grades = new Map([...(result?.grades ?? []), ...changes].map(g => [g.documentId, g.grade]));
+  const ungraded = grades.size < pool.length;
+  const gradingHint = changes.length ? 'discovery.labUnsaved' : !pool.length ? 'discovery.labEmpty'
+    : ungraded ? 'discovery.labIncompleteHint' : set ? 'discovery.labGradedHint' : 'discovery.labManualGraded';
   const reset = () => {
     show(undefined); fail(undefined); setReport(undefined); expand(false); edit([]); confirm(false); shuffle([]);
   };
@@ -168,7 +182,10 @@ export function Lab({ label, locale }: Props) {
   }
   return <div className="editor lab" aria-busy={busy}>
     <div className="hero"><Ornament />
-      <div className="row"><h2>{label('discovery.lab')}</h2>
+      <div className="row">
+        <div className="intro"><h2>{label('discovery.lab')}</h2>
+          <LabHelp label={label} locale={locale} hybridAvailable={hybridAvailable} />
+        </div>
         <div className="intro">
           <button className="template" onClick={() => download('queries-v1.json', template)}>{label('discovery.labTemplate')}</button>
           <input type="file" hidden ref={file} accept=".json,application/json" onChange={e => {
@@ -181,7 +198,8 @@ export function Lab({ label, locale }: Props) {
           }}>{label('discovery.labManual')}</button>}
         </div>
       </div>
-      <p>{label('discovery.labHint')}</p>
+      <p>{label(mode === 'saved' && !revision.trim() ? 'discovery.labChooseDraft'
+        : set ? 'discovery.labImported' : 'discovery.labHint')}</p>
       <form className="labForm" onSubmit={e => { e.preventDefault(); if (!disabled && !changes.length) compare(); }}>
         <div className="search"><Search />
           {set ? <select disabled={busy || !!changes.length} aria-label={label('discovery.testQuery')} value={index}
@@ -192,11 +210,11 @@ export function Lab({ label, locale }: Props) {
             aria-label={label('discovery.testQuery')} />}
           <button disabled={disabled || !!changes.length}>{label('discovery.labCompare')}</button>
         </div>
-        <select className="variant retrieval" aria-label={label('discovery.labMode')} value={retrieval}
+        {hybridAvailable && <select className="variant retrieval" aria-label={label('discovery.labMode')} value={retrieval}
           disabled={busy || !!changes.length} onChange={e => { reset(); setRetrieval(e.target.value); }}>
           {(['lexical', 'hybrid', 'semantic'] as const).map(key =>
             <option key={key} value={key}>{label(`discovery.${key}`)}</option>)}
-        </select>
+        </select>}
         <select className="variant" aria-label={label('discovery.draftPreview')} value={mode}
           disabled={busy || !!changes.length} onChange={e => { reset(); choose(e.target.value); }}>
           <option value="trial">{label('discovery.labTrial')}</option>
@@ -213,7 +231,11 @@ export function Lab({ label, locale }: Props) {
       <div className="row">
         <label className="hideRanks"><input type="checkbox" checked={pooled} onChange={e => toggle(e.target.checked)} />
           {label('discovery.labPool')}</label>
-        {set && <p><bdi dir="ltr">{set.querySetVersion} · {set.corpusVersion}</bdi> · {set.queries.length} {label('discovery.labDev')}</p>}
+        <div className="intro">
+          {set && <p><bdi dir="ltr">{set.querySetVersion} · {set.corpusVersion}</bdi> · {set.queries.length} {label('discovery.labDev')}</p>}
+          {modes && !hybridAvailable && <p>{label('discovery.labKeywordOnly')}</p>}
+          {modes === null && <p role="status">{label('discovery.labModeError')}</p>}
+        </div>
       </div>
     </div>
     {error && <div className="warning notice" role="alert">{label(error)}</div>}
@@ -225,18 +247,23 @@ export function Lab({ label, locale }: Props) {
       <div className="row actions">
         <div className="intro">
           <bdi className="code" dir="ltr">{result.release}</bdi>
-          <span><bdi dir="ltr">{grades.size} / {pool.length}</bdi> {label('discovery.graded')}</span>
+          {!!pool.length && <span><bdi dir="ltr">{grades.size} / {pool.length}</bdi> {label('discovery.graded')}</span>}
+          <GradingHelp label={label} locale={locale} />
           {!pooled && Math.max(result.active.items.length, result.draft.items.length) > 10 &&
             <button className="link" onClick={() => expand(!more)}>{label(more ? 'discovery.labTen' : 'discovery.labTwenty')}</button>}
         </div>
         <div className="intro">
           {!!changes.length && <button className="link" disabled={busy} onClick={() => edit([])}>{label('discovery.discard')}</button>}
           <button className="reset" disabled={busy || !changes.length} onClick={() => compare(true)}>{label('discovery.labSave')}</button>
-          <button className="reset" disabled={busy || !!changes.length} onClick={evaluate}>
+          <button className="reset" disabled={busy || !!changes.length} onClick={evaluate}
+            aria-describedby={report ? undefined : 'lab-grading-hint'}>
             {label('discovery.labRun')} · {data.queries.length}</button>
         </div>
       </div>
-      {report && <Summary label={label} report={report} locale={locale} />}
+      {report ? <Summary label={label} report={report} locale={locale} /> :
+        <p id="lab-grading-hint" role="status" className={'gradingHint' + (!changes.length && ungraded ? ' warning' : '')}>
+          {label(gradingHint)}
+        </p>}
       {pooled ? !pool.length ? <p className="empty">{label('discovery.noHits')}</p> :
         <ol className="list pool">{pool.map(item => <li key={item.documentId}>
         <div className="record">{title(item)}</div>{judgment(item)}</li>)}</ol> :
@@ -247,24 +274,38 @@ export function Lab({ label, locale }: Props) {
 
 function Summary({ label, report, locale }: Props & { report: Baseline }) {
   const { overall } = report;
-  const pair = (active: number, draft: number) => locale === 'ar'
-    ? draft.toFixed(3) + ' ← ' + active.toFixed(3) : active.toFixed(3) + ' → ' + draft.toFixed(3);
+  const empty = overall.active.zero === 1 && overall.draft.zero === 1;
+  // With every returned Work graded, a query without grades had no results in either list.
+  const warning = empty ? ['discovery.labNoResults', 'discovery.labEmptyReport'] as const
+    : overall.unjudged ? ['discovery.labIncomplete', 'discovery.labMissingGrades'] as const
+      : overall.unlabeledQueries ? ['discovery.labSomeEmpty', 'discovery.labUnlabeled'] as const : null;
+  const measures = (row: Baseline['overall']) => metrics.map(key => <div key={key}>
+    <strong><MetricName label={label} metric={key} /></strong>
+    <small className="direction">{label(key === 'zero' ? 'discovery.lower' : 'discovery.higher')}</small>
+    <dl>{(['active', 'draft'] as const).map(side => <div key={side}>
+      <dt>{label(side === 'active' ? 'discovery.labActive' : 'discovery.labDraft')}</dt>
+      <dd><bdi dir="ltr">{row[side][key].toFixed(3)}</bdi></dd>
+    </div>)}</dl>
+  </div>);
   return <section className="panel baseline">
-    <div className="row"><h3>{label('discovery.labSummary')}</h3>
+    <div className="row">
+      <div className="intro"><h3>{label('discovery.labSummary')}</h3>
+        <EvaluationHelp label={label} locale={locale} />
+      </div>
       <button className="link" onClick={() => download(report.mode + '-' + report.querySetVersion + '-' + report.runId + '.json', report)}>
         {label('discovery.labExport')}</button></div>
-    {report.fallback && <p role="status" className="warning">{label('discovery.labDegraded')} <bdi dir="ltr">
+    {warning && <p role="status" className="warning incomplete">
+      <strong>{label(warning[0])}</strong> {label(warning[1])}
+    </p>}
+    {report.fallback && <p role="status" className="warning fallback">{label('discovery.labDegraded')} <bdi dir="ltr">
       {report.fallback.overall.count} / {overall.count}</bdi></p>}
-    <div className="measures">{metrics.map(key => <div key={key}>
-      <small>{label(`discovery.metric.${key}`)}</small>
-      <bdi dir="ltr">{pair(overall.active[key], overall.draft[key])}</bdi></div>)}</div>
-    <small>{label('discovery.labUnjudged')} {overall.unjudged} · {label('discovery.labMissing')} {overall.unlabeledQueries}</small>
+    <div className="measures">{measures(overall)}</div>
+    <small>{label('discovery.labUnjudged')} <bdi>{overall.unjudged}</bdi> · {label('discovery.labMissing')} <bdi>{overall.unlabeledQueries}</bdi></small>
     {report.byLanguageTask.length > 1 && <details>
       <summary>{label('discovery.labBreakdown')}</summary>
       {report.byLanguageTask.map(row => <div className="measures" key={row.language + ':' + row.task}>
         <strong><bdi dir="ltr">{row.language} · {row.task} ({row.count})</bdi></strong>
-        {metrics.map(key => <div key={key}><small>{label(`discovery.metric.${key}`)}</small>
-          <bdi dir="ltr">{pair(row.active[key], row.draft[key])}</bdi></div>)}
+        {measures(row)}
       </div>)}
     </details>}
   </section>;

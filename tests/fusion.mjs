@@ -44,11 +44,14 @@ export async function testFusion(app, origin, token, documentId) {
     assert.equal(profile.status, 200);
     const { parent, epoch, defaults, presets, hybridAvailable } = await profile.json();
     assert.equal(hybridAvailable, true, 'Lab can use fusion before Hybrid is published');
+    const modes = async () => (await fetch(origin + '/discovery/lab/modes', { headers })).json();
+    assert.deepEqual(await modes(), { hybridAvailable: true });
     const enabled = embedding.enabled;
     try {
       embedding.enabled = () => false;
       const unavailable = await fetch(origin + '/discovery/profiles', { headers });
       assert.equal((await unavailable.json()).hybridAvailable, false);
+      assert.deepEqual(await modes(), { hybridAvailable: false });
     } finally { embedding.enabled = enabled; }
     assert.equal(calls, 1, 'Loading the editor must not call inference');
     const ranking = { ...defaults, candidateLimit: 1, fusion: { preset: 'discovery', ...presets.discovery } };

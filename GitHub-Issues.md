@@ -471,14 +471,16 @@ Choose Vocabulary → Add rule → Authority alias or Historical name. The form 
 
 [GitHub #4](https://github.com/waynegraham/strapi-plugin-discovery/issues/4) · Related work · D16, D20
 
-Run Compare, grade just one Work, save and choose Evaluate. The report shows nDCG@10, MRR, Judged recall@20 and Zero-result rate as pairs of decimals. The page gives no definitions or indication of which direction is better. In `docs/images/lab-en.png`, only one of six Works is graded. A reviewer can easily mistake this for a finished evaluation.
+Run Compare, grade just one Work, save and choose Evaluate. The report should explain how missing grades affect the numbers and show which direction indicates an improvement. Keep the partial report available for review.
 
 ### Acceptance criteria
 
-- [ ] Provide accessible plain-language definitions, the relevant cutoffs and improvement direction for each measure. Make Active and Draft values unambiguous in both reading directions.
-- [ ] Explain that Evaluate covers all development queries, how missing grades affect results and when keyword fallback was used. Keep incomplete reports available and make their limitations clear.
-- [ ] Test a fully graded set, a partially graded set and a query with no results. Preserve the existing calculations and export format.
-- [ ] Verify English and Arabic with keyboard navigation, right-to-left layout and synthetic data. Attach screenshots and update the staff guide.
+- [x] Provide accessible plain-language definitions, the relevant cutoffs and improvement direction for each measure. Make Active and Draft values unambiguous in both reading directions.
+- [x] Explain that Evaluate covers all development queries, how missing grades affect results and when keyword fallback was used. Keep incomplete reports available and make their limitations clear.
+- [x] Test a fully graded set, a partially graded set and a query with no results. Preserve the existing calculations and export format.
+- [x] Verify English and Arabic with keyboard navigation, right-to-left layout and synthetic data. Attach screenshots and update the staff guide.
+
+[Reviewer guide](docs/Staff-guide.md#search-lab) · [دليل المراجعين](docs/Staff-guide.ar.md#مختبر-البحث) · [English](docs/images/lab-en.png) · [العربية](docs/images/lab-ar.png) · [Keyboard and grading checks](tests/lab-browser.mjs) · [Fallback checks](tests/fusion-browser.mjs)
 
 ## [D30] Show when playground results still reflect the previous search
 

@@ -127,5 +127,4 @@ export async function runSmoke(app, origin) {
     await client.close();
   }
   console.log('Passed admin access, PostgreSQL publication and real Arabic and English OpenSearch queries.');
-  return token;
 }
