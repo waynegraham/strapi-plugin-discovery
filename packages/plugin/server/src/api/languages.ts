@@ -1,7 +1,7 @@
 import type { Core } from '@strapi/strapi';
 import type { Client } from '@opensearch-project/opensearch';
 import { z } from 'zod';
-import { defaults, type LanguageSettings } from '../search-core/languages';
+import { defaults, languageOptions, type LanguageOptions } from '../search-core/languages';
 import type { publicationSync } from '../sync/publication';
 import { Conflict } from '../sync/revisions';
 import type { catalogSearch } from './search';
@@ -18,7 +18,7 @@ const token = z.object({
 
 type Target = { index: string; mappingHash: string; buildId?: string | null };
 export type LanguageInfo = {
-  release: string; analysis: LanguageSettings; ready: boolean; rebuild: boolean;
+  release: string; analysis: LanguageOptions; ready: boolean; rebuild: boolean;
   parent?: string; epoch?: number; revision?: string; generation?: string; submitted?: boolean;
 };
 
@@ -30,10 +30,12 @@ Promise<{ info: LanguageInfo; target?: Target } | null> {
     const snapshot = plugin.service<ReturnType<typeof catalogSearch>>('catalogSearch').snapshotTarget();
     if (!snapshot) return null;
     if (revision) throw new Conflict('No drafts on snapshot');
-    return { target: snapshot, info: { release: snapshot.release, analysis: defaults, ready: true, rebuild: false } };
+    return { target: snapshot, info: {
+      release: snapshot.release, analysis: languageOptions(defaults), ready: true, rebuild: false,
+    } };
   }
   const { target, analysis = defaults, ...info } = await sync.languageTarget(revision);
-  return { target, info: { ...info, analysis, ready: !!target } };
+  return { target, info: { ...info, analysis: languageOptions(analysis), ready: !!target } };
 }
 
 export async function verifiedIndex(strapi: Core.Strapi, target: Target) {

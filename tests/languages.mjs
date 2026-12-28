@@ -15,6 +15,10 @@ export async function testLanguages(app, origin, client, admin) {
     return data;
   };
   const info = await request('languages');
+  const common = { decimalDigit: true, normalizeArabic: true, stop: false, keywords: true, stemmer: true };
+  assert.deepEqual(info.analysis, {
+    ar: common, en: { ...common, normalizeEnglish: true, foldAccents: true }, protected: { ar: [], en: [] },
+  });
   const { parent, epoch, release } = info;
   const ar = { release, language: 'ar', text: 'أَوْقَــاف الكتب على علي ١٢٣ Ottoman' };
   const en = { release, language: 'en', text: 'Books Musée Qurʾān مُصْحَف' };
@@ -36,8 +40,15 @@ export async function testLanguages(app, origin, client, admin) {
   assert.deepEqual(tokens(await compare(en, active.index), 'folded'), ['books', 'musee', 'quran', 'مصحف']);
   for (const bad of [{ index: '*' }, { field: 'reviewNotes' }, { analyzer: 'standard' }, { text: ' ' },
     { text: 'a'.repeat(513) }, { language: 'fr' }]) await inspect({ ...ar, ...bad }, 400);
-  const analysis = { normalizeArabic: false, foldAccents: false, protected: { ar: ['الكتب'], en: ['Books'] } };
+  const analysis = {
+    ar: { normalizeArabic: false, decimalDigit: false, stop: true, keywords: true, stemmer: true },
+    en: { normalizeArabic: true, decimalDigit: true, stop: true, keywords: true, stemmer: true,
+      normalizeEnglish: true, foldAccents: false },
+    protected: { ar: ['الكتب'], en: ['Books'] },
+  };
   const save = { parent, epoch, analysis };
+  for (const ar of [{ ...analysis.ar, stemmer: 'arabic' }, { ...analysis.ar, filter: ['stop'] }])
+    await request('languages/drafts', { ...save, analysis: { ...analysis, ar } }, 400);
   await request('languages/drafts', { ...save, mappingHash: active.mappingHash }, 400);
   await request('revisions', { parent, epoch, config: { ...active.config, analysis } }, 409);
   const draft = await request('languages/drafts', save);
@@ -83,10 +94,17 @@ export async function testLanguages(app, origin, client, admin) {
   const staged = active.index.replace(/-g\d+$/, '-g13');
   const changed = await compare({ ...ar, ...draft }, staged);
   assert.equal(tokens(changed, 'normalized')[0], 'أَوْقَــاف');
+  assert.deepEqual(tokens(changed, 'normalized').slice(2), ['على', 'علي', '١٢٣', 'ottoman']);
   assert.equal(tokens(changed, 'stemmed')[1], 'الكتب');
+  const arabicStop = await compare({ ...ar, ...draft, text: 'في الكتب' }, staged);
+  assert.deepEqual(tokens(arabicStop, 'normalized'), ['في', 'الكتب']);
+  assert.deepEqual(tokens(arabicStop, 'stemmed'), ['الكتب']);
   const english = await compare({ ...en, ...draft }, staged);
   assert.equal(tokens(english, 'folded')[1], 'musée');
   assert.equal(tokens(english, 'stemmed')[0], 'books');
+  const englishStop = await compare({ ...en, ...draft, text: 'The Books ١٢٣ أوقاف' }, staged);
+  assert.deepEqual(tokens(englishStop, 'normalized'), ['the', 'books', '123', 'اوقاف']);
+  assert.deepEqual(tokens(englishStop, 'stemmed'), ['books', '123', 'اوقاف']);
   assert.deepEqual(await inspect(ar), initial);
   await request('releases/publish', { ...publish, generation });
   await inspect(ar, 409);

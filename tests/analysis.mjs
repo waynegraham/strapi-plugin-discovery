@@ -19,6 +19,25 @@ export async function testAnalysis(app, client, prefix) {
     console.log(field, JSON.stringify(text), JSON.stringify(tokens));
     assert.deepEqual(tokens, expected, field + ' token mismatch for ' + text + ': ' + JSON.stringify(tokens));
   }
+  // Start with the installed baseline template, then override analysis on a separate generation.
+  const variant = app.plugin('discovery').service('workMapping').template(prefix, {
+    ar: { decimalDigit: true, normalizeArabic: true, keywords: false, stop: false, stemmer: true },
+    en: { decimalDigit: false, normalizeArabic: false, normalizeEnglish: false, foldAccents: false,
+      stop: true, keywords: false, stemmer: false },
+    protected: { ar: ['الكتب'], en: ['Books'] },
+  });
+  const custom = variant.name + '-g510';
+  await client.indices.create({ index: custom, body: variant.body.template });
+  for (const [field, text, expected] of [
+    ['title.ar.stemmed', 'الكتب ١٢٣', ['كتب', '123']],
+    ['title.en', 'Books أوقاف ١٢٣', ['Books', 'أوقاف', '١٢٣']],
+    ['title.en.folded', 'Qurʾān Musée', ['Qurān', 'Musée']],
+    ['description.en.stemmed', 'The Books and books', ['Books', 'books']],
+    ['identifier.normalized', 'AB-١٢٣', ['ab-123']],
+  ]) {
+    const { body } = await client.indices.analyze({ index: custom, body: { field, text } });
+    assert.deepEqual(body.tokens.map(t => t.token), expected, field);
+  }
 
   const { body: bulk } = await client.bulk({ index, refresh: true, body: records.flatMap(
     ({ _id, _source }) => [{ index: { _id } }, _source]) });

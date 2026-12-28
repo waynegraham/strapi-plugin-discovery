@@ -134,6 +134,12 @@ try {
   } else {
     assert.equal(phase, 'analyzer');
     assert.equal((await api('releases')).generation, 'g2');
+    // The previous process saved a legacy revision. Preserve both original settings after restart.
+    const { analysis } = await api('languages');
+    assert.equal(analysis.ar.normalizeArabic, false);
+    assert.equal(analysis.en.normalizeArabic, false);
+    assert.equal(analysis.en.normalizeEnglish, true);
+    assert.equal(analysis.en.foldAccents, false);
     await api('releases/rollback', { parent: info.parent, epoch: info.epoch, generation: 'g1', reason: 'Restore snapshot' });
     assert.equal((await preview('Folio')).meta.total, 1);
     console.log('D01b preserved local drafts, edits, releases and snapshot across restart, rebuild and rollback');

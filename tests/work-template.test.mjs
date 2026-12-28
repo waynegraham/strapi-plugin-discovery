@@ -6,6 +6,58 @@ import fixture from './fixtures/work.public.json' with { type: 'json' };
 const { template } = plugin.services.workMapping();
 const prefix = 'discovery-pilot';
 
+const base = { decimalDigit: true, normalizeArabic: true, stop: false, keywords: true, stemmer: true };
+const settings = (ar = {}, en = {}, words = { ar: [], en: [] }) => ({
+  ar: { ...base, ...ar }, en: { ...base, normalizeEnglish: true, foldAccents: true, ...en }, protected: words,
+});
+
+test('per-language filters preserve every legacy chain and its fingerprint', () => {
+  for (const normalizeArabic of [false, true]) for (const foldAccents of [false, true]) {
+    for (const words of [{ ar: [], en: [] }, { ar: ['الكتب'], en: ['Books'] }]) {
+      const previous = { normalizeArabic, foldAccents, protected: words };
+      assert.deepEqual(template(prefix, settings({ normalizeArabic }, { normalizeArabic, foldAccents }, words)),
+        template(prefix, previous));
+    }
+  }
+});
+
+test('language filters are scoped, bounded, and only effective changes require a new index', () => {
+  const build = value => template(prefix, value).body.template;
+  const baseline = build(settings());
+  for (const lang of ['ar', 'en']) {
+    const sibling = lang === 'ar' ? 'en' : 'ar';
+    const changes = settings();
+    const words = lang === 'ar' ? ['الكتب'] : ['Books'];
+    changes.protected[lang] = words;
+    const withKeywords = build(changes);
+    assert.ok(withKeywords.settings.analysis.analyzer[lang + '_stemmed'].filter.includes(lang + '_keep'));
+    changes[lang].keywords = false;
+    assert.deepEqual(build(changes), baseline);
+    changes[lang].decimalDigit = false;
+    changes[lang].stop = true;
+    changes[lang].normalizeArabic = false;
+    changes[lang].stemmer = false;
+    const { settings: { analysis }, mappings } = build(changes);
+    assert.notEqual(mappings._meta.mappingHash, baseline.mappings._meta.mappingHash);
+    assert.deepEqual(analysis.analyzer[lang + '_normalized'].filter, ['lowercase']);
+    assert.deepEqual(analysis.analyzer[lang + '_stemmed'].filter,
+      ['lowercase', lang + '_stop', ...(lang === 'en' ? ['asciifolding'] : [])]);
+    assert.equal(analysis.filter[lang + '_stop'].stopwords, lang === 'ar' ? '_arabic_' : '_english_');
+    for (const [name, analyzer] of Object.entries(baseline.settings.analysis.analyzer))
+      if (name.startsWith(sibling + '_')) assert.deepEqual(analysis.analyzer[name], analyzer);
+    assert.deepEqual(analysis.normalizer, baseline.settings.analysis.normalizer);
+    assert.deepEqual(mappings.properties, baseline.mappings.properties);
+  }
+  const englishOff = build(settings({}, { normalizeEnglish: false, foldAccents: false })).settings.analysis;
+  assert.deepEqual(englishOff.analyzer.en_normalized.filter, ['decimal_digit', 'arabic_normalization']);
+  assert.deepEqual(englishOff.analyzer.en_folded.filter, englishOff.analyzer.en_normalized.filter);
+  assert.deepEqual(englishOff.analyzer.en_stemmed.filter, [...englishOff.analyzer.en_folded.filter, 'en_stem']);
+  for (const invalid of [settings({ stop: 'yes' }), settings({ filter: 'arbitrary' }),
+    settings({}, { normalizeEnglish: false }), settings({}, { stopwords: ['the'] }),
+    settings({ decimalDigit: undefined }), { ...settings(), foldAccents: false }])
+    assert.throws(() => build(invalid));
+});
+
 test('language options keep D05 defaults stable and only allow bounded keyword markers', () => {
   const defaults = { normalizeArabic: true, foldAccents: true, protected: { ar: [], en: [] } };
   const fingerprint = options => template(prefix, options).body._meta.mappingHash;

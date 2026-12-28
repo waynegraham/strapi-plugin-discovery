@@ -19,7 +19,7 @@ async function verifyRuleHelp(page, locale, output) {
   assert.equal(await help.getAttribute('aria-controls'), null);
   await help.press('Enter');
   await dialog.waitFor();
-  assert.equal(await page.locator('.sources .vocabularyHelp').getAttribute('aria-controls'), await dialog.getAttribute('id'));
+  assert.equal(await page.locator('.sources .helpTrigger').getAttribute('aria-controls'), await dialog.getAttribute('id'));
   assert.equal(await dialog.getAttribute('aria-describedby'), null, 'Read the headings and examples as structured content');
   assert.equal(await dialog.getAttribute('lang'), locale);
   assert.equal(await dialog.getAttribute('dir'), rtl ? 'rtl' : 'ltr');
@@ -56,6 +56,76 @@ async function verifyRuleHelp(page, locale, output) {
   await help.and(focused).waitFor();
   await page.setViewportSize(size);
   console.log(locale, 'D14 rules help, keyboard focus, Escape, Close and narrow layout passed');
+}
+
+async function verifyTokenHelp(page, locale, output) {
+  const rtl = locale === 'ar';
+  const inspector = page.locator('.inspector');
+  const help = inspector.getByRole('button', { name: rtl ? /مساعدة/ : /Help/ });
+  const dialog = page.getByRole('dialog', { name: rtl ? 'فهم وحدات النص' : 'Understanding tokens' });
+  const close = dialog.getByRole('button', { name: rtl ? 'إغلاق' : 'Close', exact: true });
+  const focused = page.locator(':focus');
+  const tokens = inspector.locator('.lane .token');
+  const before = await tokens.allTextContents();
+  assert.ok(await help.isVisible(), 'The OpenSearch tokens panel offers help even in preview mode');
+  await help.press('Enter');
+  await close.and(focused).waitFor();
+  assert.equal(await dialog.getAttribute('lang'), locale);
+  assert.equal(await dialog.getAttribute('dir'), rtl ? 'rtl' : 'ltr');
+  assert.equal((await close.boundingBox()).x < (await dialog.locator('h2').boundingBox()).x, rtl);
+  assert.deepEqual(await dialog.locator('dt').allTextContents(), rtl
+    ? ['النص الأصلي', 'بعد التطبيع', 'بعد معالجة النقل الحرفي', 'بعد التجذير']
+    : ['Original', 'Normalized', 'Transliteration', 'Stemmed']);
+  assert.ok(await dialog.locator('bdi[dir=ltr]').filter({ hasText: /Qurʾān.*quran/ }).isVisible());
+  assert.ok(await dialog.locator('bdi[dir=rtl]').filter({ hasText: /الكتب.*كتب/ }).isVisible());
+  assert.match(await dialog.innerText(), /#0/);
+  assert.match(await dialog.innerText(), /على/);
+  await auditScreen(page, 'token-help', locale, dialog);
+  await page.screenshot({ path: fileURLToPath(new URL('token-help-' + locale + '.png', output)), animations: 'disabled' });
+  await page.keyboard.press('Escape');
+  await help.and(focused).waitFor();
+  await help.press('Space');
+  await close.and(focused).waitFor();
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 480 });
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('End');
+  await page.waitForFunction(() => document.activeElement.scrollTop > 0);
+  assert.ok(await dialog.locator(':focus').evaluate(el => el.scrollWidth <= el.clientWidth));
+  await close.press('Enter');
+  await help.and(focused).waitFor();
+  await page.setViewportSize(size);
+  assert.deepEqual(await tokens.allTextContents(), before);
+  console.log(locale, 'D13 token help, RTL examples, keyboard, focus return and narrow layout passed');
+}
+
+async function verifyFilterEditor(page, locale, output) {
+  await page.locator('.sections button').nth(1).press('Enter');
+  const inspector = page.locator('.inspector');
+  if (locale === 'en') await inspector.locator('.hero .languages button').last().press('Enter');
+  await inspector.locator('.search input').press('Enter');
+  await inspector.locator('[data-kind=stemmed]').waitFor();
+  const link = inspector.getByRole('link', { name: 'decimal_digit' });
+  const toggle = inspector.getByRole('switch', { name: /decimal_digit/ });
+  assert.equal((await toggle.boundingBox()).x < (await link.boundingBox()).x, locale === 'ar');
+  await auditScreen(page, 'filter-editor', locale);
+  await inspector.screenshot({ path: fileURLToPath(new URL('filter-editor-' + locale + '.png', output)), animations: 'disabled' });
+  await link.focus();
+  await page.keyboard.press('Tab');
+  assert.ok(await toggle.evaluate(el => document.activeElement === el));
+  await page.keyboard.press('Space');
+  assert.ok(!await toggle.isChecked() && await inspector.locator('.apply').isEnabled());
+  const help = inspector.getByRole('button', { name: locale === 'ar' ? /مساعدة/ : /Help/ });
+  await help.press('Enter');
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: locale === 'ar' ? 'إغلاق' : 'Close' }).and(page.locator(':focus')).waitFor();
+  await dialog.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'detached' });
+  await help.and(page.locator(':focus')).waitFor();
+  assert.ok(!await toggle.isChecked() && await inspector.locator('.apply').isEnabled());
+  await toggle.press('Space');
+  assert.ok(await toggle.isChecked() && await inspector.locator('.apply').isDisabled());
 }
 
 async function verifyBuilder(browser, origin, app) {
@@ -141,6 +211,7 @@ async function verifyBuilder(browser, origin, app) {
       await release('releases/rollback', { parent: revision, generation: prior.generation, epoch: prior.epoch + 1,
         reason: 'Restore original disposable layout' });
     }
+    await verifyFilterEditor(page, locale, output);
     await page.close();
     console.log(locale, 'D12 builder keyboard, source isolation, role filter, value search, draft reopen and removal passed');
   }
@@ -187,6 +258,23 @@ export async function verifyEditor(origin, token, app) {
     const stems = inspect.locator('[data-kind=stemmed] .token');
     await stems.nth(1).waitFor();
     assert.equal(await stems.nth(1).textContent(), 'كتب');
+    const languages = inspect.locator('.hero .languages button');
+    const filter = code => inspect.getByRole('switch', { name: new RegExp(code) });
+    assert.equal(await inspect.getByRole('switch').count(), 5);
+    await filter('decimal_digit').press('Space');
+    await languages.last().press('Space');
+    assert.ok(await filter('decimal_digit').isChecked());
+    const normalize = filter('english_normalization');
+    const accents = filter('asciifolding');
+    await normalize.press('Space');
+    assert.ok(!await accents.isChecked() && await accents.isDisabled());
+    await normalize.press('Space');
+    assert.ok(await accents.isChecked() && await accents.isEnabled());
+    await accents.press('Space');
+    assert.ok(await normalize.isChecked());
+    await normalize.press('Space');
+    await languages.first().press('Enter');
+    assert.equal(await filter('decimal_digit').isChecked(), false);
     await inspect.locator('textarea[lang=ar]').fill('الكتب');
     assert.equal(await analyze.isDisabled(), true);
     assert.equal(await stems.count(), 0);
@@ -200,6 +288,13 @@ export async function verifyEditor(origin, token, app) {
     await analyze.press('Enter');
     await stems.nth(1).waitFor();
     assert.equal(await stems.nth(1).textContent(), 'الكتب');
+    assert.equal(await stems.last().textContent(), '١٢٣');
+    await languages.last().press('Enter');
+    assert.ok(await normalize.isDisabled() && !await normalize.isChecked());
+    await analyze.press('Enter');
+    const folded = inspect.locator('[data-kind=folded] .token');
+    await folded.first().waitFor();
+    assert.deepEqual(await folded.allTextContents(), ['Books', 'Musée', 'Qurān', 'مصحف']);
     assert.deepEqual(await config(), original);
     console.log('D13 live draft, preview block, submission, generation build and protected Arabic preview passed');
     await page.locator('.sections button').nth(2).press('Enter');
@@ -376,6 +471,7 @@ export async function verifyOverview(origin, app) {
         await main.getByText(status, { exact: true }).waitFor();
         await main.locator('.empty button').click();
         await main.locator('.record').first().waitFor();
+        await page.setViewportSize({ width: 1280, height: 1170 });
         await main.locator('.sections button').nth(1).press('Enter');
         const inspector = main.locator('.inspector');
         const input = inspector.locator('.search input');
@@ -392,17 +488,35 @@ export async function verifyOverview(origin, app) {
         assert.equal(await inspector.locator('.lane .code[dir=ltr]').count(), 3);
         assert.equal(await inspector.locator('textarea:disabled').count(), 2);
         assert.equal(await inspector.locator('.apply').count(), 0);
+        async function verifyFilters(expected) {
+          assert.equal(await inspector.getByRole('switch', { disabled: true }).count(), expected.length);
+          for (const [code, path] of expected) {
+            const link = inspector.getByRole('link', { name: new RegExp(code) });
+            assert.equal(await link.getAttribute('href'), 'https://docs.opensearch.org/latest/analyzers/token-filters/' + path + '/');
+            assert.equal(await link.locator('bdi[dir=ltr]').textContent(), code);
+            assert.equal(await link.getAttribute('target'), '_blank');
+            await link.focus();
+            assert.ok(await link.evaluate(el => el === document.activeElement));
+          }
+        }
+        await verifyFilters([['decimal_digit', 'decimal-digit'], ['arabic_normalization', 'normalization'],
+          ['arabic_stop', 'stop'], ['arabic_keywords', 'keyword-marker'], ['arabic_stemmer', 'stemmer']]);
         const [first, second] = await Promise.all([languages.first().boundingBox(), languages.last().boundingBox()]);
         assert.equal(first.x > second.x, locale === 'ar');
         await page.mouse.move(10, 760);
         await page.locator('[role=tooltip]').first().waitFor({ state: 'hidden' });
         await auditScreen(page, 'languages', locale);
         await page.screenshot({ path: fileURLToPath(new URL('languages-' + locale + '.png', output)), animations: 'disabled', fullPage: true });
+        await verifyTokenHelp(page, locale, output);
         await languages.last().press('Space');
         await input.press('Enter');
         await inspector.locator('[data-kind=folded]').waitFor();
         assert.deepEqual(await inspector.locator('[data-kind=folded] .token').allTextContents(),
           ['books', 'musee', 'quran', 'مصحف']);
+        await verifyFilters([['decimal_digit', 'decimal-digit'], ['arabic_normalization', 'normalization'],
+          ['english_normalization', 'lowercase'], ['asciifolding', 'asciifolding'],
+          ['english_stop', 'stop'], ['english_keywords', 'keyword-marker'], ['english_stemmer', 'stemmer']]);
+        await auditScreen(page, 'languages-english', locale);
         console.log(locale, 'D13 keyboard navigation, RTL order, isolated field paths, Arabic and English tokens passed');
         await page.setViewportSize({ width: 1280, height: 980 });
         await main.locator('.sections button').nth(2).press('Enter');

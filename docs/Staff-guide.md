@@ -67,6 +67,8 @@ If a field is missing, private or incompatible, ask the administrator to check t
 
 Choose **Arabic** or **English**, enter sample text and select **Analyze**. This tests how search reads text. The chosen language is independent of the menus. A **token** is a piece of text used for matching. Position **#0** is the first one.
 
+Choose [**Help** beside **OpenSearch tokens**](images/token-help-en.png) for examples of each row and an explanation of the numbers below the tokens. You can open Help before running a sample or while editing a draft. Press **Esc** to return to the inspector.
+
 | Row | What to look for with the usual settings |
 | --- | --- |
 | Original | The text as entered. The catalog spelling stays intact. |
@@ -74,9 +76,14 @@ Choose **Arabic** or **English**, enter sample text and select **Analyze**. This
 | Transliteration | In English, accent and spelling variations can match. Try **Musée Qurʾān** and look for **musee quran**. This does not translate a phrase. |
 | Stemmed | Search shortens words to match related forms. For example, **الكتب** can become **كتب**. |
 
-**Normalize Arabic letters and marks** and **Fold Latin accents** change matching across the catalog. **Protected terms** skips shortening for listed words in that language. Enter one word per line, up to 100 different words per language, each up to 64 characters. Protection still allows normalization.
+**Arabic** and **English** also select the filters you can edit. The panels keep your changes as you switch. **Save draft** and **Reset** apply to both languages. Select an underlined code to open the OpenSearch documentation in a new tab.
 
-**Analyze disabled after an edit?** Reset to inspect the active settings, or save and submit the change. Give the draft link to the search operator for **Build preview index**. This prepares a separate searchable copy. Reopen the link when ready and repeat the same test. If you protected **الكتب**, check that the stemmed row now keeps **الكتب**.
+- Choose digit conversion and Arabic normalization separately in each language. The English panel includes Arabic normalization for mixed text.
+- **Normalize English** switches lowercasing and accent folding together. In the transliteration row, **Musée** becomes **musee** when both are on. Turn off only **Fold Latin accents** to get **musée**. Turn off **Normalize English** to keep **Musée**.
+- Stop words such as **في** and **the** can be removed from the **Stemmed** row. The other rows keep them.
+- **Protected terms** prevents shortening when the keyword filter and stemmer are both on. Enter one word per line, up to 100 different words per language, each up to 64 characters. Turning either switch off keeps the list. Protection still allows normalization and stop word removal.
+
+**Analyze disabled after an edit?** Reset to inspect the active settings, or select **Save draft** below the filters. If a rebuild is required, submit the change and give the draft link to the search operator for **Build preview index**. This prepares a separate searchable copy. Reopen the link when ready and repeat the same test. If you protected **الكتب**, check that the stemmed row now keeps **الكتب**.
 
 ## Vocabulary
 

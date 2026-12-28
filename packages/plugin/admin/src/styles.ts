@@ -219,9 +219,9 @@ export const Screen = styled.div`
   .vocabulary .ruleSave {display:grid;gap:8px;padding:0 20px 20px;text-align:center}
   .vocabulary .switch {border-bottom:0;border-top:1px solid var(--rule);padding-bottom:0}
   .vocabulary .intro.link {gap:5px}
-  .vocabulary .vocabularyHelp {display:flex;align-items:center;gap:5px;padding:4px 8px;border:0;border-radius:6px;
+  .editor .helpTrigger {display:flex;align-items:center;gap:5px;padding:4px 8px;border:0;border-radius:6px;
     background:#e9f4f0;color:var(--teal);font-size:13px;font-weight:600}
-  .vocabulary .vocabularyHelp:hover {background:#d7ede6}
+  .editor .helpTrigger:hover {background:#d7ede6}
   .vocabulary .remove {color:#a0392d}
   .vocabulary .example p {font-size:13px;color:var(--sub);line-height:1.6}
   .vocabulary .sources ol {max-height:300px;overflow:auto}
@@ -233,7 +233,8 @@ export const Screen = styled.div`
     padding:10px 14px;margin-top:10px;color:#115954}
   .vocabulary .addition .row {font-weight:600;font-size:16px}
   .vocabulary .explain {margin-top:18px}
-  .analysisLayout {display:grid;grid-template-columns:minmax(0,1.8fr) minmax(320px,1fr);align-items:start;gap:22px;margin-top:22px}
+  .analysisLayout {display:grid;grid-template-columns:minmax(0,1.6fr) minmax(340px,1fr);align-items:start;gap:22px;margin-top:22px}
+  .analysisExamples {min-width:0}
   .analysisLayout .empty {border:none}
   .lane {padding:15px 20px;border-bottom:1px solid var(--rule)}
   .lane ol,.wordLists {display:flex;gap:10px;margin-top:10px}
@@ -244,8 +245,9 @@ export const Screen = styled.div`
   .lane[data-kind=exact] .token {background:#fff5dc;border-color:#f3dfb2;color:#664b19}
   .footnote,.analysisLayout p {color:var(--sub);font-size:13px;line-height:1.55}
   .footnote {padding:15px 20px}
-  .inspector .settings {padding-top:0}
-  .inspector h4 {margin:17px 0 5px;font-size:15px}
+  .inspector .settings {padding-block:0}
+  .inspector .termProtection {margin-top:20px;padding:18px 20px}
+  .termProtection p {margin-top:6px}
   .wordLists label {min-width:0;flex:1}
   .wordLists textarea {display:block;background:white;color:var(--ink);border:1px solid #b5c8c9;
     width:100%;line-height:1.5;font-family:inherit;font-size:15px;
@@ -294,6 +296,14 @@ export const Screen = styled.div`
     width:38px;height:22px;background:#a5b1b4;border:none;border-radius:18px;padding:3px}
   .switch input:checked {background:var(--teal);justify-content:flex-end}
   .switch input:before {content:"";display:block;width:16px;height:16px;border-radius:50%;background:white}
+  .inspector .switch {align-items:center;justify-content:space-between;gap:12px;padding-block:10px;cursor:default}
+  .inspector .switch:last-child {border-bottom:0}
+  .inspector .switch input {flex-shrink:0}
+  .inspector .switch label {font-size:14px}
+  .inspector .settings:enabled label {cursor:pointer}
+  .inspector .switch a {display:inline-flex;align-items:center;gap:5px;color:var(--teal);text-decoration:underline;
+    text-underline-offset:3px;min-height:24px}
+  .inspector .switch svg {width:12px;height:12px;fill:currentColor}
   .binding {display:grid;gap:8px;background:#f3f7f7;padding:13px;border-radius:7px;font-size:12px;color:var(--sub)}
   .binding div {display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
   .binding bdi {overflow-wrap:anywhere}

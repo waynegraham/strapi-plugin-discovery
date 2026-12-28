@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Search } from '@strapi/icons';
+import { ExternalLink, Search } from '@strapi/icons';
 import { useSearchParams } from 'react-router-dom';
 import { useFetchClient } from '@strapi/strapi/admin';
 import type { Analysis, LanguageInfo } from '../../server/src/api/languages';
 import type { Label } from './Overview';
 import { Ornament } from './Playground';
 import { DraftNotice } from './Drafts';
+import { TokenHelp } from './TokenHelp';
 
-type Props = { label: Label; edit: boolean; operate: boolean };
 type Language = 'ar' | 'en';
+type Props = { label: Label; locale: Language; edit: boolean; operate: boolean };
 const samples = { ar: 'أَوْقَــاف الكتب على علي ١٢٣', en: 'Books Musée Qurʾān مُصْحَف' };
 const names = { ar: 'discovery.arabic', en: 'discovery.english' } as const;
-const options = ['normalizeArabic', 'foldAccents'] as const;
 const locales = ['ar', 'en'] as const;
 const split = (text: string) => text.split('\n').map(s => s.trim()).filter(Boolean);
 type Problem = 'discovery.analysisFailed' | 'discovery.stale' | 'discovery.limited' | 'discovery.invalidWords';
@@ -19,6 +19,57 @@ function problem(error: unknown): Problem {
   const status = (error as { status?: number })?.status;
   return status === 409 ? 'discovery.stale' : status === 400 ? 'discovery.invalidWords'
     : status === 429 ? 'discovery.limited' : 'discovery.analysisFailed';
+}
+
+type Settings = LanguageInfo['analysis'];
+function Filters({ label, language, settings, update }: {
+  label: Label; language: Language; settings: Settings; update: (value: Settings) => void;
+}) {
+  const prefix = language === 'ar' ? 'arabic' : 'english';
+  const { en } = settings;
+  const filters = settings[language];
+  const rows = [
+    ['decimalDigit', 'decimal_digit', 'decimal-digit'],
+    ['normalizeArabic', 'arabic_normalization', 'normalization'],
+    ['normalizeEnglish', 'english_normalization', 'lowercase'],
+    ['foldAccents', 'asciifolding', 'asciifolding'],
+    ['stop', prefix + '_stop', 'stop'],
+    ['keywords', prefix + '_keywords', 'keyword-marker'],
+    ['stemmer', prefix + '_stemmer', 'stemmer'],
+  ] as const;
+  function toggle(key: keyof Settings['en'], checked: boolean) {
+    if (key === 'normalizeEnglish') {
+      update({ ...settings, en: { ...en, normalizeEnglish: checked, foldAccents: checked } });
+    } else if (key === 'foldAccents') {
+      update({ ...settings, en: { ...en, foldAccents: checked } });
+    } else {
+      update({ ...settings, [language]: { ...filters, [key]: checked } });
+    }
+  }
+  return <>
+    {rows.map(([key, code, path]) => {
+      const englishOnly = key === 'normalizeEnglish' || key === 'foldAccents';
+      if (englishOnly && language !== 'en') return null;
+      const checked = englishOnly ? en[key] : filters[key];
+      const id = 'discovery-' + code;
+      return <div className="switch" key={code}>
+        <div>
+          <label id={id + '-label'} htmlFor={id}>{label(language === 'en' && key === 'normalizeArabic'
+            ? 'discovery.filter.mixedArabic' : `discovery.filter.${key}`)}</label>
+          <a href={`https://docs.opensearch.org/latest/analyzers/token-filters/${path}/`}
+            target="_blank" rel="noopener noreferrer" title={label('discovery.filterDocs')}>
+            <bdi id={id + '-code'} dir="ltr" className="code">{code}</bdi><ExternalLink aria-hidden />
+          </a>
+          {key === 'normalizeEnglish' && <p id={id + '-hint'}>{label('discovery.englishHint')}</p>}
+        </div>
+        <input type="checkbox" role="switch" id={id} checked={checked}
+          aria-labelledby={id + '-label ' + id + '-code'}
+          aria-describedby={key === 'normalizeEnglish' ? id + '-hint' : undefined}
+          disabled={key === 'foldAccents' && !en.normalizeEnglish}
+          onChange={event => toggle(key, event.target.checked)} />
+      </div>;
+    })}
+  </>;
 }
 
 export function Languages(props: Props) {
@@ -53,7 +104,7 @@ export function Languages(props: Props) {
     select={value => { if (text === samples[language]) type(samples[value]); select(value); }} />;
 }
 
-function Inspector({ info, open, label, edit, operate, language, select, text, type }: Props & {
+function Inspector({ info, open, label, locale, edit, operate, language, select, text, type }: Props & {
   info: LanguageInfo; open: (draft?: string) => void; text: string; type: (value: string) => void;
   language: Language; select: (value: Language) => void;
 }) {
@@ -130,43 +181,47 @@ function Inspector({ info, open, label, edit, operate, language, select, text, t
     {revision && <DraftNotice label={label} view="languages" id={revision} submitted={submitted}
       needsBuild={!ready} back={() => open()} />}
     <div className="analysisLayout">
-      <section className="panel" aria-live="polite">
-        <div className="bar row"><h3>{label('discovery.engineTokens')}</h3>
-          <span className="pill">{label(names[language])}</span></div>
-        {!result ? <div className="empty"><p>{label(blocked ? 'discovery.needsBuild' : busy
-          ? 'discovery.fieldWait' : 'discovery.runHint')}</p></div>
-          : result.groups.map(group => <div key={group.kind} className="lane" data-kind={group.kind}>
-            <div className="row"><strong>{label(`discovery.${group.kind}`)}</strong>
-              <bdi className="code" dir="ltr">{group.field}</bdi></div>
-            <ol>{group.tokens.map((token, i) => <li key={i}>
-              <bdi className="token">{token.token}</bdi>
-              {group.kind !== 'exact' && <small><bdi dir="ltr">#{token.position}</bdi> · <bdi>{token.original}</bdi></small>}
-            </li>)}</ol>
-            {!group.tokens.length && <small>{label('discovery.noTokens')}</small>}
-          </div>)}
-        {result && <p className="footnote">{label('discovery.positionHint')}</p>}
-      </section>
-      <section className="panel">
-        <div className="bar row"><h3>{label('discovery.settings')}</h3>
-          {canEdit ? <button className="link" disabled={busy} onClick={() => open()}>{label('discovery.discard')}</button>
-            : <small>{label('discovery.previewOnly')}</small>}</div>
-        <fieldset className="settings" disabled={!canEdit || busy}>
-          {options.map(key => <label key={key} className="switch row">
-            {label(key === 'normalizeArabic' ? 'discovery.normalizeArabic' : 'discovery.foldAccents')}
-            <input type="checkbox" role="switch" checked={settings[key]}
-              onChange={e => { clear(); set({ ...settings, [key]: e.target.checked }); }} />
-          </label>)}
-          <h4>{label('discovery.protected')}</h4>
+      <div className="analysisExamples">
+        <section className="panel" aria-live="polite">
+          <div className="bar row">
+            <div className="intro"><h3>{label('discovery.engineTokens')}</h3>
+              <TokenHelp label={label} locale={locale} /></div>
+            <span className="pill">{label(names[language])}</span></div>
+          {!result ? <div className="empty"><p>{label(dirty ? 'discovery.unsavedFilters' : !ready ? 'discovery.needsBuild' : busy
+            ? 'discovery.fieldWait' : 'discovery.runHint')}</p></div>
+            : result.groups.map(group => <div key={group.kind} className="lane" data-kind={group.kind}>
+              <div className="row"><strong>{label(`discovery.${group.kind}`)}</strong>
+                <bdi className="code" dir="ltr">{group.field}</bdi></div>
+              <ol>{group.tokens.map((token, i) => <li key={i}>
+                <bdi className="token">{token.token}</bdi>
+                {group.kind !== 'exact' && <small><bdi dir="ltr">#{token.position}</bdi> · <bdi>{token.original}</bdi></small>}
+              </li>)}</ol>
+              {!group.tokens.length && <small>{label('discovery.noTokens')}</small>}
+            </div>)}
+          {result && <p className="footnote">{label('discovery.positionHint')}</p>}
+        </section>
+        <fieldset className="panel termProtection" disabled={!canEdit || busy} aria-labelledby="protected-title">
+          <h3 id="protected-title">{label('discovery.protected')}</h3>
           <p>{label('discovery.termHint')}</p>
           <div className="wordLists">{locales.map(lang => <label key={lang}>{label(names[lang])}
+            {(!settings[lang].keywords || !settings[lang].stemmer) && <small> · {label('discovery.protectionOff')}</small>}
             <textarea lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} rows={3} value={words[lang]}
               placeholder={label('discovery.noneProtected')} onChange={e => {
                 clear(); change({ ...words, [lang]: e.target.value });
               }} />
           </label>)}</div>
         </fieldset>
+      </div>
+      <section className="panel">
+        <div className="bar row"><h3 id="filters-title">{label(language === 'ar'
+          ? 'discovery.arabicFilters' : 'discovery.englishFilters')}</h3>
+          {canEdit ? <button className="link" disabled={busy} onClick={() => open()}>{label('discovery.discard')}</button>
+            : <small>{label('discovery.previewOnly')}</small>}</div>
+        <fieldset className="settings" disabled={!canEdit || busy} aria-labelledby="filters-title">
+          <Filters label={label} language={language} settings={settings} update={value => { clear(); set(value); }} />
+        </fieldset>
         <div className="impact">
-          <p>{label(blocked ? 'discovery.rebuild' : revision ? 'discovery.compatible' : 'discovery.rebuildHint')}</p>
+          <p>{label(!ready ? 'discovery.rebuild' : revision ? 'discovery.compatible' : 'discovery.rebuildHint')}</p>
           {canEdit && <button className="apply" disabled={busy || !dirty} onClick={save}>{label('discovery.save')}</button>}
           {revision && !submitted && edit && <button className="apply" disabled={busy} onClick={submit}>
             {label('discovery.submitDraft')}</button>}

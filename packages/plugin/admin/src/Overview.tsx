@@ -89,7 +89,8 @@ export default function Overview() {
       </p>}
       {releases ? <Releases label={label} locale={locale} />
         : health ? <Health label={label} locale={locale} operate={!!allowedActions.canOperate} />
-        : languages ? <Languages label={label} edit={allowedActions.canEdit} operate={allowedActions.canOperate} />
+        : languages ? <Languages label={label} locale={locale === 'ar' ? 'ar' : 'en'}
+          edit={allowedActions.canEdit} operate={allowedActions.canOperate} />
         : vocabulary ? <Vocabulary label={label} locale={locale === 'ar' ? 'ar' : 'en'} />
         : profiles ? <Profiles label={label} locale={locale === 'ar' ? 'ar' : 'en'} judge={allowedActions.canJudge} />
         : lab ? <Lab label={label} locale={locale === 'ar' ? 'ar' : 'en'} />

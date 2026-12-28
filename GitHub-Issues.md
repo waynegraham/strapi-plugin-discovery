@@ -243,6 +243,8 @@ Show engine tokens, protected terms, normalization options and rebuild impact.
 
 - [x] Arabic tokens match engine output and original forms remain visible.
 - [x] Unbuilt analyzer draft cannot preview against incompatible generation.
+- [x] Configure [per-language filters](docs/D13.md#analysis-rules) in one draft with OpenSearch links, combined English normalization and separate accent control. Preserve existing fingerprints and revision digests.
+- [x] Explain token rows, positions and filter effects in [English and Arabic help](docs/D13.md#understanding-tokens). Verify keyboard access, RTL examples and focus return.
 - [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
 See the [D13 guide, screenshots and results](docs/D13.md), [engine comparisons](tests/languages.mjs), [worker checks](tests/compat/rebuild.mjs) and [browser tests](tests/browser.mjs).

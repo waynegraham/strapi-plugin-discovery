@@ -1,17 +1,32 @@
 import { createHash } from 'node:crypto';
 import type { API } from '@opensearch-project/opensearch';
 import { z } from 'zod';
-import { defaults, languageSettings, type LanguageSettings } from './languages';
+import { defaults, languageOptions, languageSettings, type LanguageSettings } from './languages';
 
 // Bump for any change to fields or tokenization. Never update an installed version.
 const version = 1;
 export const namespace = z.string().max(96).regex(/^discovery-[a-z0-9]+(?:-[a-z0-9]+)*$/);
 
 function analysis(options: LanguageSettings) {
-  // Arabic runs in mixed English text should behave like those in Arabic fields.
-  const normalized = ['lowercase', 'decimal_digit', ...(options.normalizeArabic ? ['arabic_normalization'] : [])];
-  const folded = [...normalized, ...(options.foldAccents ? ['asciifolding'] : [])];
-  const { ar, en } = options.protected;
+  const settings = languageOptions(options);
+  const { ar, en } = settings;
+  const keepAr = ar.keywords && ar.stemmer && settings.protected.ar.length > 0;
+  const keepEn = en.keywords && en.stemmer && settings.protected.en.length > 0;
+  // Stop words are matched before normalization on the recall fields only.
+  // Keep original words available to phrase matching, names and exact lookups.
+  function chain(lang: 'ar' | 'en', field: 'normalized' | 'folded' | 'stemmed') {
+    const filters = settings[lang];
+    const stemmed = field === 'stemmed';
+    const names: string[] = [];
+    if (stemmed && (lang === 'ar' ? keepAr : keepEn)) names.push(lang + '_keep');
+    if (lang === 'ar' || en.normalizeEnglish) names.push('lowercase');
+    if (filters.decimalDigit) names.push('decimal_digit');
+    if (stemmed && filters.stop) names.push(lang + '_stop');
+    if (filters.normalizeArabic) names.push('arabic_normalization');
+    if (lang === 'en' && field !== 'normalized' && en.foldAccents) names.push('asciifolding');
+    if (stemmed && filters.stemmer) names.push(lang + '_stem');
+    return names;
+  }
   const marker = (terms: string[]) => ({
     type: 'keyword_marker' as const, ignore_case: true, keywords: terms.map(term => term.toLowerCase()).sort(),
   });
@@ -28,15 +43,17 @@ function analysis(options: LanguageSettings) {
     filter: {
       ar_stem: { type: 'stemmer' as const, language: 'arabic' as const },
       en_stem: { type: 'stemmer' as const, language: 'english' as const },
-      ...(ar.length && { ar_keep: marker(ar) }),
-      ...(en.length && { en_keep: marker(en) }),
+      ...(keepAr && { ar_keep: marker(settings.protected.ar) }),
+      ...(keepEn && { en_keep: marker(settings.protected.en) }),
+      ...(ar.stop && { ar_stop: { type: 'stop' as const, stopwords: '_arabic_' } }),
+      ...(en.stop && { en_stop: { type: 'stop' as const, stopwords: '_english_', ignore_case: true } }),
     },
     analyzer: {
-      ar_normalized: standard(normalized),
-      ar_stemmed: standard([...(ar.length ? ['ar_keep'] : []), ...normalized, 'ar_stem']),
-      en_normalized: standard(normalized),
-      en_folded: standard(folded, ['transliteration']),
-      en_stemmed: standard([...(en.length ? ['en_keep'] : []), ...folded, 'en_stem'], ['transliteration']),
+      ar_normalized: standard(chain('ar', 'normalized')),
+      ar_stemmed: standard(chain('ar', 'stemmed')),
+      en_normalized: standard(chain('en', 'normalized')),
+      en_folded: standard(chain('en', 'folded'), ['transliteration']),
+      en_stemmed: standard(chain('en', 'stemmed'), ['transliteration']),
     },
     normalizer: {
       code: { type: 'custom' as const, filter: ['lowercase', 'decimal_digit'] },
