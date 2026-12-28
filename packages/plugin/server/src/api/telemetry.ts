@@ -7,9 +7,10 @@ type Sample = { at: number; ms: number; outcome: Outcome };
 
 // Only the eight validated language/mode combinations can enter this buffer.
 // No request, response, exception, identity or release identifiers are retained.
-export function telemetry() {
+export function telemetry(aggregate: (locale: Locale, mode: Mode, elapsed: number, outcome: Outcome) => void) {
   const groups = new Map<string, { locale: Locale; mode: Mode; samples: Sample[] }>();
   function record(locale: Locale, mode: Mode, elapsed: number, outcome: Outcome) {
+    aggregate(locale, mode, elapsed, outcome);
     const id = locale + mode;
     const group = groups.get(id) ?? { locale, mode, samples: [] as Sample[] };
     group.samples.push({ at: Date.now(), ms: Math.ceil(elapsed), outcome });

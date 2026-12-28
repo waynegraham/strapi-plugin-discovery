@@ -15,8 +15,8 @@ export const proposed = z.strictObject({
 export async function inspect(strapi: Core.Strapi) {
   const plugin = strapi.plugin('discovery');
   const sync = plugin.service<ReturnType<typeof publicationSync>>('publicationSync');
-  const active = sync.enabled() ? await sync.release() : undefined;
-  const available = paths(strapi, !active);
+  const active = sync.hasReleases() ? await sync.release() : undefined;
+  const available = paths(strapi, !sync.enabled());
   if (!active) {
     const release = plugin.service<ReturnType<typeof catalogSearch>>('catalogSearch').snapshotRelease();
     if (!release) return null;
@@ -24,7 +24,7 @@ export async function inspect(strapi: Core.Strapi) {
   }
   const config: Editable = active.config.schemaVersion === 2 ? active.config
     : { ...active.config, schemaVersion: 2, facets: upgrade(active.config.facets, available) };
-  return { sources: sources(strapi), release: 'r' + active.epoch, paths: available, facets: config.facets,
+  return { sources: sync.enabled() ? sources(strapi) : [], release: 'r' + active.epoch, paths: available, facets: config.facets,
     draft: { parent: active.revisionId, epoch: active.epoch, config } };
 }
 

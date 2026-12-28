@@ -45,6 +45,51 @@ async function withServer(tls, run) {
 }
 
 const trusted = certificate('127.0.0.1');
+await withServer(trusted, async ({ endpoint, headers }) => {
+  const prefix = 'discovery-sandbox';
+  for (const purpose of ['READ', 'INDEX']) for (const key of ['USERNAME', 'PASSWORD']) {
+    const suffix = purpose + '_' + key;
+    process.env['DISCOVERY_PROFILE_SANDBOX_' + suffix] = process.env['DISCOVERY_' + suffix];
+  }
+  process.env.DISCOVERY_PROFILE_SANDBOX_CA_PEM = trusted.cert;
+  const connections = [{ id: 'sandbox', endpoint }, { id: 'other', endpoint }];
+  let entry = null;
+  const client = (changes = {}) => plugin.services.connection({ strapi: {
+    plugin: () => ({ config: () => ({ connections, setupPrefix: prefix, ...changes }) }),
+    store: () => ({ get: async () => entry, set: async ({ value }) => { entry = value; } }),
+    db: { transaction: run => run({ trx: { raw: async () => ({ rows: [{ name: null }] }) } }) },
+  } });
+  const setup = client();
+  const reader = client({ sync: { prefix, generation: 'g1' }, setupPrefix: undefined });
+  try {
+    await setup.initialize();
+    assert.equal(await setup.status(), 'unconfigured');
+    assert.equal((await setup.check('other')).read, 'unconfigured');
+    assert.equal(headers.length, 0);
+    const candidate = setup.setupClients('sandbox');
+    assert.ok(candidate.reader && candidate.indexer && candidate.reader !== candidate.indexer);
+    assert.equal(setup.readClient(), null);
+    assert.throws(() => setup.setupClients('unlisted'));
+    const checks = await setup.check('sandbox');
+    assert.equal(checks.read, 'connected');
+    assert.equal(checks.indexing, 'connected');
+    assert.equal(await setup.bind('sandbox', 'admin:1'), true);
+    assert.equal(await setup.bind('other', 'admin:2'), false);
+    assert.equal(entry.actor, 'admin:1');
+    assert.throws(() => setup.setupClients('other'));
+    assert.ok(!JSON.stringify(entry).includes(endpoint));
+    await reader.initialize();
+    assert.equal(await reader.status(), 'connected');
+    assert.equal(headers.at(-1), read);
+    assert.equal(await reader.bind('other', 'admin:3'), false);
+    const changed = client({ connections: [{ id: 'sandbox', endpoint: 'https://changed.invalid' }] });
+    await assert.rejects(changed.initialize(), /binding/);
+  } finally {
+    await setup.close();
+    await reader.close();
+  }
+});
+
 await withServer(trusted, async ({ server, headers, service, endpoint }) => {
   assert.equal(await service().status(), 'unavailable');
   assert.equal(headers.length, 0);

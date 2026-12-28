@@ -20,8 +20,9 @@ Open **Discovery** in the Strapi sidebar. A **Work** is one catalog record. Disc
 
 ## Before you start
 
-- **Published Works** means you are searching the published catalog connected to this installation. The public website may use a different search. **Restored snapshot** means a copy taken at an earlier time. Changes in its Content Manager stay local and will not appear in those results.
-- **Preview only** means you can inspect or try the available controls. On a snapshot, settings reset when you leave. Lab grades can still be saved separately. An already saved language draft also shows read-only settings.
+- **Published Works** means you are searching the published catalog connected to this installation. The public website may use a different search. **Restored snapshot** means a copy taken at an earlier time. Editing a Work in this copy leaves search results unchanged.
+- **Local search** on [port 1339](D01b.md#try-synonyms-on-port-1339) lets you save drafts, import term groups and compare a release against the restored Works. Activation and rollback change only this viewer.
+- **Preview only** means you can inspect or try the available controls. Unsaved settings reset when you leave. Lab grades can still be saved separately. An already saved language draft also shows read-only settings.
 - **Missing a screen?** Everyone needs **View Discovery** for the playground, language inspection and Health. Ask your Strapi administrator about adding **Edit search drafts** for settings or **Judge search results** for the Lab. Administrators can check these under **Settings → Administration Panel → Roles**. Publishing and operating search each require separate permission.
 - Change the **interface language** in your Strapi profile. The layout reads right to left in Arabic. Copy Latin codes as shown. Use Tab and Shift+Tab to move, Space to tick a box, arrow keys to change a selection and Enter to activate a button.
 
@@ -88,7 +89,13 @@ Use a rule when someone might search for the same thing under another name. An *
 3. After reviewing the rule, switch on **Approve this rule**. Enter **Persian Folio** under **Test query** and select **Preview expansions**. Look for **ورقة** under **Added terms**. Test **ورقة** alone and look for **Folio**. Try an unrelated term too.
 4. Editing the rule clears approval. Review it again. **Remove** drops the selected rule from the proposal. Remove the practice rule before saving any real changes. Approval enables a rule in the preview. A separate release changes active search.
 
-Use **Related** for a one-way association in titles or descriptions, with a review note. For **Authority alias** or **Historical name**, choose the kind of linked record, such as Institution. Ask the catalog manager for that record’s Strapi **Authority document ID**. A Work code will not identify the institution. Historical names also require a note. Confirm the expected Work in the Lab, since seeing an ID in the preview only confirms the rule fired.
+Use **Related** for a one-way association in titles or descriptions, with a review note. For **Authority alias** or **Historical name**, choose the kind of linked record, such as Institution. [Search by name or full authority ID](AuthorityPicker.md), compare IDs when labels match and press Enter on the right record. A Work code identifies the Work itself. Changing scope clears the target. **Linked to an eligible Work** confirms the record can match. **Added terms** shows the expansion. Retest in the Lab and add a note for historical names.
+
+[Choose an authority](images/authority-en.png) · [Check a selected record](images/authority-selected-en.png)
+
+To propose new groups, select **Import term groups** and preview a [CSV or JSON file](VocabularyImport.md). Review **Ready** and **Skipped**. A related or ambiguous term holds back the whole group. **Create drafts** creates every ready group, including those hidden by filters. Review them in Content Manager. You need separate permission to publish the groups.
+
+[See the file review](images/vocabulary-import-en.png)
 
 **Load published groups** replaces the proposed term groups with a copy of the published groups, keeping manual rules separate. Review the groups before saving. Later changes need another import. Rules add at most eight alternatives. Added words cannot trigger another rule. For duplicate or cycle warnings, check for overlapping groups and rules that lead back to the starting word.
 
@@ -106,9 +113,11 @@ This preview uses **Keyword**. To test **Fusion preset**, choose **Compare in La
 
 ## Save and submit a draft
 
-1. Check the preview in the editor you changed. **Save draft** keeps a fixed copy. **Copy the link on the long ID beside Draft saved** before leaving. The browser address may still point to the ordinary editor. Keep a separate link for each saved version. Changes in different screens do not automatically combine.
-2. Reopen that link to verify the settings. The author chooses **Submit for review** and checks for **Submitted for review**. Share the link directly with the reviewer through your team’s usual channel. Include what changed, an example in each language and what should stay the same.
-3. A publisher handles activation and reversal separately. There is no publish button in these screens. **Saving, submitting and grading leave active search unchanged.** After the publisher confirms activation, repeat the checks in Search playground.
+1. **Save draft** creates a fixed copy and updates the browser address. Bookmark it or choose **Copy draft link**. **Copy draft ID** gives you the full identifier. Edits in different screens do not automatically combine.
+2. The author chooses **Submit for review**. Use **Copy review link** to share the change with a reviewer or publisher through your team’s usual channel. Include an example in each language and what should stay the same. Discovery sends no notification. An operator must build a preview for changes to language analysis.
+3. Open [Releases](Releases.md) to find submitted and unsubmitted drafts and compare them with current settings. **Saving, submitting and grading leave active search unchanged.** A publisher must confirm activation or rollback with a reason. Repeat the checks in Search playground after activation.
+
+[See the draft handoff](images/handoff-en.png) · [See the publisher review](images/releases-en.png)
 
 Example handoff — “I moved Theme above Institution. Please check both labels in the linked draft. The same Works should appear when browsing in English and Arabic.”
 
@@ -118,7 +127,7 @@ If the release changed, keep your notes, reload active settings and check what c
 
 [See a graded comparison](images/lab-en.png) · [See Hybrid results](images/d24-fusion-en.png)
 
-1. Enter a search. **Active profile** uses current keyword settings. **Trial** deliberately favors descriptions. **Default weights** uses the starting settings. **From Relevance** carries your experiment. For **Saved draft**, paste the full **Draft UUID** (the long ID from the saved link, without the rest of the address). Short codes on results identify the comparison settings.
+1. Enter a search. **Active profile** uses current keyword settings. **Trial** deliberately favors descriptions. **Default weights** uses the starting settings. **From Relevance** carries your experiment. For **Saved draft**, pick a submitted or unsubmitted revision by change, date and author, or paste the full ID. Short codes on results identify the comparison settings.
 2. Select the draft search mode. Tick **Shuffle & hide ranks** before **Compare** to judge without seeing order. Otherwise compare the first ten, or select **Top 20**. An up arrow means a Work rose. **New** means absent from the active top 20. In Hybrid, each line shows how much one method contributed. A dash for rank means that method missed the Work.
 3. Grade how well each Work answers the search. A grade applies to that Work in both lists. **0** irrelevant · **1** marginal · **2** relevant · **3** highly relevant. Leave it blank if undecided. Choose **Save grades** and wait for **Grades saved**. **Reset** discards unsaved grades.
 4. Choose **Evaluate**. For a batch, use **Download template** or request a prepared query file from the study organizer. **Import query set** accepts JSON files up to 900 KB. Compare and save each query using the same account. Evaluate includes all development queries, even ungraded ones. Reserved blind tests stay separate. **Export JSON** downloads a summary to share privately.
@@ -144,8 +153,10 @@ Read **Active → Draft**. If recall stays at 1 but MRR drops from 1 to 0.5 for 
 | Index coverage / With vectors | A bilingual Work counts in both language rows. Vectors help match meaning. **Vectors disabled** is normal for keyword-only search. |
 | Worker queues | **Pending** counts waiting updates. **Oldest** is their age in seconds. Refresh later. Report a growing delay or **Quarantined** jobs, which need operator attention. |
 | Drift at last scan | Differences at the last completed check. A dash can mean no check yet. Report **Repeated drift**. A previous count can remain after repairs. |
-| Public search | Recent requests on this server over 15 minutes, excluding staff previews. **P95 (ms)** means 95% finished within that time. Errors are failed requests, fallbacks switched to keywords and restarts required a new first page. |
+| Public search | Public requests over 15 minutes across reporting servers, excluding staff previews. Shared **P95 (ms)** estimates the time within which 95% finished. Errors are failed requests, fallbacks switched to keywords and restarts required a new first page. |
 | Index rebuilds | Progress preparing a replacement searchable copy. **Copy complete** does not mean the copy is active. |
+
+[Worker signals and zero-result trends](images/monitoring-en.png) help identify slow updates and changes in the share of searches that found nothing. Compare the latest 24 hours with the previous 24 hours. Check sample sizes and errors before adjusting ranking. **Export traffic and trends** saves aggregate figures without search terms. Report a missing worker signal to the operator.
 
 Leave **Scan and repair**, **Retry** beside a failed job, **Stage rebuild** and **Copy next batch** to the search operator. These start work. **Action recorded** acknowledges the request. The operator checks completion separately.
 
@@ -153,7 +164,8 @@ Leave **Scan and repair**, **Retry** beside a failed job, **Stage rebuild** and 
 
 - **No Works found?** Clear filters, try the full code, check the source badge and confirm that the Work and expected title are published. After a recent change, check Health.
 - **Results changed or expired?** Choose **Try again** to restart at page one. In the Lab, compare again and verify grades before saving. For too many searches, wait a minute.
-- **Unavailable, Not configured or no ready index?** Use **Check again**. If it persists, contact the search operator. Any setup commands shown are for the technical team.
+- **Read connection unavailable?** Choose **Check again**. **Connected** confirms only the read connection. If the catalog is still preparing, wait briefly and retry the search. If either problem persists, report the time, screen and language to the operator. [See the messages](images/help-en.png).
+- **Semantic search unavailable?** Choose **Keyword** and compare again. A hybrid fallback warning means that comparison used keyword results. Report persistent warnings with the language and mode.
 - **Private or withdrawn material visible?** Stop the test and immediately alert the publisher and operator privately. Avoid circulating the content or screenshots.
 
 For ordinary problems include the screen, time, source badge, language, mode, filters, a safe example and what you expected versus what happened. Keep draft links and reports within the authorized team.

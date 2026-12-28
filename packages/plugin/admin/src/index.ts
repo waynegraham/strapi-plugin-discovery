@@ -12,6 +12,15 @@ const plugin: StrapiApp['appPlugins'][string] = {
       Component: () => import('./Overview'),
       permissions: [{ action: 'plugin::discovery.view', subject: null }],
     });
+    app.addSettingsLink({
+      id: 'discovery',
+      intlLabel: { id: 'discovery.name', defaultMessage: en['discovery.name'] },
+    }, {
+      id: 'discovery-connection', to: 'discovery',
+      intlLabel: { id: 'discovery.setup', defaultMessage: en['discovery.setup'] },
+      Component: () => import('./Setup'),
+      permissions: ['view', 'operate'].map(action => ({ action: 'plugin::discovery.' + action, subject: null })),
+    });
     app.registerPlugin({ id: 'discovery', name: 'Discovery' });
   },
   async registerTrads({ locales }) {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { testVocabularyImport } from './vocabulary-import.mjs';
 
 export async function testVocabulary(app, origin, client, admin, search) {
   const plugin = app.plugin('discovery');
@@ -18,6 +19,7 @@ export async function testVocabulary(app, origin, client, admin, search) {
   }
   const info = await api('vocabulary');
   assert.equal(info.canImport, true);
+  assert.equal(info.canCreateGroups, true);
   const { parent, epoch, release } = info;
   const groups = app.documents('api::search-term-group.search-term-group');
   const terms = ['Folio', 'ورقة', 'Leaf'].map(text => ({ text }));
@@ -26,6 +28,8 @@ export async function testVocabulary(app, origin, client, admin, search) {
   await groups.create({ data: { label: 'PRIVATE', terms } });
   const imported = await api('vocabulary/groups');
   assert.deepEqual(imported.groups, [{ id: documentId, label: 'Pages', terms: terms.map(t => t.text) }]);
+  await testVocabularyImport(app, origin, admin);
+  assert.deepEqual(await api('vocabulary/groups'), imported);
 
   const institutions = app.documents('api::institution.institution');
   const works = app.documents('api::work.work');

@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { engine, readCatalog } from './platform-index.mjs';
 import { onViewerStop, viewerPort } from './viewer-control.mjs';
+import { prepareTermGroups } from './term-groups.mjs';
 import { uid } from './library.mjs';
 
 // The viewer mirrors the published projection. No API controllers or public routes.
@@ -32,6 +33,8 @@ export function prepareViewer(root, serve) {
   mkdirSync(join(root, 'public/uploads'), { recursive: true });
   for (const path of ['config', 'package.json', 'favicon.png', ...(serve ? ['build'] : [])])
     cpSync(join(host, path), join(root, path), { recursive: true });
+
+  prepareTermGroups(root);
 
   function schema(path, value) {
     const file = join(root, 'src', path);
@@ -138,6 +141,11 @@ export async function seedViewer(app, hash, read) {
   console.log('Verified all Work links and agent credits.');
 }
 
+export function openViewerEditor(app, project, rows) {
+  return app.plugin('discovery').service('catalogSearch')
+    .loadSnapshot(project + '-playground', rows, { localReleases: true });
+}
+
 export async function runViewer(stack, project, hash, expected, serve) {
   const root = join('.local', project);
   prepareViewer(root, serve);
@@ -147,8 +155,11 @@ export async function runViewer(stack, project, hash, expected, serve) {
   if (!port) throw new Error('Expected a loopback viewer database');
   Object.assign(process.env, {
     NODE_ENV: 'production', STRAPI_TELEMETRY_DISABLED: 'true', DISCOVERY_PORT: String(viewerPort),
-    DISCOVERY_PG_PORT: port, DISCOVERY_TEST_SYNC: '0',
+    DISCOVERY_PG_PORT: port, DISCOVERY_TEST_SYNC: '0', DISCOVERY_TEST_SETUP: '0',
   });
+  // An import without a local engine must never inherit a deployment endpoint.
+  delete process.env.DISCOVERY_ENDPOINT;
+  delete process.env.DISCOVERY_EMBEDDING_ORIGIN;
   if (serve) process.env.DISCOVERY_TEST_ENDPOINT = engine(stack);
   else delete process.env.DISCOVERY_TEST_ENDPOINT;
   process.chdir(root);
@@ -161,15 +172,14 @@ export async function runViewer(stack, project, hash, expected, serve) {
       // This copy is derived only from the read-only published projection.
       // Keep Content Manager usable even when the preview is unavailable.
       try {
-        const count = await app.plugin('discovery').service('catalogSearch')
-          .loadSnapshot(project + '-playground', readCatalog(stack, expected));
-        console.log('Verified Search Playground Works:', count);
+        const count = await openViewerEditor(app, project, readCatalog(stack, expected));
+        console.log('Local search editor ready. Verified snapshot Works:', count);
       } catch {
-        console.warn('Search Playground unavailable. Check the published projection and local OpenSearch, then restart.');
+        console.warn('Local search editor unavailable. Check the projection, viewer schema and local OpenSearch, then restart.');
       }
       await app.listen();
       onViewerStop(process.cwd(), () => app.destroy());
-      console.log('Open http://127.0.0.1:1339/admin/plugins/discovery for Search Playground');
+      console.log('Open http://127.0.0.1:1339/admin/plugins/discovery?view=vocabulary for local vocabulary drafts');
       return;
     }
   } catch (error) {

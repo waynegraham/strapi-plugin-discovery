@@ -7,6 +7,7 @@ import type { Grade, QuerySet } from '../../server/src/search-core/evaluation';
 import type { Ranking } from '../../server/src/search-core/ranking';
 import type { Label } from './Overview';
 import { Ornament } from './Playground';
+import { DraftPicker } from './Drafts';
 
 type Props = { label: Label; locale: 'en' | 'ar' };
 type Item = Comparison['active']['items'][number];
@@ -206,6 +207,8 @@ export function Lab({ label, locale }: Props) {
         {mode === 'saved' && <input className="uuid" dir="ltr" value={revision} maxLength={36}
           placeholder={label('discovery.labId')} aria-label={label('discovery.labId')} disabled={busy || !!changes.length}
           onChange={e => { reset(); setId(e.target.value); }} />}
+        {mode === 'saved' && <DraftPicker label={label} locale={locale} revision={revision} disabled={busy || !!changes.length}
+          select={id => { reset(); setId(id); }} />}
       </form>
       <div className="row">
         <label className="hideRanks"><input type="checkbox" checked={pooled} onChange={e => toggle(e.target.checked)} />

@@ -19,7 +19,7 @@ function host() {
     config: { get: () => hidden },
     contentType: uid => schemas[uid] && ({ options: { draftAndPublish: true }, attributes: schemas[uid] }),
     plugin: () => ({ service: () => ({
-      enabled: () => true, release: async () => ({ revisionId: 'example', epoch: 1,
+      enabled: () => true, hasReleases: () => true, release: async () => ({ revisionId: 'example', epoch: 1,
         config: { schemaVersion: 2, facets: [] } }),
     }) }),
   };
@@ -75,7 +75,7 @@ test('custom source policy checks nested types, private attributes, publication 
     config: { get: () => hidden },
     contentType: name => schemas[name] && { kind: 'collectionType', options, attributes: schemas[name] },
     plugin: () => ({ config: key => key === 'facetSources' ? policy : undefined, service: () => ({
-      enabled: () => true, release: async () => ({ epoch: 1, config: { schemaVersion: 2, facets: [] } }),
+      enabled: () => true, hasReleases: () => true, release: async () => ({ epoch: 1, config: { schemaVersion: 2, facets: [] } }),
     }) }),
   };
   const api = plugin.controllers.discovery({ strapi });

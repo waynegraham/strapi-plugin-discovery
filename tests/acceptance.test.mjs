@@ -1,10 +1,41 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { adjudicate, prepare, study, pool } from '../scripts/study.mts';
 import { capture, relevance, performanceReport } from '../scripts/gates.mts';
 import { fixture } from './acceptance/fixture.mjs';
 
 const config = { activeId: 'bm25', draftId: 'rrf', release: 'r2', corpusVersion: 'v1', querySetVersion: 'q1' };
+
+test('D24 requires bilingual rollout screens and reports failures in the new workflows', t => {
+  const cwd = mkdtempSync(join(tmpdir(), 'discovery-scans-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const dir = join(cwd, 'test-results/accessibility');
+  mkdirSync(dir, { recursive: true });
+  const script = fileURLToPath(new URL('../scripts/acceptance.mjs', import.meta.url));
+  const run = () => spawnSync(process.execPath, [script, 'accessibility'], { cwd }).status;
+  const save = row => writeFileSync(join(dir, row.screen + '-' + row.locale + '.json'), JSON.stringify(row));
+  const historical = JSON.parse(readFileSync(new URL('../docs/d24-accessibility.json', import.meta.url), 'utf8'));
+  historical.rows.forEach(save);
+  assert.equal(run(), 1, 'historical scans alone are incomplete');
+  for (const screen of ['setup', 'authority', 'vocabulary-import', 'viewer-import', 'releases']) {
+    for (const locale of ['en', 'ar']) {
+      const violations = screen === 'vocabulary-import' && locale === 'ar'
+        ? [{ id: 'label', impact: 'critical', nodes: 1, elements: ['input'] }] : [];
+      save({ screen, locale, direction: locale === 'ar' ? 'rtl' : 'ltr',
+        version: '4.12.1', passes: 1, violations, incomplete: [] });
+    }
+  }
+  assert.equal(run(), 2);
+  const report = JSON.parse(readFileSync(join(cwd, 'test-results/acceptance/accessibility.json'), 'utf8'));
+  assert.equal(report.rows.length, 32);
+  assert.equal(report.failures, 1);
+});
+
 function sample() {
   const { works, queries } = fixture();
   return {

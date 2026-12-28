@@ -24,7 +24,7 @@ export async function validate(strapi: Core.Strapi, trx: Sql, readers: Map<strin
   const expected = { ar: [] as string[], en: [] as string[] };
   const sampled = new Set<string>();
   for (const [uid, read] of readers) {
-    const ids = [...await publishedIds(strapi, uid)];
+    const ids = catalog.snapshot ? [...catalog.snapshot.records.keys()] : [...await publishedIds(strapi, uid)];
     const rows = await trx(state).where({ generation: catalog.stream, uid }).select('document_id', 'desired');
     const versions = new Map(rows.map(row => [row.document_id, row.desired]));
     const actual = await inventory(client, index, uid, ids);

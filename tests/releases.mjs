@@ -54,6 +54,7 @@ export async function testReleases(app, origin, accounts, search) {
     return data;
   }
   const active = () => admin('view', 'releases');
+  const list = (query = '') => admin('view', 'revisions/list' + query);
   const config = async () => (await fetch(origin + '/api/discovery/config')).json();
   const parent = current => ({ epoch: current.epoch, parent: current.revision });
   const save = (current, changes) => admin('edit', 'revisions', {
@@ -72,6 +73,9 @@ export async function testReleases(app, origin, accounts, search) {
   const base = await active();
   assert.equal(base.epoch, 2);
   await testMigration(app, base.config.mappingHash);
+  assert.deepEqual(await list(), { epoch: base.epoch, reversible: true, items: [], more: false });
+  for (const query of ['state=active', 'page=0', 'page=1.5', 'page=1&page=2', 'page=100000', 'limit=1000', 'stream=other'])
+    await admin('view', 'revisions/list?' + query, undefined, 400);
   const ranked = await save(base, { rankedProfiles: ['hybrid'] });
   assert.equal((await submit(ranked.id)).impact, 'rebuild');
   await admin('operate', 'releases/stage', { revision: ranked.id, generation: 'g211' });
@@ -89,6 +93,12 @@ export async function testReleases(app, origin, accounts, search) {
   const facets = structuredClone(base.config.facets).reverse();
   facets[0].ar = 'معرض';
   const draft = await save(base, { snippetLength: 55, facets });
+  const saved = await list('?state=saved');
+  assert.deepEqual(saved.items, [{
+    id: draft.id, author: draft.author, created_at: draft.created_at, submitted_at: null,
+    base_epoch: base.epoch, areas: ['facets', 'snippetLength'],
+  }]);
+  assert.deepEqual((await list()).items.map(row => row.id), [ranked.id]);
   const publish = { ...parent(base), revision: draft.id, reason: 'Show shorter excerpts' };
   await admin('publish', 'releases/publish', publish, 409);
   await admin('all', 'revisions/submit', { revision: draft.id }, 409);
@@ -97,6 +107,9 @@ export async function testReleases(app, origin, accounts, search) {
   assert.deepEqual(submitted.config, draft.config);
   assert.equal(submitted.digest, draft.digest);
   assert.ok(submitted.submitted_at);
+  assert.deepEqual((await list('?state=submitted')).items.map(row => row.id), [draft.id, ranked.id]);
+  assert.deepEqual((await list('?state=saved')).items, []);
+  assert.deepEqual((await list('?page=2')).items, []);
   await admin('edit', 'revisions/submit', { revision: draft.id }, 409);
   await admin('edit', 'releases/publish', publish, 403);
   await admin('operate', 'releases/publish', publish, 403);
@@ -149,6 +162,8 @@ export async function testReleases(app, origin, accounts, search) {
   await revert(shorter);
   const restored = await active();
   assert.equal(restored.revision, base.revision);
+  assert.deepEqual((await list()).items, [], 'rollback to the same UUID must not revive stale drafts');
+  assert.deepEqual((await list('?state=history')).items.map(row => row.id), [draft.id, ranked.id]);
   await admin('publish', 'releases/publish', { ...publish, epoch: restored.epoch }, 409);
   const staged = await save(restored, { codec: 'best_compression', snippetLength: 75 });
   const other = await save(restored, { codec: 'best_compression' });
@@ -181,6 +196,14 @@ export async function testReleases(app, origin, accounts, search) {
   assert.equal(final.generation, base.generation);
   assert.equal(final.revision, base.revision);
   assert.deepEqual((await config()).facets, base.config.facets);
+  for (let i = 0; i < 13; i++) await save(final, { snippetLength: 100 + i });
+  const page = await list('?state=saved');
+  const next = await list('?state=saved&page=2');
+  assert.equal(page.items.length, 12);
+  assert.equal(page.more, true);
+  assert.equal(next.items.length, 1);
+  assert.equal(next.more, false);
+  assert.equal(new Set([...page.items, ...next.items].map(row => row.id)).size, 13);
   const history = await db('discovery_sync.activations').where({ stream }).where('epoch', '>', 2).orderBy('epoch');
   assert.deepEqual(history.map(h => [h.operation, h.previous_revision_id, h.revision_id]), [
     ['publish', base.revision, draft.id], ['rollback', draft.id, base.revision],

@@ -21,7 +21,7 @@ const config = {
 
 test('revision imports reject unknown providers, paths, unsafe labels and extra keys before persistence', async () => {
   const saved = [];
-  const post = controller({ enabled: () => true, revisions: { save: (...args) => saved.push(args) } });
+  const post = controller({ hasReleases: () => true, revisions: { save: (...args) => saved.push(args) } });
   const input = { parent: randomUUID(), epoch: 1, config };
   for (const change of [
     { rankedProfiles: ['draft'] }, { rankedProfiles: ['semantic','semantic'] }, { schemaVersion: 3 }, { profile: 'remote' }, { provider: 'other' }, { credentials: {} },
@@ -36,7 +36,7 @@ test('revision imports reject unknown providers, paths, unsafe labels and extra 
 
 test('profile imports enforce finite boosts, integer K and exact preset totals', async () => {
   const saved = [];
-  const post = controller({ enabled: () => true, revisions: { save: value => saved.push(value) } });
+  const post = controller({ hasReleases: () => true, revisions: { save: value => saved.push(value) } });
   const boosts = { exactTitle: 10, title: 8, subject: 5, institution: 4, description: 2 };
   const ranking = { mode: 'lexical', boosts, language: 'auto', candidateLimit: 100,
     fusion: { preset: 'balanced', lexical: 0.6, semantic: 0.4 } };
@@ -57,7 +57,7 @@ test('profile imports enforce finite boosts, integer K and exact preset totals',
 
 test('publishing requires explicit parent, epoch and reason and takes actor only from Strapi', async () => {
   const calls = [];
-  const post = controller({ enabled: () => true, publish: (...args) => calls.push(args) });
+  const post = controller({ hasReleases: () => true, publish: (...args) => calls.push(args) });
   const input = { parent: randomUUID(), revision: randomUUID(), epoch: 1, reason: 'Reviewed' };
   for (const change of [{ parent: undefined }, { epoch: '1' }, { actor: 'other' }, { reason: '  ' },
     { alias: '*' }, { generation: 'g1,g2' }, { revision: 'unknown' }])
@@ -68,9 +68,9 @@ test('publishing requires explicit parent, epoch and reason and takes actor only
 });
 
 test('release failures are sanitized and the disabled viewer cannot submit changes', async () => {
-  const post = controller({ enabled: () => true, step: () => { throw new Error('PRIVATE'); } });
+  const post = controller({ hasReleases: () => true, step: () => { throw new Error('PRIVATE'); } });
   const error = await post('step', { generation: 'g1' });
   assert.equal(error.status, 503);
   assert.doesNotMatch(JSON.stringify(error.body), /PRIVATE/);
-  assert.equal((await controller({ enabled: () => false })('submit', { revision: randomUUID() })).status, 404);
+  assert.equal((await controller({ hasReleases: () => false })('submit', { revision: randomUUID() })).status, 404);
 });

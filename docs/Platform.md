@@ -11,6 +11,10 @@ Reference checkout [AlMadar-Digital/platform at 8cdf8710](https://github.com/AlM
 | docker-compose.yml | Match local PostgreSQL 17 and OpenSearch 3.9.0 in disposable services. Never reuse platform volumes, ports, credentials or the almadar-search alias. |
 | deploy/compose.prod.yml and docs/adr/018-opensearch-on-staging-in-compose.md | ADR-018 describes 3.9 while the staging profile specifies 3.10.1. Exercise both images in CI. Confirm the deployed version and TLS settings with the operator before rollout. Production keeps OpenSearch off. |
 
+## Local review on port 1339
+
+The [D01b viewer](D01b.md#try-synonyms-on-port-1339) can import term group drafts and test lexical releases against the published snapshot. The generated host owns its own term groups, configuration history and private index generations. AlMadar's schema, endpoints, permissions and hooks stay separate. A local release grants no platform access. Review the original vocabulary again against the destination inventory before any platform import.
+
 ## Publication contract
 
 The Work schema at apps/strapi/src/api/work/content-types/work/schema.json enables Draft & Publish without native i18n. A single documentId owns both languages. The adapter reads only the published version. The disposable host models a subset, substituting plain strings for custom editor fields.

@@ -11,11 +11,11 @@ import { write } from './write';
 import { captureAuthority } from './authority';
 import { hash, invalidate, links, replaceLinks, state, storedLinks, type Reader } from './state';
 import { reconcile } from './reconcile';
-import { rebuilds } from './rebuild';
+import { rebuilds, verifyLocalRelease } from './rebuild';
 import { checkEpoch, record, type Operator } from './recovery';
 import { reports } from './health';
 import { Conflict, revision, revisions } from './revisions';
-import { release, writeTargets, type Catalog } from './release';
+import { release, writeTargets, type Catalog, type FrozenWorks } from './release';
 
 const authorities = new Set<string>(Object.values(authorityUids));
 const actions = new Set(['create', 'update', 'publish', 'unpublish', 'delete']);
@@ -50,13 +50,33 @@ export function publicationSync({ strapi }: { strapi: Core.Strapi }) {
     if (!catalog) throw new Error('Discovery sync is disabled');
     return catalog;
   }
-  const target = () => configured().stream;
+  function synchronized() {
+    const active = configured();
+    if (active.snapshot) throw new Error('Discovery sync is disabled');
+    return active;
+  }
+  const target = () => synchronized().stream;
 
   function parse(value: unknown) {
     const job = invalidation.safeParse(value);
     if (!job.success || job.data.generation !== target() || !readers.has(job.data.uid))
       throw new Error('Invalid Discovery job');
     return job.data;
+  }
+
+  // D01b uses the viewer database for revisions only. Register no document
+  // middleware, publication jobs, public search or worker against the restore.
+  async function openLocalReleases(snapshot: FrozenWorks) {
+    if (catalog) throw new Error('Discovery catalog already configured');
+    const prefix = snapshot.alias;
+    const template = workTemplate(prefix);
+    const { mappingHash } = template.body._meta;
+    const stream = template.name + '-g1';
+    await migrate(db, stream, prefix, 'g1', mappingHash);
+    readers.set(work, async id => snapshot.records.get(id) ?? null);
+    const local = { stream, prefix, name: template.name, mappingHash, snapshot };
+    await verifyLocalRelease(strapi, readers, local);
+    catalog = local;
   }
 
   async function enable(input: unknown) {
@@ -150,12 +170,13 @@ export function publicationSync({ strapi }: { strapi: Core.Strapi }) {
     return rows.map(parse);
   }
 
-  return { enable, enabled: () => !!catalog, target, parse, apply, failed, retry, quarantine,
-    ...reports(strapi, configured),
+  return { enable, enabled: () => !!catalog && !catalog.snapshot, target, parse, apply, failed, retry, quarantine,
+    openLocalReleases, hasReleases: () => !!catalog,
+    ...reports(strapi, synchronized),
     ...rebuilds(strapi, readers, configured),
-    vectors: vectorWorker(strapi, readers, configured),
+    vectors: vectorWorker(strapi, readers, synchronized),
     revisions: revisions(strapi, configured),
-    reconcile: (operator?: Operator) => reconcile(strapi, configured(), readers, false, operator),
-    nightly: () => reconcile(strapi, configured(), readers, true),
+    reconcile: (operator?: Operator) => reconcile(strapi, synchronized(), readers, false, operator),
+    nightly: () => reconcile(strapi, synchronized(), readers, true),
   };
 }

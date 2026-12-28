@@ -6,7 +6,7 @@ import { epoch, retryRequest } from '../sync/recovery';
 import { tag } from '../sync/contract';
 import type { publicationSync } from '../sync/publication';
 import { publication, reversal } from '../sync/rebuild';
-import { Conflict, draft, languageDraft, revisionKey } from '../sync/revisions';
+import { Conflict, draft, languageDraft, revisionKey, revisionList } from '../sync/revisions';
 import { Drift } from '../projection/fields';
 
 function fail(ctx: Context, status: number, code: string) {
@@ -17,11 +17,12 @@ function fail(ctx: Context, status: number, code: string) {
 export function releases({ strapi }: { strapi: Core.Strapi }) {
   const sync = () => strapi.plugin('discovery').service<ReturnType<typeof publicationSync>>('publicationSync');
 
-  function handler<T>(schema: z.ZodType<T>, run: (service: ReturnType<typeof sync>, body: T, user: string) => Promise<unknown>) {
+  function handler<T>(schema: z.ZodType<T>, run: (service: ReturnType<typeof sync>, body: T, user: string) => Promise<unknown>,
+    requiresWorker = false) {
     return async (ctx: Context) => {
       ctx.set('Cache-Control', 'no-store');
       const service = sync();
-      if (!service.enabled()) return fail(ctx, 404, 'unavailable');
+      if (requiresWorker ? !service.enabled() : !service.hasReleases()) return fail(ctx, 404, 'unavailable');
       const input = schema.safeParse(ctx.method === 'GET' ? ctx.query : ctx.request.body);
       if (!input.success || (ctx.method !== 'GET' && Object.keys(ctx.query).length))
         return fail(ctx, 400, 'invalid_configuration');
@@ -40,7 +41,7 @@ export function releases({ strapi }: { strapi: Core.Strapi }) {
   }
 
   return {
-    recovery: handler(z.strictObject({}), service => service.recovery()),
+    recovery: handler(z.strictObject({}), service => service.recovery(), true),
     retry: handler(retryRequest, async (service, body, actor) => {
       const operator = { actor, epoch: body.epoch };
       const { documentId, version } = body;
@@ -49,21 +50,23 @@ export function releases({ strapi }: { strapi: Core.Strapi }) {
       return { queuedVersion: await service.retry({
         generation: service.target(), uid: body.uid, documentId, version,
       }, operator) };
-    }),
+    }, true),
     rebuild: handler(z.strictObject({ generation: tag, epoch }), async (service, body, actor) => {
       const start = (await service.release()).modelFingerprint ? service.beginVectors : service.begin;
       const { generation, epoch } = await start(body.generation, undefined, { actor, epoch: body.epoch });
       return { generation, epoch };
-    }),
+    }, true),
     reconcile: handler(z.strictObject({ epoch }), async (service, body, actor) => {
       const result = await service.reconcile({ actor, epoch: body.epoch });
       if (!result) throw new Conflict('Scan in progress');
       return result;
-    }),
+    }, true),
     active: handler(z.strictObject({}), async service => {
       const { epoch, generation, revisionId, previous, previousRevisionId, config } = await service.release();
-      return { epoch, generation, revision: revisionId, previous, previousRevision: previousRevisionId, config };
+      return { epoch, generation, revision: revisionId, previous, previousRevision: previousRevisionId, config,
+        ...(!service.enabled() && { localReleases: true }) };
     }),
+    list: handler(revisionList, (service, body) => service.revisions.list(body)),
     read: handler(revisionKey, (service, body) => service.revisions.read(body.revision)),
     save: handler(draft, (service, body, user) => service.revisions.save(body, user)),
     saveLanguages: handler(languageDraft, (service, body, user) => service.revisions.saveLanguages(body, user)),

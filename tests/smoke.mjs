@@ -6,6 +6,9 @@ import { reindex } from '../scripts/reindex.mjs';
 import { testPlatformProjection } from './platform-smoke.mjs';
 import { checkAccess } from './access.mjs';
 import { testAnalysis } from './analysis.mjs';
+import { testBinding, testSetup } from './setup.mjs';
+import { testProvision } from './provision.mjs';
+import { testAuthority } from './authority.mjs';
 import { testLexical } from './lexical.mjs';
 import { testApi, testPreview } from './search-api.mjs';
 
@@ -27,6 +30,15 @@ export async function runSmoke(app, origin) {
   assert.ok(registration.ok, 'Could not register disposable administrator: ' + registration.status);
   const { data: { token } } = await registration.json();
   const accounts = await checkAccess(app, origin, token);
+  if (process.argv[2] === 'editor') {
+    const { verifyInitialSetup } = await import('./setup-browser.mjs');
+    await verifyInitialSetup(origin, token);
+  }
+  if (process.argv[2] === 'test') {
+    await testBinding(app);
+    await testProvision(app);
+    await testSetup(origin, token);
+  }
   const embedding = app.plugin('discovery').service('embedding');
   assert.equal(embedding.enabled(), false);
   await assert.rejects(embedding.query('مصحف'), /unavailable/);
@@ -84,6 +96,10 @@ export async function runSmoke(app, origin) {
     if (process.argv[2] === 'browser') await testPreview(app, origin, index, token, accounts.get('view'));
     else {
       await testLexical(app, client, index);
+      if (process.argv[2] === 'test') {
+        await testAuthority(app, origin, token);
+        await testSetup(origin, accounts.get('all'), true);
+      }
       if (process.argv[2] !== 'editor') await testApi(app, origin, client, token, accounts);
       else {
         const plugin = app.plugin('discovery');

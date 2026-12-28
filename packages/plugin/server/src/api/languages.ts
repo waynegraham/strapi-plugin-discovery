@@ -26,7 +26,7 @@ export async function languages(strapi: Core.Strapi, revision?: string):
 Promise<{ info: LanguageInfo; target?: Target } | null> {
   const plugin = strapi.plugin('discovery');
   const sync = plugin.service<ReturnType<typeof publicationSync>>('publicationSync');
-  if (!sync.enabled()) {
+  if (!sync.hasReleases()) {
     const snapshot = plugin.service<ReturnType<typeof catalogSearch>>('catalogSearch').snapshotTarget();
     if (!snapshot) return null;
     if (revision) throw new Conflict('No drafts on snapshot');

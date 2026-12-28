@@ -8,6 +8,7 @@ import type { Editable } from '../../server/src/sync/revisions';
 import type { Label } from './Overview';
 import { FacetBinding, bind, Presentation } from './FacetBinding';
 import { Ornament } from './Playground';
+import { DraftNotice } from './Drafts';
 
 type Language = 'ar' | 'en';
 type Props = { label: Label; locale: Language };
@@ -48,16 +49,16 @@ export function Fields({ label, locale }: Props) {
     return () => { ignore = true; };
   }, [get, id, attempt]);
 
-  const reload = () => { navigate({ view: 'fields' }); retry(n => n + 1); };
+  const reload = (draft?: string) => { navigate({ view: 'fields', ...(draft && { draft }) }); retry(n => n + 1); };
   if (!loaded) return <div className="empty" role={failure ? 'alert' : 'status'}>
-    {failure ? <><p>{label(failure)}</p><button className="link" onClick={reload}>{label('discovery.reload')}</button></>
+    {failure ? <><p>{label(failure)}</p><button className="link" onClick={() => reload()}>{label('discovery.reload')}</button></>
       : label('discovery.fieldWait')}
   </div>;
   return <Editor label={label} locale={locale} {...loaded} reload={reload} />;
 }
 
 function Editor({ label, locale, info, draft, reload }: Props & {
-  info: Inspection; draft?: Saved; reload: () => void;
+  info: Inspection; draft?: Saved; reload: (draft?: string) => void;
 }) {
   const { post } = useFetchClient();
   const [fields, setFields] = useState(draft?.config.facets ?? info.facets);
@@ -159,7 +160,7 @@ function Editor({ label, locale, info, draft, reload }: Props & {
         const { data } = await post<Saved>('/discovery/revisions', {
           ...info.draft, config: { ...info.draft.config, facets: fields },
         });
-        save(data.id);
+        reload(data.id);
       }
     } catch (error) { report(error); }
     finally { wait(false); }
@@ -178,15 +179,12 @@ function Editor({ label, locale, info, draft, reload }: Props & {
         <button className="reset" disabled={busy || fields === info.facets} onClick={() => {
           if (draft) reload();
           else { change(info.facets); select(info.facets.find(f => f.visible)?.key ?? info.facets[0].key); }
-        }}>{label('discovery.discard')}</button>
+        }}>{label(draft ? 'discovery.activeSettings' : 'discovery.discard')}</button>
         {info.draft && <button className="persist" disabled={busy || !sample || !!blocked || submitted || (!dirty && !saved)}
           onClick={persist}>{label(submitted ? 'discovery.submitted' : saved ? 'discovery.submitDraft' : 'discovery.save')}</button>}
       </div>
     </div>
-    {saved && <div className="notice" role="status">
-      {label(submitted ? 'discovery.submitted' : 'discovery.saved')} · <a href={'?view=fields&draft=' + saved}
-        title={label('discovery.openDraft')}><bdi dir="ltr">{saved}</bdi></a>
-    </div>}
+    {saved && <DraftNotice label={label} view="fields" id={saved} submitted={submitted} />}
     {(failure || blocked) && <div role="alert" className="notice warning">
       {blocked ? <>{issue(pathFor(blocked))} · {label('discovery.drift')}</> : failure && label(failure)}
       <button className="link" onClick={() => failure === 'discovery.stale' || blocked ? reload() : retry(n => n + 1)}>

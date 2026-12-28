@@ -60,6 +60,10 @@ Leave the terminal running. The first start may take a few minutes to download i
 3. Open [Discovery → Search playground](http://127.0.0.1:1337/admin/plugins/discovery). Give the worker a few seconds, then search separately for `TEST-001`, `Blue book` and `كتاب أزرق`. Each query should return the same Work.
 4. Clear `titleAr` and republish. The English title should still match and the Arabic query should return no results. Unpublish the Work and check that the identifier disappears too.
 
+## Try the admin workflows
+
+Open [Search setup](http://127.0.0.1:1337/admin/settings/discovery) and choose **Test connection**. The disposable example has already initialized the catalog. Use **Health** to inspect the worker and **Releases** to reopen saved drafts. For a practice import, use the synthetic CSV in [Import term groups](VocabularyImport.md#csv). Keep private files out of the disposable host. To configure a separate host, follow [Install Discovery](Setup.md).
+
 ## Stop, edit and rerun
 
 Press **Ctrl+C** in the terminal running `npm start` and wait for Compose to remove the disposable project. If services remain, use `docker compose ls` to find the exact `discovery-…` name printed at startup. Stop only that project in Docker Desktop.
@@ -67,6 +71,18 @@ Press **Ctrl+C** in the terminal running `npm start` and wait for Compose to rem
 Each start creates a new database and index, so register again and recreate your test entries. Use only synthetic data. Local uploads can remain in `.tmp/example-*`.
 
 The host loads compiled plugin files. After editing [admin](../packages/plugin/admin/src) or [server](../packages/plugin/server/src) code, stop the example and run `npm run build && npm start`. Repeat `npm ci` when the lockfile changes.
+
+## Import synonyms on port 1339
+
+If you already have a [private restore](D01b.md), follow the [upgrade notes](D01b.md#upgrade-and-rollback) and run these commands from this checkout. Port 1337 can stay in use by AlMadar.
+
+```sh
+npm run build
+npm run platform:check
+npm run platform:start
+```
+
+Open [Vocabulary](http://127.0.0.1:1339/admin/plugins/discovery?view=vocabulary) in the local admin and check for **Local search**. Expand **Import term groups** above Rules. In the file picker press **Command+Shift+G** and paste the full path to your private CSV or JSON file. Choose **Preview file** and follow the [local draft and release workflow](D01b.md#try-synonyms-on-port-1339). Use **Command+Shift+R** if a rebuilt admin still shows the old interface. Saved groups and releases survive `npm run platform:stop`.
 
 ## Run checks
 
@@ -87,7 +103,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-See [all verification commands](../README.md#verify) for compatibility and bundle checks. The [private library on 1338](D01a.md) and [restored catalog on 1339](D01b.md) require separate preparation and keep their data. Use only the disposable example for automated tests.
+See [all verification commands](Development.md#verify) for compatibility and bundle checks. The [private library on 1338](D01a.md) and [restored catalog on 1339](D01b.md) require separate preparation and keep their data. Use only the disposable example for automated tests.
 
 ## Troubleshooting
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AuthorityPicker } from './AuthorityPicker';
 import { useFetchClient } from '@strapi/strapi/admin';
 import { useSearchParams } from 'react-router-dom';
 import { Plus } from '@strapi/icons';
@@ -6,6 +7,8 @@ import type { TermInfo } from '../../server/src/api/vocabulary';
 import type { Addition, Rule, Group } from '../../server/src/search-core/vocabulary';
 import type { Label } from './Overview';
 import { Ornament } from './Playground';
+import { DraftNotice } from './Drafts';
+import { VocabularyImport } from './VocabularyImport';
 
 type Props = { label: Label; locale: 'ar' | 'en' };
 type Problem = Parameters<Label>[0];
@@ -19,6 +22,7 @@ function problem(error: unknown): Problem {
     case 'vocabulary_cycle': return 'discovery.cycle';
     case 'vocabulary_duplicate': return 'discovery.duplicate';
     case 'vocabulary_scope': return 'discovery.badScope';
+    case 'vocabulary_authority': return 'discovery.authorityProblem';
     case 'vocabulary_language': return 'discovery.badLanguage';
   }
   return e.status === 400 ? 'discovery.invalidRule' : e.status === 409 ? 'discovery.termsChanged'
@@ -126,9 +130,9 @@ function Editor({ info, label, locale, open }: Props & { info: TermInfo; open: (
           {label(pending ? submitted ? 'discovery.submitted' : 'discovery.submitDraft' : 'discovery.save')}</button>}
       </div>
     </div>
-    {pending && <div className="notice" role="status">{label(submitted ? 'discovery.submitted' : 'discovery.saved')}
-      {' · '}<a href={'?view=vocabulary&draft=' + revision}><bdi dir="ltr">{revision}</bdi></a></div>}
+    {pending && revision && <DraftNotice label={label} view="vocabulary" id={revision} submitted={submitted} />}
     {error && <div className="notice warning" role="alert">{label(error)}</div>}
+    {info.canCreateGroups && <VocabularyImport label={label} locale={locale} />}
     <div className="panels">
       <div className="library">
         <section className="panel sources">
@@ -162,7 +166,8 @@ function Editor({ info, label, locale, open }: Props & { info: TermInfo; open: (
           {rule && <button className="link remove" disabled={busy} onClick={() => {
             change(rules.filter(r => r !== rule)); select(Math.max(0, selected - 1));
           }}>{label('discovery.removeRule')}</button>}</div>
-        {rule ? <RuleForm label={label} rule={rule} busy={busy}
+        {rule ? <RuleForm key={rule.id} label={label} rule={rule} busy={busy} locale={locale} release={release}
+          recheck={error === 'discovery.authorityProblem'}
           update={value => change(rules.map(r => r === rule ? { ...r, approved: false, ...value } : r))} />
           : <div className="example"><p>{label('discovery.startRule')}</p>
             <button disabled={busy} className="apply" onClick={add}>{label('discovery.addRule')}</button></div>}
@@ -189,15 +194,17 @@ function Editor({ info, label, locale, open }: Props & { info: TermInfo; open: (
             </>}
           </div>
           <p className="explain">{label('discovery.oneHop')}</p>
+          {rules.some(item => authority(item.type)) && <p className="explain">{label('discovery.authorityPreview')}</p>}
         </div>
       </section>
     </div>
   </div>;
 }
 
-function RuleForm({ rule, label, busy, update }: {
-  rule: Rule; label: Label; busy: boolean; update: (value: Partial<Rule>) => void;
+function RuleForm({ rule, label, busy, update, locale, release, recheck }: Props & {
+  rule: Rule; busy: boolean; update: (value: Partial<Rule>) => void; release: string; recheck: boolean;
 }) {
+  const [verified, verify] = useState<string>();
   const isId = authority(rule.type);
   const scopes = isId ? authorityScopes : rule.type === 'related'
     ? ['title', 'description'] as const : ['work', 'title', 'description'] as const;
@@ -206,7 +213,7 @@ function RuleForm({ rule, label, busy, update }: {
     <div className="pair">
       <label>{label('discovery.relationship')}<select value={rule.type} name="relationship" onChange={e => {
         const type = e.target.value as Rule['type'];
-        update({ type, direction: 'forward', scope: authority(type) ? 'institution' : 'title',
+        update({ type, direction: 'forward', scope: authority(type) ? isId ? rule.scope : 'institution' : 'title',
           to: authority(type) === isId ? rule.to : '', approved: false });
       }}>{(['equivalent', 'related', 'alias', 'historical'] as const).map(t =>
         <option key={t} value={t}>{label(`discovery.${t}`)}</option>)}</select></label>
@@ -219,16 +226,18 @@ function RuleForm({ rule, label, busy, update }: {
     </div>
     <label>{label('discovery.fromTerm')}<input name="from" dir="auto" maxLength={160} value={rule.from}
       onChange={e => update({ from: e.target.value })} /></label>
-    <label>{label(isId ? 'discovery.authorityId' : 'discovery.toTerm')}
-      <input name="to" dir={isId ? 'ltr' : 'auto'} maxLength={isId ? 255 : 160} value={rule.to}
-        onChange={e => update({ to: e.target.value })} /></label>
+    {!isId && <label>{label('discovery.toTerm')}
+      <input name="to" dir="auto" maxLength={160} value={rule.to}
+        onChange={e => update({ to: e.target.value })} /></label>}
     <div className="pair">
       <label>{label('discovery.scope')}<select name="scope" value={rule.scope}
-        onChange={e => update({ scope: e.target.value as Rule['scope'] })}>
+        onChange={e => update({ scope: e.target.value as Rule['scope'], ...(isId && { to: '' }) })}>
         {scopes.map(s => <option value={s} key={s}>{label(`discovery.scope.${s}`)}</option>)}</select></label>
       <label>{label('discovery.weight')}<input type="number" min="0.01" max="1" step="0.01" dir="ltr"
         value={rule.weight || ''} onChange={e => update({ weight: Number(e.target.value) })} /></label>
     </div>
+    {isId && <AuthorityPicker key={rule.scope} rule={rule} release={release} locale={locale} recheck={recheck}
+      label={label} verify={verify} update={to => update({ to })} />}
     <label>{label('discovery.direction')}<select value={rule.direction} name="direction" disabled={rule.type !== 'equivalent'}
       onChange={e => update({ direction: e.target.value as Rule['direction'] })}>
       <option value="forward">{label('discovery.forward')}</option>
@@ -237,7 +246,8 @@ function RuleForm({ rule, label, busy, update }: {
     <label>{label(needsNote ? 'discovery.noteRequired' : 'discovery.ruleNote')}
       <input name="note" dir="auto" value={rule.note} maxLength={512} onChange={e => update({ note: e.target.value })} /></label>
     <label className="switch row">{label('discovery.approve')}
-      <input type="checkbox" role="switch" checked={rule.approved} onChange={e => update({ approved: e.target.checked })} />
+      <input type="checkbox" role="switch" checked={rule.approved} disabled={isId && !rule.approved && verified !== rule.to}
+        onChange={e => update({ approved: e.target.checked })} />
     </label>
   </fieldset>;
 }

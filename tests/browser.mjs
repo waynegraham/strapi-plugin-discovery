@@ -1,3 +1,7 @@
+import { verifyAuthority } from './authority-browser.mjs';
+import { verifyReleases } from './releases-browser.mjs';
+import { verifySetup } from './setup-browser.mjs';
+import { verifyVocabularyImport } from './vocabulary-import-browser.mjs';
 import { chooseMode } from './select-mode.mjs';
 import assert from 'node:assert/strict';
 import { auditScreen } from './acceptance/accessibility.mjs';
@@ -157,7 +161,8 @@ export async function verifyEditor(origin, token, app) {
     await vocab.locator('.sources button.link').press('Enter');
     await vocab.locator('[name=relationship]').selectOption('historical');
     await vocab.locator('[name=from]').fill('Old museum');
-    await vocab.locator('[name=to]').fill('i1');
+    await vocab.locator('.authorityPicker button[data-authority]').first().press('Enter');
+    const authorityId = await vocab.locator('[name=to]').inputValue();
     assert.equal(await vocab.locator('[name=direction]').isDisabled(), true);
     await vocab.getByRole('switch').press('Space');
     await vocab.locator('form input').fill('Old museum');
@@ -169,7 +174,7 @@ export async function verifyEditor(origin, token, app) {
     await vocab.getByRole('switch').press('Space');
     await vocab.locator('form input').press('Enter');
     await vocab.locator('.addition').waitFor();
-    assert.equal(await vocab.locator('.addition .row bdi').first().textContent(), 'i1');
+    assert.equal(await vocab.locator('.addition .row bdi').first().textContent(), authorityId);
     await vocab.locator('.persist').press('Enter');
     await vocab.locator('.notice a').click();
     await vocab.getByRole('button', { name: 'Submit for review' }).press('Enter');
@@ -215,6 +220,10 @@ export async function verifyEditor(origin, token, app) {
     assert.deepEqual(await config(), original);
     console.log('D16 immutable profile handoff passed');
     await verifyBuilder(browser, origin, app);
+    await verifySetup(browser, origin, app);
+    await verifyAuthority(browser, origin, app);
+    await verifyVocabularyImport(browser, origin, app);
+    await verifyReleases(browser, origin, app);
   } finally { await browser.close(); }
 }
 
@@ -297,7 +306,17 @@ export async function verifyOverview(origin, app) {
           json: { error: { code: 'missing_index' } } }), { times: 1 });
         await submit('MS-1200');
         await main.getByRole('alert').waitFor();
-        assert.match(await main.getByRole('alert').innerText(), /platform:start/);
+        const help = main.getByRole('alert');
+        assert.match(await help.innerText(), locale === 'ar' ? /الفهرس غير جاهز/ : /catalog is not ready/);
+        assert.doesNotMatch(await help.innerText(), /npm|platform:start|127\.0\.0\.1/);
+        await page.route('**/discovery/status', route => route.fulfill({ json: { status: 'unavailable' } }), { times: 1 });
+        await button.press('Enter');
+        const scope = main.locator('#read-scope');
+        await scope.filter({ hasText: locale === 'ar' ? 'مشغّل البحث' : 'search operator' }).waitFor();
+        assert.equal(await button.getAttribute('aria-describedby'), 'read-scope');
+        await main.screenshot({ path: fileURLToPath(new URL('help-' + locale + '.png', output)), animations: 'disabled' });
+        await button.press('Enter');
+        await main.getByText(status, { exact: true }).waitFor();
         await main.locator('.empty button').click();
         await main.locator('.record').first().waitFor();
         await main.locator('.sections button').nth(1).press('Enter');

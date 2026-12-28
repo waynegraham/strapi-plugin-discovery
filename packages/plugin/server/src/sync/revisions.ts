@@ -37,8 +37,9 @@ const editable = legacy.extend({ schemaVersion: z.literal(2), facets: layout });
 export const settings = z.discriminatedUnion('schemaVersion', [legacy, editable]);
 export type Editable = z.infer<typeof editable>;
 
-export function validateFields(strapi: Core.Strapi, config: z.infer<typeof settings>) {
-  if (config.schemaVersion === 2) validateLayout(strapi, config.facets);
+export function validateFields(strapi: Core.Strapi, config: z.infer<typeof settings>, snapshot = false) {
+  if (config.schemaVersion === 2) validateLayout(strapi, config.facets, snapshot);
+  if (snapshot && config.rankedProfiles?.length) throw new Conflict('Local releases require lexical search');
 }
 
 export function baseline(mappingHash: string) {
@@ -62,6 +63,20 @@ const stored = z.object({
   // Strapi configures pg to return JSONB as text. Other Knex hosts decode it.
   config: z.preprocess(value => typeof value === 'string' ? JSON.parse(value) : value, settings),
 });
+
+const pageSize = 12;
+export const revisionList = z.strictObject({
+  state: z.enum(['submitted', 'saved', 'history']).default('submitted'),
+  page: z.string().regex(/^[1-9][0-9]{0,4}$/).transform(Number).default(1),
+});
+const summary = stored.pick({ id: true, base_epoch: true, author: true }).extend({
+  created_at: z.date().transform(date => date.toISOString()),
+  submitted_at: z.date().transform(date => date.toISOString()).nullable(),
+  areas: z.array(legacy.keyof()),
+});
+export type RevisionList = {
+  epoch: number; reversible: boolean; items: z.infer<typeof summary>[]; more: boolean;
+};
 
 export async function revision(db: Sql, catalog: Catalog, id: string, submitted = true) {
   const row = await db(table).where({ stream: catalog.stream, id }).first();
@@ -93,6 +108,32 @@ export function revisions(strapi: Core.Strapi, configured: () => Catalog) {
     return revision(db, configured(), z.uuid().parse(id), false);
   }
 
+  async function list({ state, page }: z.infer<typeof revisionList>): Promise<RevisionList> {
+    const catalog = configured();
+    const { stream } = catalog;
+    const current = await release(db, catalog);
+    const { epoch, previous, previousRevisionId } = current;
+    const reversible = !!previousRevisionId && !!previous && (previous === current.generation ||
+      !!await db(generations).where({ stream, tag: previous }).whereRaw('keep_until > clock_timestamp()').first('tag'));
+    // Compare with the original parent, including for historical drafts. Never return
+    // full snapshots (which can contain thousands of term groups) in the queue.
+    const query = db(table + ' as v').join(table + ' as p', function () {
+      this.on('p.stream', 'v.stream').andOn('p.id', 'v.parent');
+    }).where('v.stream', stream);
+    if (state === 'history') query.where('v.base_epoch', '<', epoch);
+    else {
+      query.where({ 'v.parent': current.revisionId, 'v.base_epoch': epoch });
+      if (state === 'submitted') query.whereNotNull('v.submitted_at');
+      else query.whereNull('v.submitted_at');
+    }
+    const rows = await query.orderBy(state === 'submitted' ? 'v.submitted_at' : 'v.created_at', 'desc')
+      .orderBy('v.id', 'desc').limit(pageSize + 1).offset((page - 1) * pageSize)
+      .select('v.id', 'v.author', 'v.base_epoch', 'v.created_at', 'v.submitted_at', db.raw(`
+        array(select k from jsonb_object_keys(v.config || p.config) as keys(k)
+          where v.config -> k is distinct from p.config -> k order by k) as areas`));
+    return { epoch, reversible, items: summary.array().parse(rows.slice(0, pageSize)), more: rows.length > pageSize };
+  }
+
   async function persist(value: unknown, user: string, reviewed = false) {
     const request = draft.parse(value);
     const catalog = configured();
@@ -105,7 +146,7 @@ export function revisions(strapi: Core.Strapi, configured: () => Catalog) {
       if (request.config.schemaVersion < active.config.schemaVersion) throw new Conflict('Legacy layout');
       if (!reviewed && hash(request.config.vocabulary) !== hash(active.config.vocabulary))
         throw new Conflict('Use the vocabulary editor');
-      validateFields(strapi, request.config);
+      validateFields(strapi, request.config, !!catalog.snapshot);
       const id = randomUUID();
       await trx(table).insert({
         stream: catalog.stream, id, author: actor.parse(user), parent: current.revisionId,
@@ -129,7 +170,7 @@ export function revisions(strapi: Core.Strapi, configured: () => Catalog) {
       const current = await release(trx, catalog, 'share');
       const next = await candidate(trx, catalog, id, current, false);
       if (next.author !== user || next.submitted_at) throw new Conflict('Draft unavailable');
-      validateFields(strapi, next.config);
+      validateFields(strapi, next.config, !!catalog.snapshot);
       const changed = await trx(table).where({ stream: catalog.stream, id }).whereNull('submitted_at')
         .update({ submitted_at: trx.fn.now() });
       if (!changed) throw new Conflict('Draft already submitted');
@@ -150,5 +191,5 @@ export function revisions(strapi: Core.Strapi, configured: () => Catalog) {
     return { revision: saved.id };
   }
 
-  return { read, save, saveLanguages, saveVocabulary, submit };
+  return { list, read, save, saveLanguages, saveVocabulary, submit };
 }

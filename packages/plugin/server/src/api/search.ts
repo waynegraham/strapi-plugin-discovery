@@ -5,6 +5,7 @@ import { workUid, type workProjection } from '../projection/almadar';
 import { source, type PublicDocument } from '../projection/document';
 import { plan, request } from '../search-core/lexical';
 import { facetReader } from '../projection/facet-values';
+import { hasGroups } from '../projection/term-groups';
 import { validateLayout } from '../projection/facet-sources';
 import { Conflict } from '../sync/revisions';
 import { InferenceUnavailable, semanticCandidates } from '../semantic-search';
@@ -109,11 +110,16 @@ export function catalogSearch({ strapi }: { strapi: Core.Strapi }) {
   const sync = () => plugin().service<ReturnType<typeof publicationSync>>('publicationSync');
   let snapshot: Awaited<ReturnType<typeof prepareSnapshot>> | undefined;
 
-  async function loadSnapshot(prefix: string, rows: unknown) {
+  async function loadSnapshot(prefix: string, rows: unknown, options?: { localReleases: true }) {
     const endpoint = plugin().config('endpoint');
-    if (sync().enabled() || snapshot || typeof endpoint !== 'string' || !/^http:\/\/127\.0\.0\.1:\d+$/.test(endpoint))
+    if (sync().hasReleases() || snapshot || typeof endpoint !== 'string' || !/^http:\/\/127\.0\.0\.1:\d+$/.test(endpoint))
       throw new Error('Local snapshot unavailable');
-    snapshot = await prepareSnapshot(plugin().service('connection').indexingClient(), prefix, rows);
+    const prepared = await prepareSnapshot(plugin().service('connection').indexingClient(), prefix, rows);
+    if (options?.localReleases) {
+      if (!hasGroups(strapi)) throw new Error('Missing local term group schema');
+      await sync().openLocalReleases(prepared);
+    }
+    snapshot = prepared;
     return snapshot.records.size;
   }
 
@@ -124,7 +130,7 @@ export function catalogSearch({ strapi }: { strapi: Core.Strapi }) {
     const preview = options && 'ranking' in options ? options : undefined;
     const local = admin ? snapshot : undefined;
     if (!local && !sync().enabled()) return null;
-    const target = local ?? await sync().release();
+    const target = local && !sync().hasReleases() ? local : await sync().release();
     const release = 'epoch' in target ? 'r' + target.epoch : target.release;
     if (saved && saved.release !== release) throw new Restart();
     const profiles: Input['profile'][] = 'config' in target ? profilesFor(target) : ['lexical'];
@@ -160,8 +166,11 @@ export function catalogSearch({ strapi }: { strapi: Core.Strapi }) {
     const { identifier, fallback } = plan({ query: input.query, filters },
       lab ? lab.vocabulary : config?.vocabulary, ranking, signals, eligible);
     const selected = lab?.index ? { index: lab.index, alias: lab.index } : target;
+    // Even a staged review must check the frozen projection, never editable
+    // Content Manager rows in the viewer database.
+    const verified = local ? { ...selected, records: local.records } : selected;
     const run = (query: Types.Common_QueryDsl.QueryContainer, limit = preview?.ranking.candidateLimit) =>
-      collect(client, selected, query, projection, signals, limit, !!lab);
+      collect(client, verified, query, projection, signals, limit, !!lab);
     if (identifier) {
       const exact = await present(await run(identifier), 'identifier');
       if (exact.matches.length) return exact;

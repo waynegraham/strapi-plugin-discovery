@@ -44,6 +44,7 @@ Restore a verified local PostgreSQL dump for offline indexing. Keep the Search L
 - [x] Index published Works with allowlisted published relations and verify document contents before alias activation.
 - [x] Import that projection into a separate persistent Strapi Content Manager and verify Work links and agent credits.
 - [x] Exercise draft and hidden relations and Arabic search with synthetic fixtures. Document [operation and rollback](docs/D01b.md).
+- [x] Extend the private viewer with [local lexical releases](docs/D01b.md#try-synonyms-on-port-1339) while preserving the original restore and public API boundary. Exercise [restart, comparison, analyzer copy and reversal](tests/viewer-editor.mjs) on disposable Works.
 
 ## [D02] Validate host compatibility and event delivery
 
@@ -434,10 +435,12 @@ Save a change in Fields & facets. The confirmation links to a long ID, but the c
 
 ### Acceptance criteria
 
-- [ ] Offer an accessible way to copy the full draft link and ID in all four editors. Ensure bookmarks after save reopen that revision. Explain how to return to active settings.
-- [ ] After saving, explain who can submit. After submission, state that active search is unchanged, identify the publisher handoff and flag any required preview build. Avoid implying an automatic notification.
-- [ ] Let a reviewer identify the right saved draft in Lab without guessing which code to paste. Test a copied link, a stale draft and a role without editing rights.
-- [ ] Verify English and Arabic with keyboard navigation, right-to-left layout and synthetic data. Attach screenshots and update the staff guide.
+- [x] Offer an accessible way to copy the full draft link and ID in all four editors. Ensure bookmarks after save reopen that revision. Explain how to return to active settings.
+- [x] After saving, explain who can submit. After submission, state that active search is unchanged, identify the publisher handoff and flag any required preview build. Avoid implying an automatic notification.
+- [x] Let a reviewer identify the right saved draft in Lab without guessing which code to paste. Test a copied link, a stale draft and a role without editing rights.
+- [x] Verify English and Arabic with keyboard navigation, right-to-left layout and synthetic data. Attach screenshots and update the staff guide.
+
+[Guide](docs/Releases.md) · [English](docs/images/releases-en.png) · [العربية](docs/images/releases-ar.png) · [Keyboard checks](tests/browser.mjs)
 
 ## [D28] Help editors select the right authority for a vocabulary rule
 
@@ -447,9 +450,11 @@ Choose Vocabulary → Add rule → Authority alias or Historical name. The form 
 
 ### Acceptance criteria
 
-- [ ] Explain the required record type and help editors locate or select a published authority within the chosen scope. Show its permitted label alongside the stable ID, including when labels collide.
-- [ ] Clearly distinguish an expansion preview from confirmation that the target exists and can match. Give actionable feedback for an unmatched ID or changed scope without exposing private or withdrawn records.
-- [ ] Verify English and Arabic with keyboard navigation, right-to-left layout and synthetic data. Attach screenshots and update the staff guide.
+- [x] Explain the required record type and help editors locate or select a published authority within the chosen scope. Show its permitted label alongside the stable ID, including when labels collide.
+- [x] Clearly distinguish an expansion preview from confirmation that the target exists and can match. Give actionable feedback for an unmatched ID or changed scope without exposing private or withdrawn records.
+- [x] Verify English and Arabic with keyboard navigation, right-to-left layout and synthetic data. Attach screenshots and update the staff guide.
+
+[Guide](docs/AuthorityPicker.md) · [English](docs/images/authority-en.png) · [العربية](docs/images/authority-ar.png) · [Keyboard checks](tests/browser.mjs)
 
 ## [D29] Explain Search Lab measures and incomplete grading before comparing results
 
@@ -485,7 +490,37 @@ When the Playground lacks a ready index, the message suggests running `npm start
 
 ### Acceptance criteria
 
-- [ ] Replace developer commands in the staff interface with role-appropriate instructions. Distinguish a failed connection, an unready catalog and an unavailable semantic search. Keep setup commands in the operator documentation.
-- [ ] Make the scope of Connected and Check again available without a mouse. Explain when to retry, use Keyword or contact the search operator and which safe details to share.
-- [ ] Test a connected engine with no ready index, a disconnected engine and unavailable semantic search. Preserve explicit fallback warnings and keep private diagnostics out of messages.
-- [ ] Verify English and Arabic with keyboard navigation, right-to-left layout and synthetic data. Attach screenshots and update the staff guide.
+- [x] Replace developer commands in the staff interface with role-appropriate instructions. Distinguish a failed connection, an unready catalog and an unavailable semantic search. Keep setup commands in the operator documentation.
+- [x] Make the scope of Connected and Check again available without a mouse. Explain when to retry, use Keyword or contact the search operator and which safe details to share.
+- [x] Test a connected engine with no ready index, a disconnected engine and unavailable semantic search. Preserve explicit fallback warnings and keep private diagnostics out of messages.
+- [x] Verify English and Arabic with keyboard navigation, right-to-left layout and synthetic data. Attach screenshots and update the staff guide.
+
+[Guide](docs/Staff-guide.md) · [English](docs/images/help-en.png) · [العربية](docs/images/help-ar.png) · [Keyboard checks](tests/browser.mjs)
+
+## [D32] Guide initial configuration and provisioning
+
+Local follow-up to D03, D05, D06, D23 and D25. [Installation](docs/Setup.md) · [Provisioning checks](docs/Provisioning.md) · [Local rollout checks](docs/Development.md#local-rollout-checks)
+
+- [x] Lead with a disposable first search and document installation on an approved Work host.
+- [x] Restrict profile selection to approved HTTPS origins and server-held identities. Preserve single-endpoint deployments.
+- [x] Test independent grants, profile binding under concurrency, conflict handling, a first scan and idempotent retries.
+- [x] Verify keyboard operation and direction in [English](docs/images/setup-en.png) and [Arabic](docs/images/setup-ar.png).
+- [ ] Confirm actual staging grants, backup ownership, replica policy and deployment approval before use.
+
+## [D33] Review vocabulary files before creating draft groups
+
+Local follow-up to D14 and D28. [Import contract](docs/VocabularyImport.md)
+
+- [x] Validate UTF-8 CSV, classified JSON and draft packs, reporting each skipped group.
+- [x] Check read and create permissions, concurrent changes, duplicate imports and rollback of partial writes. Keep existing records, publication and releases unchanged.
+- [x] Verify keyboard and file review in [English](docs/images/vocabulary-import-en.png) and [Arabic](docs/images/vocabulary-import-ar.png).
+- [x] Verify the local importer on the generated D01b host in [English](docs/images/viewer-import-en.png) and [Arabic](docs/images/viewer-import-ar.png), including keyboard operation and hidden controls for restricted roles.
+- [ ] Obtain bilingual editorial approval for the private vocabulary and review target inventory conflicts before importing.
+
+## [D34] Support operators and publishers through rollout
+
+Local follow-up to D11, D23 and D27. [Releases](docs/Releases.md) · [Monitoring](docs/Monitoring.md)
+
+- [x] Compare saved settings, stage rebuilds, validate draft transfers, record activation reasons and rehearse rollback on disposable releases.
+- [x] Verify shared traffic, zero-result trends, worker signals, retention, viewer isolation and operator actions in [English](docs/images/monitoring-en.png) and [Arabic](docs/images/monitoring-ar.png).
+- [ ] Complete the [D24 acceptance gates](docs/D24.md), external alert configuration and independent sign-off for the [D25 rollout](docs/D25.md).

@@ -1,8 +1,10 @@
 import type { Core } from '@strapi/strapi';
 import { z } from 'zod';
+import type { Traffic } from '../api/telemetry';
 import { workUid } from '../projection/almadar';
 import { fingerprint } from '../search-core/embeddings';
 import { tag } from './contract';
+import { monitoring } from './monitoring';
 import { audit, checkEpoch, history, retryRequest } from './recovery';
 import { generations, release, type Catalog } from './release';
 import { state } from './state';
@@ -43,6 +45,7 @@ async function coverage(strapi: Core.Strapi, index: string) {
 }
 
 export function reports(strapi: Core.Strapi, configured: () => Catalog) {
+  const monitor = monitoring(strapi, () => configured().stream);
   async function snapshot() {
     const db = strapi.db.connection;
     const catalog = configured();
@@ -60,9 +63,9 @@ export function reports(strapi: Core.Strapi, configured: () => Catalog) {
     return { db, stream, generation, epoch, index, verify, vectors, publications };
   }
 
-  async function health() {
+  async function health(local: Traffic = []) {
     const { db, stream, generation, epoch, index, verify, vectors, publications } = await snapshot();
-    const [published, indexed, target, latest, publication, vector, builds] = await Promise.all([
+    const [published, indexed, target, latest, publication, vector, builds, shared] = await Promise.all([
       strapi.documents(workUid).count({ status: 'published' }),
       coverage(strapi, index),
       db(generations).where({ stream, tag: generation }).first(),
@@ -86,11 +89,30 @@ export function reports(strapi: Core.Strapi, configured: () => Catalog) {
           (select count(*)::int from discovery_sync.backfill b where b.stream=g.stream and b.tag=g.tag) as remaining,
           (select coalesce(sum(missing),0)::int from discovery_sync.vector_jobs j
             where j.stream=g.stream and j.tag=g.tag) as missing`)),
+      monitor.read(),
     ]);
     await verify();
-    return { epoch, generation, published: count.parse(published), indexed, embeddings: !!vectorTarget(stream, target),
+    const report = { epoch, generation, published: count.parse(published), indexed, embeddings: !!vectorTarget(stream, target),
       scan: latest ? scan.parse(latest) : null, publication: queue.parse(publication), vector: queue.parse(vector),
       builds: z.array(build).parse(builds) };
+    const traffic = shared?.traffic ?? local;
+    const alerts = {
+      Read: !indexed,
+      PublicationWorker: shared && (shared.workers.publication === null || shared.workers.publication >= 90),
+      VectorWorker: shared && (report.embeddings || report.vector.pending || report.vector.quarantined)
+        && (shared.workers.vector === null || shared.workers.vector >= 90),
+      PublicationLag: report.publication.pending && (report.publication.age === null || report.publication.age >= 60),
+      VectorLag: report.vector.pending && (report.vector.age === null || report.vector.age >= 300),
+      Quarantine: report.publication.quarantined || report.vector.quarantined,
+      PersistentDrift: report.scan?.persistent,
+      Drift: report.scan?.drift && !report.scan.persistent,
+      Errors: traffic.some(row => row.errors),
+      Fallback: traffic.some(row => row.fallbacks),
+      Unavailable: !shared,
+      Incomplete: shared?.incomplete,
+    };
+    const warnings = (Object.keys(alerts) as (keyof typeof alerts)[]).filter(key => alerts[key]);
+    return { ...report, monitoring: shared, warnings };
   }
 
   async function recovery() {
@@ -111,7 +133,7 @@ export function reports(strapi: Core.Strapi, configured: () => Catalog) {
     ] };
   }
 
-  return { health, recovery };
+  return { health, recovery, monitor };
 }
 
 export type HealthReport = Awaited<ReturnType<ReturnType<typeof reports>['health']>>;

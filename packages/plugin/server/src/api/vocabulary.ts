@@ -6,6 +6,7 @@ import { queryGroups } from '../search-core/lexical';
 import type { publicationSync } from '../sync/publication';
 import { checkParent, Conflict, parent } from '../sync/revisions';
 import { hash } from '../sync/state';
+import { validTargets } from './authorities';
 import type { catalogSearch } from './search';
 
 const input = z.strictObject({
@@ -21,7 +22,7 @@ export function terms(strapi: Core.Strapi) {
   const sync = plugin.service<ReturnType<typeof publicationSync>>('publicationSync');
 
   async function inspect(revision?: string) {
-    if (!sync.enabled()) {
+    if (!sync.hasReleases()) {
       const release = plugin.service<ReturnType<typeof catalogSearch>>('catalogSearch').snapshotRelease();
       if (!release) return null;
       if (revision) throw new Conflict();
@@ -39,10 +40,10 @@ export function terms(strapi: Core.Strapi) {
     };
   }
 
-  async function compose(current: Vocabulary, value: z.infer<typeof input>, actor: string) {
+  async function compose(current: Vocabulary, value: z.infer<typeof input>, actor: string, release: string) {
     let groups = current.groups;
     if (value.importDigest) {
-      if (!sync.enabled()) throw new Conflict();
+      if (!sync.hasReleases()) throw new Conflict();
       const source = await publishedGroups(strapi);
       if (!source || source.digest !== value.importDigest) throw new Conflict();
       groups = source.groups;
@@ -55,27 +56,30 @@ export function terms(strapi: Core.Strapi) {
     const result = { groups, rules };
     const problem = conflict(result);
     if (problem) throw new InvalidVocabulary(problem);
+    if (!await validTargets(strapi, release, rules)) throw new InvalidVocabulary('authority');
     return result;
   }
 
   async function preview(value: z.infer<typeof previewTerms>, actor: string) {
     const current = await inspect(value.revision);
     if (!current || current.release !== value.release) throw new Conflict();
-    const vocabulary = await compose(current.vocabulary, value, actor);
+    const vocabulary = await compose(current.vocabulary, value, actor, current.release);
     return { query: value.query, additions: expand(queryGroups(value.query), vocabulary) };
   }
 
   async function save(value: z.infer<typeof saveTerms>, actor: string) {
-    if (!sync.enabled()) return null;
+    if (!sync.hasReleases()) return null;
     const current = await sync.release();
     checkParent(current, value);
     const previous = value.revision ? await inspect(value.revision) : undefined;
-    const vocabulary = await compose(previous?.vocabulary ?? current.config.vocabulary ?? empty, value, actor);
+    const vocabulary = await compose(previous?.vocabulary ?? current.config.vocabulary ?? empty, value, actor, 'r' + current.epoch);
     const saved = await sync.revisions.saveVocabulary({ parent: value.parent, epoch: value.epoch }, vocabulary, actor);
     return { revision: saved.id };
   }
 
-  return { inspect, preview, save, groups: () => sync.enabled() ? publishedGroups(strapi) : null };
+  return { inspect, preview, save, groups: () => sync.hasReleases() ? publishedGroups(strapi) : null };
 }
 
-export type TermInfo = NonNullable<Awaited<ReturnType<ReturnType<typeof terms>['inspect']>>>;
+export type TermInfo = NonNullable<Awaited<ReturnType<ReturnType<typeof terms>['inspect']>>> & {
+  canCreateGroups: boolean;
+};

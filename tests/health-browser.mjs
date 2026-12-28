@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { auditScreen } from './acceptance/accessibility.mjs';
 import { chromium } from 'playwright';
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 export async function verifyHealth(origin, operator, viewer, documentId) {
@@ -23,6 +24,23 @@ export async function verifyHealth(origin, operator, viewer, documentId) {
       await page.goto(origin + '/admin/plugins/discovery?view=health');
       const panel = page.locator('.health');
       await panel.locator('.traffic table').waitFor();
+      const trends = panel.locator('.trends table');
+      await trends.waitFor();
+      assert.ok(await trends.locator('tbody th[scope=row]').count() > 0);
+      assert.equal(await trends.evaluate(el => getComputedStyle(el).direction), locale === 'ar' ? 'rtl' : 'ltr');
+      assert.ok(await panel.locator('.healthWarnings li').count() >= 3);
+      assert.ok(await panel.locator('.heartbeat').first().isVisible());
+      assert.doesNotMatch(await panel.innerText(), /discovery\.health|PRIVATE|undefined|NaN/);
+      const download = page.waitForEvent('download');
+      await panel.locator('.trends').getByRole('link').press('Enter');
+      const file = await download;
+      assert.equal(file.suggestedFilename(), 'discovery-traffic.json');
+      const raw = await readFile(await file.path(), 'utf8');
+      const metrics = JSON.parse(raw);
+      assert.deepEqual(Object.keys(metrics).sort(), ['traffic', 'trends']);
+      assert.ok(metrics.trends.length && metrics.traffic.length);
+      assert.ok(!raw.includes(documentId));
+      assert.doesNotMatch(raw, /PRIVATE|query|filter|https?:|127\.0\.0\.1|worker|audit|generation|actor|token/i);
       if (token === viewer) {
         assert.equal(await panel.locator('button').count(), 1);
         assert.ok(!calls.includes('/discovery/operations/recovery'));
@@ -44,6 +62,11 @@ export async function verifyHealth(origin, operator, viewer, documentId) {
         await page.mouse.move(12, 1000);
         await page.screenshot({ path: fileURLToPath(new URL('../test-results/health-' + locale + '.png', import.meta.url)),
           animations: 'disabled' });
+        // Strapi scrolls the main content in a fixed-height shell. Expand the
+        // viewport to include every row in the operator evidence.
+        await page.setViewportSize({ width: 1500, height: Math.ceil((await panel.boundingBox()).height) + 350 });
+        await panel.screenshot({ path: fileURLToPath(new URL('../test-results/monitoring-' + locale + '.png', import.meta.url)),
+          animations: 'disabled' });
         if (locale === 'ar') {
           const response = page.waitForResponse(origin + '/discovery/operations/retry');
           await page.keyboard.press('Enter');
@@ -58,7 +81,7 @@ export async function verifyHealth(origin, operator, viewer, documentId) {
           await page.keyboard.press('Enter');
           assert.equal((await staged).status(), 200);
           await panel.locator('.builds bdi').filter({ hasText: 'g23' }).waitFor();
-          await page.setViewportSize({ width: 1500, height: 1900 });
+          await page.setViewportSize({ width: 1500, height: Math.ceil((await panel.boundingBox()).height) + 350 });
           await panel.locator('.history .row').first().getByText(/g23/).waitFor();
           await panel.screenshot({ path: fileURLToPath(new URL('../test-results/health-recovery-ar.png', import.meta.url)),
             animations: 'disabled' });

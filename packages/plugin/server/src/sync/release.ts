@@ -2,13 +2,21 @@ import { z } from 'zod';
 import { vectorTarget } from './vector-index';
 import { tag } from './contract';
 import type { Sql } from './state';
+import type { PublicDocument } from '../projection/document';
 
 export const releases = 'discovery_sync.releases';
 export const generations = 'discovery_sync.generations';
-export type Catalog = { stream: string; prefix: string; name: string; mappingHash: string };
+export type FrozenWorks = { index: string; alias: string; records: ReadonlyMap<string, PublicDocument> };
+export type Catalog = { stream: string; prefix: string; name: string; mappingHash: string; snapshot?: FrozenWorks };
 
 export function destination(catalog: Catalog, generation: string) {
   const suffix = tag.parse(generation);
+  // The viewer starts from the verified, content-addressed snapshot. Only
+  // additional analyzer generations use the release's own namespace.
+  if (catalog.snapshot && suffix === 'g1') {
+    const { index, alias } = catalog.snapshot;
+    return { generation: suffix, index, alias, mappingHash: catalog.mappingHash };
+  }
   return {
     generation: suffix, index: catalog.name + '-' + suffix,
     alias: catalog.prefix + '-release-' + suffix, mappingHash: catalog.mappingHash,

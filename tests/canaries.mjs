@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 export function runWithCanaries(args) {
   const env = { ...process.env };
   delete env.DISCOVERY_CA_PEM;
-  for (const key of Object.keys(env)) if (key.startsWith('DISCOVERY_EMBEDDING_')) delete env[key];
+  for (const key of Object.keys(env)) if (/^DISCOVERY_(EMBEDDING|PROFILE)_/.test(key)) delete env[key];
   env.DISCOVERY_EMBEDDING_TOKEN = randomUUID();
   const markers = [];
   markers.push(env.DISCOVERY_EMBEDDING_TOKEN);
@@ -16,6 +16,8 @@ export function runWithCanaries(args) {
     const password = randomUUID();
     env['DISCOVERY_' + purpose + '_USERNAME'] = username;
     env['DISCOVERY_' + purpose + '_PASSWORD'] = password;
+    env['DISCOVERY_PROFILE_SANDBOX_' + purpose + '_USERNAME'] = username;
+    env['DISCOVERY_PROFILE_SANDBOX_' + purpose + '_PASSWORD'] = password;
     markers.push(username, password, Buffer.from(username + ':' + password).toString('base64'));
   }
   const check = data => {

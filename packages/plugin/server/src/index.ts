@@ -1,5 +1,7 @@
 import type { Core } from '@strapi/strapi';
 import { connection, validate } from './connection';
+import { setup } from './api/setup';
+import { provisioning } from './provision';
 import { embedding } from './embedding';
 import { workProjection } from './projection/almadar';
 import { workTemplate } from './search-core/work-template';
@@ -48,21 +50,32 @@ export default {
   },
   async bootstrap({ strapi }: Context) {
     const plugin = strapi.plugin('discovery');
+    if (plugin.config('connections')) await plugin.service('connection').initialize();
     const target = plugin.config('sync');
-    if (target) await plugin.service('publicationSync').enable(target);
+    if (target) {
+      const sync = plugin.service('publicationSync');
+      await sync.enable(target);
+      sync.monitor.start();
+    }
   },
   async destroy({ strapi }: Context) {
-    await strapi.plugin('discovery').service('connection').close();
+    const plugin = strapi.plugin('discovery');
+    if (plugin.config('sync')) await plugin.service('publicationSync').monitor.close();
+    await plugin.service('connection').close();
   },
-  services: { connection, embedding, workProjection, publicationSync, workSearch, semanticSearch, catalogSearch, laboratory,
+  services: { connection, provisioning, embedding, workProjection, publicationSync, workSearch, semanticSearch, catalogSearch, laboratory,
     evaluation: () => ({ evaluate, measure, fuse, nearest, rankWorks, importSet: (value: unknown) => querySet.parse(value) }),
     workMapping: () => ({ template: workTemplate }) },
   controllers: {
+    setup,
     discovery,
     releases,
     overview: ({ strapi }: Context) => ({
       async read(ctx: { body: unknown }) {
-        ctx.body = { status: await strapi.plugin('discovery').service('connection').status() };
+        const plugin = strapi.plugin('discovery');
+        const sync = plugin.service('publicationSync');
+        ctx.body = { status: await plugin.service('connection').status(),
+          ...(!sync.enabled() && sync.hasReleases() && { localReleases: true }) };
       },
       async indexing(ctx: { body: unknown }) {
         ctx.body = { status: await strapi.plugin('discovery').service('connection').indexingStatus() };
@@ -88,6 +101,9 @@ export default {
         adminRoute('operate', '/operations/retry', 'releases.retry', 'POST'),
         adminRoute('operate', '/operations/rebuild', 'releases.rebuild', 'POST'),
         adminRoute('operate', '/operations/reconcile', 'releases.reconcile', 'POST'),
+        adminRoute('operate', '/setup', 'setup.read', 'GET', true),
+        adminRoute('operate', '/setup/check', 'setup.check', 'POST', true),
+        adminRoute('operate', '/setup/provision', 'setup.provision', 'POST', true),
         adminRoute('view', '/status', 'overview.read'),
         adminRoute('view', '/preview', 'discovery.preview', 'POST'),
         adminRoute('judge', '/lab/import', 'discovery.importSet', 'POST', true),
@@ -99,13 +115,17 @@ export default {
         adminRoute('edit', '/profiles/preview', 'discovery.previewProfile', 'POST', true),
         adminRoute('edit', '/profiles/drafts', 'discovery.saveProfile', 'POST', true),
         adminRoute('edit', '/vocabulary/groups', 'discovery.termGroups', 'GET', true),
+        adminRoute('edit', '/vocabulary/import/preview', 'discovery.previewTermImport', 'POST', true),
+        adminRoute('edit', '/vocabulary/import/drafts', 'discovery.createTermDrafts', 'POST', true),
         adminRoute('edit', '/vocabulary/preview', 'discovery.previewVocabulary', 'POST', true),
         adminRoute('edit', '/vocabulary/drafts', 'discovery.saveVocabulary', 'POST', true),
         adminRoute('view', '/languages/analyze', 'discovery.analyze', 'POST'),
+        adminRoute('edit', '/vocabulary/authorities', 'discovery.authorities', 'POST', true),
         adminRoute('edit', '/languages/drafts', 'releases.saveLanguages', 'POST', true),
         adminRoute('edit', '/fields', 'discovery.fields'),
         adminRoute('edit', '/fields/preview', 'discovery.previewFields', 'POST', true),
         adminRoute('view', '/releases', 'releases.active'),
+        adminRoute('view', '/revisions/list', 'releases.list'),
         adminRoute('view', '/revisions', 'releases.read'),
         adminRoute('edit', '/revisions', 'releases.save', 'POST'),
         adminRoute('edit', '/revisions/submit', 'releases.submit', 'POST'),

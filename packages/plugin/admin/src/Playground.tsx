@@ -37,14 +37,14 @@ export function Ornament() {
   </svg>;
 }
 
-type Problem = 'invalid' | 'invalidSelection' | 'missing' | 'changed' | 'limited' | 'unavailable';
+type Problem = 'invalid' | 'invalidSelection' | 'missing' | 'changed' | 'limited' | 'searchUnavailable';
 function failure(err: unknown): Problem {
   const failure = err as { status?: number; response?: { data?: { error?: { code?: string } } } };
   if (failure?.response?.data?.error?.code === 'missing_index') return 'missing';
   if (failure?.status === 400) return 'invalidSelection';
   if (failure?.status === 409) return 'changed';
   if (failure?.status === 429) return 'limited';
-  return 'unavailable';
+  return 'searchUnavailable';
 }
 
 export function Playground({ label, locale }: { label: Label; locale: Language }) {

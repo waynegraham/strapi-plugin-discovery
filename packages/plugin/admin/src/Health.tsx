@@ -68,11 +68,15 @@ export function Health({ operate, locale, label }: Props) {
   const num = (n: number) => n.toLocaleString(locale);
   const recovery = operate && controls;
   const active = report?.enabled && report;
+  const shared = active ? active.monitoring : null;
+  const traffic = shared?.traffic ?? (active ? active.traffic : []);
   const indexed = active && active.indexed;
   const scan = active && active.scan;
   const failed = active && active.vector.quarantined + active.publication.quarantined;
   const rate = (count: number, total: number) => total
     ? (count / total).toLocaleString(locale, { style: 'percent', maximumFractionDigits: 1 }) : '—';
+  const proportion = (empty: number, requests: number) => requests
+    ? <>{rate(empty, requests)} <small>· <bdi dir="ltr">{num(empty)} / {num(requests)}</bdi></small></> : '—';
 
   return <section className="health" aria-busy={busy}>
     <div className="hero">
@@ -103,6 +107,13 @@ export function Health({ operate, locale, label }: Props) {
         : message ? label(`discovery.health${message}`) : report && !report.enabled ? label('discovery.healthDisabled') : null}
     </div>
     {active && <>
+      {!!active.warnings?.length && <article className="healthWarnings quarantine" aria-labelledby="discovery-alerts">
+        <h3 id="discovery-alerts">{label('discovery.healthAlerts')}</h3>
+        <ul style={{ display: 'grid', gap: '6px 32px', marginBlockStart: 10, paddingInlineStart: '1.25em',
+          listStyle: 'disc', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 410px), 1fr))' }}>
+          {active.warnings.map(key => <li key={key}>{label(`discovery.healthAlert${key}`)}</li>)}
+        </ul>
+      </article>}
       <div className="healthGrid">
         <article>
           <h3>{label('discovery.healthCoverage')}</h3>
@@ -122,11 +133,16 @@ export function Health({ operate, locale, label }: Props) {
         </article>
         <article>
           <h3>{label('discovery.healthQueues')}</h3>
-          <table><thead><tr><th>{label('discovery.healthQueue')}</th><th>{label('discovery.healthPending')}</th>
+          <table><thead><tr><th>{label('discovery.healthQueue')}</th><th>{label('discovery.healthBeat')}</th>
+            <th>{label('discovery.healthPending')}</th>
             <th>{label('discovery.healthAge')}</th><th>{label('discovery.healthFailed')}</th></tr></thead>
           <tbody>{(['publication', 'vector'] as const).map(key => {
             const { pending, age, quarantined } = active[key];
-            return <tr key={key}><th>{label(`discovery.health${key}`)}</th><td>{num(pending)}</td>
+            const beat = shared?.workers[key];
+            return <tr key={key}><th scope="row">{label(`discovery.health${key}`)}</th>
+              <td className="heartbeat">{beat === undefined ? '—' : beat === null
+                ? label('discovery.healthNoBeat') : num(beat) + ' ' + label('discovery.healthSeconds')}</td>
+              <td>{num(pending)}</td>
               <td>{age === null ? '—' : num(age) + ' ' + label('discovery.healthSeconds')}</td>
               <td className={quarantined ? 'warningCount' : ''}>{num(quarantined)}</td></tr>;
           })}</tbody></table>
@@ -148,17 +164,42 @@ export function Health({ operate, locale, label }: Props) {
         {failed && failed > recovery.failures.length ? <small>{label('discovery.healthLimit')}</small> : null}
       </article>}
       <article className="traffic">
-        <div className="row"><h3>{label('discovery.healthTraffic')}</h3><small>{label('discovery.healthWindow')}</small></div>
-        {!active.traffic.length ? <small>{label('discovery.healthQuiet')}</small> : <table>
+        <div className="row"><h3 id="discovery-traffic">{label('discovery.healthTraffic')}</h3>
+          <small>{label(shared ? 'discovery.healthSharedWindow' : 'discovery.healthWindow')}</small></div>
+        {!traffic.length ? <small>{label('discovery.healthQuiet')}</small> : <table aria-labelledby="discovery-traffic">
           <thead><tr>{(['Mode', 'Requests', 'Time', 'Errors', 'Empty', 'Fallback', 'Restart'] as const).map(key =>
-            <th key={key}>{label(`discovery.health${key}`)}</th>)}</tr></thead>
-          <tbody>{active.traffic.map(row => <tr key={row.locale + row.mode}>
-            <th>{name(row.locale)} · {label(`discovery.${row.mode}`)}</th>
-            <td>{num(row.requests)}</td><td>{num(row.p95)}</td>
+            <th key={key} scope="col">{label(`discovery.health${key}`)}</th>)}</tr></thead>
+          <tbody>{traffic.map(row => <tr key={row.locale + row.mode}>
+            <th scope="row">{name(row.locale)} · {label(`discovery.${row.mode}`)}</th>
+            <td>{num(row.requests)}</td><td>{row.p95 === null ? <bdi dir="ltr">&gt; {num(60000)}</bdi> : num(row.p95)}</td>
             {[row.errors, row.empty, row.fallbacks, row.restarts].map((n, i) => <td key={i}>{rate(n, row.requests)}</td>)}
           </tr>)}</tbody>
         </table>}
       </article>
+      {shared && <article className="trends">
+        <div className="row"><h3 id="discovery-trends">{label('discovery.healthTrends')}</h3>
+          <a className="link" download="discovery-traffic.json"
+            href={'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify({
+              traffic: shared.traffic.map(({ locale, mode, requests, errors, empty, fallbacks, restarts, p95 }) =>
+                ({ locale, mode, requests, errors, empty, fallbacks, restarts, p95 })),
+              trends: shared.trends.map(({ locale, mode, requests, empty, priorRequests, priorEmpty }) =>
+                ({ locale, mode, requests, empty, priorRequests, priorEmpty })),
+            }))}>{label('discovery.healthExport')}</a>
+        </div>
+        <small>{label('discovery.healthTrendHint')}</small>
+        {!shared.trends.length ? <small>{label('discovery.healthQuiet')}</small> : <table aria-labelledby="discovery-trends">
+          <thead><tr>{(['Mode', 'Today', 'Prior', 'Change'] as const).map(key =>
+            <th key={key} scope="col">{label(`discovery.health${key}`)}</th>)}</tr></thead>
+          <tbody>{shared.trends.map(({ locale: language, mode, requests, empty, priorRequests, priorEmpty }) =>
+            <tr key={language + mode}>
+              <th scope="row">{name(language)} · {label(`discovery.${mode}`)}</th>
+              <td>{proportion(empty, requests)}</td>
+              <td>{proportion(priorEmpty, priorRequests)}</td>
+              <td>{requests && priorRequests ? <bdi dir="ltr">{((empty / requests - priorEmpty / priorRequests) * 100)
+                .toLocaleString(locale, { maximumFractionDigits: 1, signDisplay: 'exceptZero' })}</bdi> : '—'}</td>
+            </tr>)}</tbody>
+        </table>}
+      </article>}
       <article className="builds">
         <h3>{label('discovery.healthBuilds')}</h3>
         {recovery && <form className="row" onSubmit={e => {

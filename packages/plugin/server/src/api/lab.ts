@@ -58,11 +58,12 @@ export function laboratory({ strapi }: { strapi: Core.Strapi }) {
     const plugin = strapi.plugin('discovery');
     const sync = plugin.service<ReturnType<typeof publicationSync>>('publicationSync');
     const catalog = plugin.service<ReturnType<typeof catalogSearch>>('catalogSearch');
-    const current = sync.enabled() ? await sync.release() : undefined;
+    const current = sync.hasReleases() ? await sync.release() : undefined;
     const snapshot = catalog.snapshotTarget();
     const release = current ? 'r' + current.epoch : snapshot?.release ?? '';
     if (!release) throw new Conflict();
-    const scope = hash(current ? sync.target() : release)!;
+    // Keep existing D01b judgments tied to the frozen corpus across releases.
+    const scope = hash(snapshot?.release ?? sync.target())!;
     const revision = choice.revision;
     const activeConfig = current?.config;
     const saved = revision && current ? await sync.revisions.read(revision) : undefined;

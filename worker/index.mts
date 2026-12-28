@@ -15,6 +15,12 @@ let inference: Promise<void> | undefined;
 try {
   await app.load();
   const sync = app.plugin('discovery').service<Sync>('publicationSync');
+  const nextBeat = { publication: 0, vector: 0 };
+  async function heartbeat(kind: keyof typeof nextBeat) {
+    if (Date.now() < nextBeat[kind]) return;
+    nextBeat[kind] = Date.now() + 15000;
+    await sync.monitor.heartbeat(kind);
+  }
   const args = process.argv.slice(2);
   if (args.length) {
     console.log(JSON.stringify(await operate(sync, args)));
@@ -26,6 +32,7 @@ try {
         while (!stopping) {
           try {
             const result = await sync.vectors.process();
+            await heartbeat('vector');
             if (result === 'quarantined') app.log.error('Discovery vector job quarantined');
             if (result === 'idle') await delay(500);
           } catch {
@@ -52,6 +59,7 @@ try {
     try {
       const sent = await worker.dispatch();
       const result = await worker.consume();
+      await heartbeat('publication');
       if (result === 'quarantined') app.log.error('Discovery publication quarantined');
       if (!sent && result === 'idle') await delay(500);
     } catch {

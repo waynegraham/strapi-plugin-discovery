@@ -32,22 +32,27 @@ export async function checkAccess(app, origin, admin) {
     accounts.set(action, await login(app, origin, role));
   }
 
+  let total = 0;
   for (const [grant, token] of accounts) {
     const fieldPreview = await fetch(origin + '/discovery/fields/preview', {
       method: 'POST', headers: token ? { Authorization: 'Bearer ' + token } : {},
     });
+    total++;
     assert.equal(fieldPreview.status, !token ? 401 : grant === 'all' ? 400 : 403, grant + ' previewing fields');
     for (const [action, method, path] of [
+      ['all', 'GET', '/setup'], ['all', 'POST', '/setup/check'], ['all', 'POST', '/setup/provision'],
       ['view', 'GET', '/health'], ['operate', 'GET', '/operations/recovery'],
       ['operate', 'POST', '/operations/retry'], ['operate', 'POST', '/operations/rebuild'],
       ['operate', 'POST', '/operations/reconcile'],
       ['edit', 'GET', '/fields'], ['view', 'GET', '/languages'],
       ['view', 'POST', '/languages/analyze'], ['all', 'POST', '/languages/drafts'],
+      ['all', 'POST', '/vocabulary/authorities'],
       ['all', 'GET', '/vocabulary'], ['all', 'GET', '/vocabulary/groups'],
+      ['all', 'POST', '/vocabulary/import/preview'], ['all', 'POST', '/vocabulary/import/drafts'],
       ['all', 'GET', '/profiles'], ['all', 'POST', '/profiles/preview'], ['all', 'POST', '/profiles/drafts'],
       ['all', 'POST', '/lab/import'], ['all', 'POST', '/lab/compare'], ['all', 'POST', '/lab/run'],
       ['all', 'POST', '/vocabulary/preview'], ['all', 'POST', '/vocabulary/drafts'],
-      ['view', 'GET', '/releases'], ['view', 'GET', '/revisions'],
+      ['view', 'GET', '/releases'], ['view', 'GET', '/revisions'], ['view', 'GET', '/revisions/list'],
       ['edit', 'POST', '/revisions'], ['edit', 'POST', '/revisions/submit'],
       ['operate', 'POST', '/releases/stage'], ['operate', 'POST', '/releases/step'],
       ['publish', 'POST', '/releases/publish'], ['publish', 'POST', '/releases/rollback'],
@@ -56,10 +61,12 @@ export async function checkAccess(app, origin, admin) {
         method, headers: token ? { Authorization: 'Bearer ' + token } : {},
       });
       const expected = !token ? 401 : grant !== 'all' && grant !== action ? 403
-        : path === '/health' ? 200
+        : path === '/setup' ? 200 : path.startsWith('/setup/') ? 400 : path === '/health' ? 200
         : path.endsWith('/analyze') || (/^\/(vocabulary|profiles|lab)\//.test(path) && method === 'POST') ? 400 : 404;
+      total++;
       assert.equal(response.status, expected, grant + ' accessing ' + method + ' ' + path);
-      if (expected === 200) assert.deepEqual(await response.json(), { enabled: false });
+      if (expected === 200 && path === '/setup') assert.equal((await response.json()).active, 'default');
+      else if (expected === 200) assert.deepEqual(await response.json(), { enabled: false });
       if (expected === 404) assert.equal((await response.json()).error.code, 'unavailable');
     }
     const response = await fetch(origin + '/discovery/preview', {
@@ -67,6 +74,7 @@ export async function checkAccess(app, origin, admin) {
         ...(token && { Authorization: 'Bearer ' + token }) }, body: JSON.stringify({ query: '' }),
     });
     const expected = !token ? 401 : grant === 'all' || grant === 'view' ? 503 : 403;
+    total++;
     assert.equal(response.status, expected, grant + ' accessing preview');
     if (expected === 503) assert.equal((await response.json()).error.code, 'missing_index');
     for (const [action, path] of Object.entries(paths)) {
@@ -76,12 +84,13 @@ export async function checkAccess(app, origin, admin) {
       const allow = grant === 'all' || grant === action;
       const status = action === 'view' || action === 'operate';
       const expected = !token ? 401 : !allow ? 403 : status ? 200 : 204;
+      total++;
       assert.equal(response.status, expected, grant + ' accessing ' + path);
       if (expected === 200) assert.deepEqual(await response.json(), { status: 'connected' });
       else if (expected === 204) assert.equal(await response.text(), '');
       else assert.doesNotMatch(await response.text(), /127\.0\.0\.1|authorization:|password/i);
     }
   }
-  console.log('Passed 272 direct route checks across five independent Discovery actions.');
+  console.log('Passed', total, 'direct route checks across five independent Discovery actions.');
   return accounts;
 }

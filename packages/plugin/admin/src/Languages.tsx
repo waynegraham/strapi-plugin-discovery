@@ -5,6 +5,7 @@ import { useFetchClient } from '@strapi/strapi/admin';
 import type { Analysis, LanguageInfo } from '../../server/src/api/languages';
 import type { Label } from './Overview';
 import { Ornament } from './Playground';
+import { DraftNotice } from './Drafts';
 
 type Props = { label: Label; edit: boolean; operate: boolean };
 type Language = 'ar' | 'en';
@@ -126,11 +127,8 @@ function Inspector({ info, open, label, edit, operate, language, select, text, t
     {error && <div role="alert" className="notice warning">{label(error)}
       {error !== 'discovery.invalidWords' && <button className="link" onClick={() => open(error === 'discovery.stale'
         ? undefined : revision)}>{label('discovery.reload')}</button>}</div>}
-    {revision && <div className="notice row">
-      <div>{label(submitted ? 'discovery.submitted' : 'discovery.saved')} · <a href={'?view=languages&draft=' + revision}>
-        <bdi dir="ltr">{revision}</bdi></a></div>
-      <button className="link" disabled={busy} onClick={() => open()}>{label('discovery.activeSettings')}</button>
-    </div>}
+    {revision && <DraftNotice label={label} view="languages" id={revision} submitted={submitted}
+      needsBuild={!ready} back={() => open()} />}
     <div className="analysisLayout">
       <section className="panel" aria-live="polite">
         <div className="bar row"><h3>{label('discovery.engineTokens')}</h3>

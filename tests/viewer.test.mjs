@@ -1,12 +1,26 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { seedViewer, viewerRecords } from '../scripts/platform-viewer.mjs';
+import { prepareViewer, seedViewer, viewerRecords } from '../scripts/platform-viewer.mjs';
 import { onViewerStop, stopViewer } from '../scripts/viewer-control.mjs';
+
+test('the persistent viewer adds draft term groups without changing the Work publication model', t => {
+  const root = mkdtempSync(join(tmpdir(), 'discovery-host-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  prepareViewer(root, false);
+  const schema = path => JSON.parse(readFileSync(join(root, 'src', path), 'utf8'));
+  const collection = type => schema(`api/${type}/content-types/${type}/schema.json`);
+  assert.equal(collection('work').options.draftAndPublish, false);
+  const group = collection('search-term-group');
+  assert.equal(group.options.draftAndPublish, true);
+  assert.equal(group.attributes.terms.component, 'search.term');
+  assert.equal(group.attributes.terms.repeatable, true);
+  assert.equal(schema('components/search/term.json').attributes.text.maxLength, 160);
+});
 
 test('platform stop waits for the viewer to close and tolerates a second stop', async t => {
   const root = mkdtempSync(join(tmpdir(), 'discovery-viewer-'));

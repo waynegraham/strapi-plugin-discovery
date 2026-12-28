@@ -11,6 +11,8 @@ module.exports = ({ env }) => {
   const origin = env('DISCOVERY_EMBEDDING_ORIGIN');
   if (!local && origin !== undefined)
     config.embedding = { origin, timeoutMs: Number(env('DISCOVERY_EMBEDDING_TIMEOUT_MS', '2500')) };
+  if (local && env('DISCOVERY_TEST_SETUP') === '1')
+    config.setupPrefix = env('DISCOVERY_TEST_INDEX') + '-setup';
   if (local && env('DISCOVERY_TEST_SYNC') === '1') {
     config.sync = { prefix: env('DISCOVERY_TEST_INDEX'), generation: 'g1' };
     const test = env('DISCOVERY_TEST_EMBEDDING_ENDPOINT');

@@ -69,6 +69,25 @@ async function checkLost(trx: Sql, client: Client, catalog: Catalog, active: str
   }
 }
 
+// prepareSnapshot has verified g1. A previously activated analyzer copy must
+// also match this frozen projection before the viewer advertises readiness.
+export async function verifyLocalRelease(strapi: Core.Strapi, readers: Map<string, Reader>, catalog: Catalog) {
+  const db = strapi.db.connection;
+  const active = await release(db, catalog);
+  const { config } = await revision(db, catalog, active.revisionId);
+  validateFields(strapi, config, true);
+  if (active.generation === 'g1') return;
+  const client: Client = strapi.plugin('discovery').service('connection').indexingClient();
+  const key = { stream: catalog.stream, tag: active.generation };
+  const row = build.parse(await db(generations).where(key).first());
+  if (!row.build_id || !row.prepared) throw new Error('Incomplete local generation');
+  const selected = { ...catalog, mappingHash: config.mappingHash };
+  await checkIndex(client, active.index, selected, row.build_id, undefined);
+  await checkCodec(client, active.index, config.codec);
+  await ensureAlias(client, active.index, active.alias, false);
+  await validate(strapi, db, readers, client, active.index, selected, undefined);
+}
+
 export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, configured: () => Catalog) {
   const { db } = strapi;
   function context(value: unknown) {
@@ -81,6 +100,7 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
 
   async function reserve(value: unknown, revisionId: string | undefined, vectors: boolean, operator?: Operator) {
     const { catalog, key, target, client } = context(value);
+    if (catalog.snapshot && (vectors || !revisionId)) throw new Conflict('Local releases require a lexical draft');
     if (db.inTransaction()) throw new Error('Generation operations require their own transaction');
     if ((await client.indices.exists({ index: target.index })).body ||
         (await client.indices.existsAlias({ name: target.alias })).body)
@@ -149,7 +169,7 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
       await checkCodec(client, target.index, row.codec);
       if (!row.prepared) {
         for (const uid of readers.keys()) {
-          const ids = [...await publishedIds(strapi, uid)];
+          const ids = catalog.snapshot ? [...catalog.snapshot.records.keys()] : [...await publishedIds(strapi, uid)];
           for (let i = 0; i < ids.length; i += 500)
             await trx(pending).insert(ids.slice(i, i + 500).map(document_id => ({ ...key, uid, document_id })));
         }
@@ -211,7 +231,7 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
         throw new Conflict('A publisher is required');
       const selected = change.operation === 'publish'
         ? await candidate(trx, catalog, revisionId, current) : await revision(trx, catalog, revisionId);
-      validateFields(strapi, selected.config);
+      validateFields(strapi, selected.config, !!catalog.snapshot);
       const ctx = context(generation);
       ctx.catalog = { ...catalog, mappingHash: selected.config.mappingHash };
       if (same && (await revision(trx, catalog, current.revisionId)).config.mappingHash !== ctx.catalog.mappingHash)

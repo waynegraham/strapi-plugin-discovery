@@ -1,16 +1,22 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
+import { prepareTermGroups } from './term-groups.mjs';
 import { resolve } from 'node:path';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 
 const mode = process.argv[2];
-if (!['test', 'recovery', 'acceptance', 'browser', 'fusion', 'editor', 'start', 'worker', 'compat', 'pilot', 'benchmark'].includes(mode)) throw new Error('Unknown harness mode');
+if (!['test', 'viewer', 'recovery', 'acceptance', 'browser', 'fusion', 'editor', 'start', 'worker', 'compat', 'pilot', 'benchmark'].includes(mode)) throw new Error('Unknown harness mode');
 const pilot = mode === 'pilot';
 const compat = mode === 'compat' || pilot;
 if (pilot && !process.argv[3]) throw new Error('Expected a prepared platform host');
 let cwd = 'examples/strapi';
-if (mode === 'benchmark') {
+if (mode === 'viewer') {
+  const { prepareViewer } = await import('./platform-viewer.mjs');
+  mkdirSync('.tmp', { recursive: true });
+  cwd = mkdtempSync('.tmp/viewer-');
+  prepareViewer(cwd, process.argv[3] === '--browser');
+} else if (mode === 'benchmark') {
   cwd = '.';
 } else if (compat) {
   const { compatibilityHost } = await import('../tests/compat/host.mjs');
@@ -58,19 +64,7 @@ if (mode === 'benchmark') {
   Object.assign(work.attributes, { originEn: { type: 'text' }, originAr: { type: 'text' },
     agentCredits: { type: 'component', component: 'shared.agent-credit', repeatable: true } });
   writeFileSync(file, JSON.stringify(work));
-  const groups = resolve(root, 'src/api/search-term-group/content-types/search-term-group');
-  mkdirSync(groups, { recursive: true });
-  mkdirSync(resolve(root, 'src/components/search'), { recursive: true });
-  writeFileSync(resolve(root, 'src/components/search/term.json'), JSON.stringify({
-    collectionName: 'components_search_terms', info: { displayName: 'Search Term' },
-    attributes: { text: { type: 'string', required: true, maxLength: 160 } },
-  }));
-  writeFileSync(resolve(groups, 'schema.json'), JSON.stringify({
-    kind: 'collectionType', collectionName: 'search_term_groups', options: { draftAndPublish: true },
-    info: { singularName: 'search-term-group', pluralName: 'search-term-groups', displayName: 'Search Term Group' },
-    attributes: { label: { type: 'string', required: true, maxLength: 160 },
-      terms: { type: 'component', component: 'search.term', repeatable: true, required: true, min: 2, max: 30 } },
-  }));
+  prepareTermGroups(root);
   cwd = root;
 }
 if (mode === 'start') console.log('This example starts empty. Use npm run platform:start for the restored catalog on port 1339.');
@@ -117,20 +111,33 @@ async function run(project, archive) {
       DISCOVERY_PORT: mode === 'start' ? '1337' : '0',
       DISCOVERY_TEST_ENDPOINT: 'http://127.0.0.1:' + port('opensearch', '9200'),
       DISCOVERY_TEST_INDEX: source + '-smoke',
+      DISCOVERY_TEST_SETUP: ['test', 'browser', 'editor'].includes(mode) ? '1' : '0',
       DISCOVERY_TEST_SYNC: ['worker', 'recovery', 'acceptance', 'start'].includes(mode) ? '1' : '0',
       DISCOVERY_ENGINE_VERSION: version,
       DISCOVERY_TEST_EMBEDDING_ENDPOINT: (mode === 'worker' || mode === 'acceptance') && process.argv[3] === '--vectors'
         ? process.env.DISCOVERY_TEST_EMBEDDING_ENDPOINT : undefined,
     };
+    async function runChild(entry, ...args) {
+      const child = spawn(process.execPath, [resolve(entry), ...args], { env, cwd, stdio: 'inherit' });
+      const stop = signal => child.kill(signal);
+      for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, stop);
+      try {
+        const [code] = await once(child, 'exit');
+        return code ?? 1;
+      } finally {
+        for (const signal of ['SIGINT', 'SIGTERM']) process.off(signal, stop);
+      }
+    }
+    if (mode === 'viewer') {
+      for (const phase of ['first', 'restart', 'analyzer']) {
+        const code = await runChild('tests/viewer-editor.mjs', phase, ...process.argv.slice(3));
+        if (code !== 0) throw new Error('Local editor failed during ' + phase);
+      }
+      return;
+    }
     const entry = mode === 'recovery' ? 'tests/recovery.mjs' : pilot ? 'tests/compat/pilot.mjs' : mode === 'benchmark' ? 'scripts/benchmark.mjs' : compat ? 'tests/compat/run.mjs' : 'scripts/host.mjs';
-    const child = spawn(process.execPath, [resolve(entry), archive ? 'restore' : mode], {
-      env, cwd, stdio: 'inherit',
-    });
-    const stop = signal => child.kill(signal);
-    for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, stop);
-    const [code] = await once(child, 'exit');
-    for (const signal of ['SIGINT', 'SIGTERM']) process.off(signal, stop);
-    process.exitCode = code ?? 1;
+    const code = await runChild(entry, archive ? 'restore' : mode);
+    process.exitCode = code;
     if (code === 0 && mode === 'recovery' && !archive) {
       const dump = postgres(['pg_dump', '--format=custom']);
       if (dump.subarray(0, 5).toString() !== 'PGDMP') throw new Error('Invalid backup');

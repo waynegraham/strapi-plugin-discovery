@@ -20,7 +20,7 @@ export function profiles(strapi: Core.Strapi) {
   const catalog = plugin.service<ReturnType<typeof catalogSearch>>('catalogSearch');
 
   async function inspect(revision?: string) {
-    if (!sync.enabled()) {
+    if (!sync.hasReleases()) {
       const release = catalog.snapshotRelease();
       if (revision) throw new Conflict();
       return release ? { release, ranking: defaults, presets, defaults } : null;
@@ -55,7 +55,7 @@ export function profiles(strapi: Core.Strapi) {
   }
 
   async function save(value: z.infer<typeof saveProfile>, actor: string) {
-    if (!sync.enabled()) return null;
+    if (!sync.hasReleases()) return null;
     const current = await sync.release();
     checkParent(current, value);
     const { parent, epoch, ranking } = value;

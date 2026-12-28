@@ -1,6 +1,7 @@
 import type { Core } from '@strapi/strapi';
 import { baseline } from './revisions';
 import { hash as digest } from './state';
+import { monitoringSchema } from './monitoring';
 
 // Private PostgreSQL schema, separate from Strapi's schema diff and pg-boss.
 // Serialize installation when the web process and worker start together.
@@ -107,6 +108,7 @@ export async function migrate(db: Core.Strapi['db'], stream: string, prefix: str
       alter table discovery_sync.activations add column if not exists revision_id uuid,
         add column if not exists previous_revision_id uuid;
     `);
+    await trx.raw(monitoringSchema);
     // The original queue key survives every switch, including server restarts.
     await trx.raw(`insert into discovery_sync.releases (stream, prefix, active, mapping_hash)
       values (?, ?, ?, ?) on conflict (stream) do nothing`, [stream, prefix, initial, hash]);

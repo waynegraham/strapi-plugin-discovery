@@ -6,6 +6,7 @@ import type { ProfileInfo, ProfilePreview } from '../../server/src/api/profiles'
 import type { Ranking } from '../../server/src/search-core/ranking';
 import type { Label } from './Overview';
 import { Ornament } from './Playground';
+import { DraftNotice } from './Drafts';
 
 type Props = { label: Label; locale: 'ar' | 'en'; judge?: boolean };
 type Problem = Parameters<Label>[0];
@@ -113,9 +114,7 @@ function Editor({ info, label, locale, open, query, type, judge }: Props & {
           onClick={save}>{label(saved ? submitted ? 'discovery.submitted' : 'discovery.submitDraft' : 'discovery.save')}</button>}
       </div>
     </div>
-    {saved && <div className="notice" role="status">
-      {label(submitted ? 'discovery.submitted' : 'discovery.saved')} · <a href={'?view=profiles&draft=' + revision}>
-        <bdi dir="ltr">{revision}</bdi></a></div>}
+    {saved && revision && <DraftNotice label={label} view="profiles" id={revision} submitted={submitted} />}
     {(invalid || error) && <div className="notice warning" role="alert">{label((invalid || error)!)}</div>}
     <div className="profileGrid">
       <section className="panel">
