@@ -39,6 +39,24 @@ if (mode === 'benchmark') {
     work.attributes[link] = { type: 'relation', relation: kind === 'theme' ? 'manyToMany' : 'manyToOne',
       target: 'api::' + kind + '.' + kind };
   }
+  // Model the platform's paired origin and per-credit role for the builder.
+  for (const [kind, label] of [['agent', 'name'], ['agent-role', 'label']]) {
+    const directory = resolve(root, 'src/api', kind, 'content-types', kind);
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(resolve(directory, 'schema.json'), JSON.stringify({
+      kind: 'collectionType', collectionName: kind.replace('-', '_') + 's', options: { draftAndPublish: true },
+      info: { singularName: kind, pluralName: kind + 's', displayName: kind },
+      attributes: { [label + 'En']: { type: 'string' }, [label + 'Ar']: { type: 'string' } },
+    }));
+  }
+  mkdirSync(resolve(root, 'src/components/shared'), { recursive: true });
+  writeFileSync(resolve(root, 'src/components/shared/agent-credit.json'), JSON.stringify({
+    collectionName: 'components_shared_agent_credits', info: { displayName: 'Agent Credit' },
+    attributes: { agent: { type: 'relation', relation: 'oneToOne', target: 'api::agent.agent' },
+      agent_role: { type: 'relation', relation: 'oneToOne', target: 'api::agent-role.agent-role' } },
+  }));
+  Object.assign(work.attributes, { originEn: { type: 'text' }, originAr: { type: 'text' },
+    agentCredits: { type: 'component', component: 'shared.agent-credit', repeatable: true } });
   writeFileSync(file, JSON.stringify(work));
   const groups = resolve(root, 'src/api/search-term-group/content-types/search-term-group');
   mkdirSync(groups, { recursive: true });

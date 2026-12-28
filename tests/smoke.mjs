@@ -85,6 +85,25 @@ export async function runSmoke(app, origin) {
     else {
       await testLexical(app, client, index);
       if (process.argv[2] !== 'editor') await testApi(app, origin, client, token, accounts);
+      else {
+        const plugin = app.plugin('discovery');
+        const target = await plugin.service('publicationSync').release();
+        const link = async (kind, data) => (await app.documents('api::' + kind + '.' + kind)
+          .create({ status: 'published', data })).documentId;
+        const role = await link('agent-role', { labelEn: 'Creator' });
+        const institution = await link('institution', { nameEn: 'Museum of Maps', nameAr: 'متحف الخرائط' });
+        const theme = await link('theme', { labelEn: 'Cartography', labelAr: 'رسم الخرائط' });
+        for (const [nameEn, nameAr] of [['Mary', 'مريم'], ['Salim', 'سليم']]) {
+          const agent = await link('agent', { nameEn, nameAr });
+          const work = await link('work', {
+            titleEn: 'Atlas', titleAr: 'أطلس', iabCode: 'MAP-' + nameEn,
+            institution, themes: [theme], earliestDate: 1580, latestDate: 1620,
+            agentCredits: [{ agent, agent_role: role }],
+          });
+          const record = await plugin.service('workProjection').read(work);
+          await client.index({ index: target.index, id: record._id, body: record._source, refresh: true });
+        }
+      }
     }
   } finally {
     await client.close();

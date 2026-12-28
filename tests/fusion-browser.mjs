@@ -1,3 +1,4 @@
+import { chooseMode } from './select-mode.mjs';
 import assert from 'node:assert/strict';
 import { auditScreen } from './acceptance/accessibility.mjs';
 import { chromium } from 'playwright';
@@ -24,7 +25,7 @@ export async function verifyFusion(origin, token) {
       await page.keyboard.press('Tab');
       const mode = lab.locator('.retrieval');
       assert.ok(await mode.evaluate(el => el === document.activeElement));
-      await mode.press('ArrowDown');
+      await chooseMode(mode, 'hybrid');
       assert.equal(await mode.inputValue(), 'hybrid');
       await mode.press('Shift+Tab');
       await page.keyboard.press('Enter');
@@ -50,7 +51,7 @@ export async function verifyFusion(origin, token) {
       await input.fill(locale === 'ar' ? 'لوحة' : 'panel');
       await input.press('Tab');
       assert.ok(await selector.evaluate(el => el === document.activeElement));
-      await selector.press('ArrowDown');
+      await chooseMode(selector, 'hybrid');
       assert.equal(await selector.inputValue(), 'hybrid');
       await selector.press('Tab');
       await page.keyboard.press('Enter');

@@ -304,6 +304,22 @@ export const Screen = styled.div`
     border:1px solid #becbcd;padding:8px 10px;margin-top:6px;border-radius:6px;min-height:39px}
   .inputs input:disabled,.inputs select:disabled,.switch input:disabled {opacity:.65;cursor:default}
   .inputs .years label {width:50%;min-width:0}
+  .addFacet {display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 12px 0;
+    width:calc(100% - 24px);border:1px solid #99c7be;border-radius:7px;background:#f4faf9;
+    color:var(--teal);font-weight:600;padding:9px}
+  .addFacet:hover {background:#e0f3ec}
+  .addFacet span {font-size:20px;line-height:1}
+  .unavailableSource {padding:10px 14px;font-size:13px}
+  .paired {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:12px}
+  .paired label,.bindingBuilder label,.inputs select {min-width:0;max-width:100%}
+  .bindingBuilder {padding-block:12px;border-bottom:1px solid var(--rule);gap:12px}
+  .relationTarget {font-size:12px;color:var(--sub);display:flex;gap:6px;flex-wrap:wrap;justify-content:space-between}
+  .relationTarget bdi {color:var(--teal);overflow-wrap:anywhere}
+  .customFoot {display:grid;gap:12px;margin-block-start:16px;overflow-wrap:anywhere}
+  .customFoot .link {justify-self:start;color:#9b3830}
+  .findValue {width:100%;margin:8px 0 4px;padding:8px 10px;background:white;color:var(--ink);
+    border:1px solid #becbcd;border-radius:6px;font-size:13px}
+  @media(max-width:440px) { .paired {grid-template-columns:1fr} }
   .sample {border-color:#ccdfdb;background:#f9fcfb}
   .sample .languages button {padding-inline:9px}
   .example {padding:16px 20px 20px;overflow-wrap:anywhere}

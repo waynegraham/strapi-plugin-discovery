@@ -1,6 +1,7 @@
 import type { Core } from '@strapi/strapi';
 import { z } from 'zod';
-import { checkFields, paths } from '../projection/fields';
+import { sources } from '../projection/facet-sources';
+import { paths } from '../projection/fields';
 import { layout, upgrade } from '../search-core/facets';
 import type { publicationSync } from '../sync/publication';
 import { Conflict, type Editable } from '../sync/revisions';
@@ -19,22 +20,20 @@ export async function inspect(strapi: Core.Strapi) {
   if (!active) {
     const release = plugin.service<ReturnType<typeof catalogSearch>>('catalogSearch').snapshotRelease();
     if (!release) return null;
-    return { release, paths: available, facets: upgrade(configuration.facets, available) };
+    return { sources: [], release, paths: available, facets: upgrade(configuration.facets, available) };
   }
   const config: Editable = active.config.schemaVersion === 2 ? active.config
     : { ...active.config, schemaVersion: 2, facets: upgrade(active.config.facets, available) };
-  return { release: 'r' + active.epoch, paths: available, facets: config.facets,
+  return { sources: sources(strapi), release: 'r' + active.epoch, paths: available, facets: config.facets,
     draft: { parent: active.revisionId, epoch: active.epoch, config } };
 }
 
 type Proposal = z.infer<typeof proposed>;
 export async function previewFields(strapi: Core.Strapi, proposed: Proposal) {
-  const info = await inspect(strapi);
-  if (!info || info.release !== proposed.release) throw new Conflict('Stale release');
-  checkFields(info.paths, proposed.facets);
   const catalog = strapi.plugin('discovery').service<ReturnType<typeof catalogSearch>>('catalogSearch');
-  const data = await catalog.search(input.parse({ query: '', locale: proposed.locale }), true);
-  if (!data || data.release !== info.release) throw new Conflict('Stale release');
+  const data = await catalog.search(input.parse({ query: '', locale: proposed.locale }), true,
+    { release: proposed.release, fields: proposed.facets });
+  if (!data) throw new Conflict('Stale release');
   const { matches } = data;
   const groups = proposed.facets.filter(f => f.visible).map(f => {
     if (f.kind === 'term') return { key: f.key, options: buckets(matches, f.key, proposed.locale, f) };

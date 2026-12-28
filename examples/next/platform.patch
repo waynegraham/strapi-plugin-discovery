@@ -402,7 +402,7 @@ diff --git a/apps/frontend/lib/search/discovery-contract.ts b/apps/frontend/lib/
 new file mode 100644
 --- /dev/null
 +++ b/apps/frontend/lib/search/discovery-contract.ts
-@@ -0,0 +1,116 @@
+@@ -0,0 +1,117 @@
 +import { z } from "zod";
 +import type { SearchOptions } from "./postgres";
 +
@@ -420,7 +420,8 @@ new file mode 100644
 +  release: z.string().min(1),
 +  profiles: z.array(profile),
 +  facets: z.array(z.object({
-+    key: z.enum([...terms, "year"]), visible: z.literal(true).optional(),
++    key: z.union([z.enum([...terms, "year"]), z.string().regex(/^custom_[A-Za-z][A-Za-z0-9_]{0,47}$/)]),
++    visible: z.literal(true).optional(),
 +    min: z.int32().nullish(), max: z.int32().nullish(),
 +  })),
 +});
@@ -491,7 +492,7 @@ new file mode 100644
 +
 +export function translate(config: z.infer<typeof configuration>, filters: ReturnType<typeof resolveFilters>) {
 +  if (!filters) return null;
-+  const facets = config.facets.flatMap(field => field.key === "year" ? [] : [field.key]);
++  const facets = config.facets.flatMap(field => terms.filter(name => name === field.key));
 +  if (terms.some(key => filters[key] && !facets.includes(key))) return null;
 +  if (filters.year) {
 +    const year = config.facets.find(field => field.key === "year");
@@ -566,7 +567,7 @@ new file mode 100644
 +    { key: "editionIds", id: "e1", value: "2025", aliases: ["2025"] },
 +  ];
 +  const facets = [...new Set(rows.map(row => row.key))].map(key => ({ key, visible: true }));
-+  const config = configuration.parse({ profiles: ["hybrid"], release: "r4", facets: [...facets, { key: "year", min: 12 }] });
++  const config = configuration.parse({ profiles: ["hybrid"], release: "r4", facets: [...facets, { key: "custom_place" }, { key: "year", min: 12 }] });
 +  assert.deepEqual(translate(config, resolveFilters(options, rows))?.filters, {
 +    workTypeIds: ["w1"], institutionIds: ["i1", "i2"], themeIds: ["t1"],
 +    materialIds: ["m1"], galleryIds: ["g1"], editionIds: ["e1"], year: [12,12],

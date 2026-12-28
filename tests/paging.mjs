@@ -8,6 +8,7 @@ export async function seedPaging(app) {
   for (const n of [1, 2, 3]) {
     await app.documents('api::work.work').create({ ...published, data: {
       iabCode: 'PAGE-' + n, titleAr: 'لوحة مزخرفة ' + n, titleEn: 'Lacquer panel ' + n,
+      originEn: 'Port ' + n, originAr: 'ميناء ' + n,
       themes: [theme.documentId], earliestDate: 1500, latestDate: 1520, reviewNotes: 'PRIVATE',
     } });
   }
@@ -34,6 +35,12 @@ export async function testPaging(app, origin, token, search, preview, themeId, b
     const active = await api('releases');
     const parent = { parent: active.revision, epoch: active.epoch };
     const config = { ...active.config, rankedProfiles: modes, ranking: { ...defaults, candidateLimit } };
+    if (candidateLimit === 2) {
+      const { facets } = await api('fields');
+      config.schemaVersion = 2;
+      config.facets = [...facets, { kind: 'term', key: 'custom_port', en: 'Port', ar: 'ميناء', visible: true,
+        limit: 5, fallback: 'sibling', binding: { path: 'originEn', en: 'originEn', ar: 'originAr' } }];
+    }
     const { id } = await api('revisions', { ...parent, config });
     const revision = { revision: id };
     assert.equal((await api('revisions/submit', revision)).impact, 'query');
@@ -61,6 +68,15 @@ export async function testPaging(app, origin, token, search, preview, themeId, b
   assert.equal(semantic.meta.total, 2);
   assert.equal(semantic.facets.themeIds[0].count, 2);
   assert.equal(semantic.meta.effectiveMode, 'semantic');
+  const ports = await preview({ ...request, query: '', facets: ['custom_port'] });
+  assert.equal(ports.facets.custom_port.length, 3);
+  for (const { id, label } of ports.facets.custom_port) {
+    const restricted = await preview({ ...request, profile: 'semantic', facets: ['custom_port'],
+      filters: { ...request.filters, custom_port: [id] } });
+    assert.equal(restricted.meta.total, 1);
+    assert.equal(restricted.facets.custom_port[0].label, label);
+    assert.equal(restricted.items[0].identifier, 'PAGE-' + label.at(-1));
+  }
   let calls = 0;
   provider.query = async () => { calls++; throw new Error('PRIVATE timeout'); };
   try {

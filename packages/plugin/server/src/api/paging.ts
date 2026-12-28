@@ -42,7 +42,7 @@ export function paging() {
       throw new Restart();
 
     function confirm({ release, matches, branch, warning }: Result) {
-      const digest = hash([release, branch, warning, matches.map(m => [hash(m.source), m.score])])!;
+      const digest = hash([release, branch, warning, matches.map(m => [hash(m.source), m.score, m.values])])!;
       if (snapshot) {
         if (!saved || saved.expires <= Date.now() || saved.digest !== digest || !sessions.has(snapshot)) {
           remove(snapshot);

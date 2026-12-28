@@ -14,7 +14,7 @@ Build the standalone TypeScript plugin, disposable Strapi 5.67.0 host, worker en
 - [x] Compose boots isolated PostgreSQL and OpenSearch and the CI workflow includes a real smoke query.
 - [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
-See [D01 verification](docs/D01.md) for the local runs. The first hosted CI result remains pending.
+See [D01 verification](docs/D01.md) for the local runs and [macOS development setup](docs/macOS.md) for a walkthrough from installation to the first bilingual search. The first hosted CI result remains pending.
 
 See Technical-Specification.md and Roadmap.md for contracts and release gates.
 
@@ -226,6 +226,8 @@ Expose approved paths, term and range settings, localized labels and ordering.
 
 - [x] Schema drift blocks unsafe changes and explains the path.
 - [x] Draft preview updates facet order while public config stays unchanged.
+- [x] Add, configure and remove custom facets from approved Work scalars and published relations, including a role condition on the same agent credit.
+- [x] Check bilingual labels, searchable lists, count and label sorting, source privacy, withdrawal and pagination in the builder extension.
 - [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
 See the [D12 editor, API, screenshots and results](docs/D12.md), [schema and publication checks](tests/fields.mjs) and [browser tests](tests/browser.mjs).

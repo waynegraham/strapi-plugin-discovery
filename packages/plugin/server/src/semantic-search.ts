@@ -29,7 +29,7 @@ export class InferenceUnavailable extends Error {
 // Both branches of a comparison must use the same resolved release and K.
 // Only a missing binding/generation or an inference outage permits fallback.
 export async function semanticCandidates(strapi: Core.Strapi, target: Target,
-  { query, filters }: z.infer<typeof request>, k: number) {
+  { query, filters }: z.infer<typeof request>, k: number, ids?: string[]) {
   const plugin = strapi.plugin('discovery');
   const provider = plugin.service<ReturnType<typeof embedding>>('embedding');
   if (!target.modelFingerprint || !provider.enabled()) throw new InferenceUnavailable();
@@ -46,7 +46,7 @@ export async function semanticCandidates(strapi: Core.Strapi, target: Target,
   const values = vector.parse(encoded.vector);
   const branches = await Promise.all((['ar', 'en'] as const).map(async locale => {
     const response = await client.search({ index: target.alias, allow_partial_search_results: false,
-      body: nearest(values, filters, k, locale) });
+      body: nearest(values, filters, k, locale, ids) });
     const hits = page.parse(response.body).hits.hits;
     if (hits.length > k) throw new Error();
     const seen = new Set<string>();
@@ -61,11 +61,11 @@ export async function semanticCandidates(strapi: Core.Strapi, target: Target,
   // A withdrawal can land between searches or before lexical delivery.
   // Compare each hit with the current allowlisted projection before merging.
   const candidates = branches.flat();
-  const ids = [...new Set(candidates.map(hit => hit.documentId))];
+  const hitIds = [...new Set(candidates.map(hit => hit.documentId))];
   const projection = plugin.service<ReturnType<typeof workProjection>>('workProjection');
   const current = new Map<string, z.infer<typeof source>>();
-  for (let i = 0; i < ids.length; i += 100) {
-    const records = await projection.readMany(ids.slice(i, i + 100));
+  for (let i = 0; i < hitIds.length; i += 100) {
+    const records = await projection.readMany(hitIds.slice(i, i + 100));
     for (const [id, record] of records) current.set(id, record._source);
   }
   const visible = candidates.filter(hit => hash(current.get(hit.documentId)) === hit.digest)

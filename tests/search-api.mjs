@@ -86,10 +86,10 @@ export async function testApi(app, origin, client, admin, accounts) {
   try { assert.ok((await search({}, 503)).error.requestId); }
   finally { read.search = original; }
   await testReleases(app, origin, accounts, search);
-  await testFields(app, origin, client, admin, search);
-  await testLanguages(app, origin, client, admin);
-  // The full editor suites exceed a single administrator's per-minute quota.
+  // Give each editor its own quota and keep public requests within the normal budget.
   const role = await app.db.query('admin::role').findOne({ where: { code: 'strapi-super-admin' } });
+  await testFields(app, origin, client, await login(app, origin, role), search, post(origin, await login(app, origin, role)));
+  await testLanguages(app, origin, client, admin);
   await testVocabulary(app, origin, client, await login(app, origin, role), search);
   await testProfiles(app, origin, client, search);
   const themeId = await seedPaging(app);

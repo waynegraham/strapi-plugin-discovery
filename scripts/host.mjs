@@ -33,7 +33,7 @@ if (mode === 'acceptance') {
     }
     if (mode === 'editor') {
       const { verifyEditor } = await import('../tests/browser.mjs');
-      await verifyEditor(origin, token);
+      await verifyEditor(origin, token, app);
     }
   } finally {
     await app.destroy();

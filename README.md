@@ -6,11 +6,13 @@ Start with the staff guide to find a Work, change filters, test spelling and ran
 
 Strapi Discovery is a Strapi 5 plugin for searching published Works in Arabic and English. In **Discovery → [Search Playground](docs/D10a.md)**, try a title or identifier, browse with an empty query, filter by institution, theme or year and open a Work in Content Manager. For the restored catalog, [open the playground on port 1339](http://127.0.0.1:1339/admin/plugins/discovery).
 
+**Developing on a Mac?** [Set up macOS and run your first search](docs/macOS.md) with the disposable Strapi host on port 1337. It starts empty and needs no private data or platform checkout.
+
 The [D10 public API](docs/D10.md) and authenticated playground share [D09 identifier and bilingual BM25 search](docs/D09.md). The [D06 worker](docs/D06.md) synchronizes published Works and [D07](docs/D07.md) propagates authority changes and repairs drift. [D08](docs/D08.md) supports resumable rebuilds and rollback. The [roadmap](docs/Roadmap.md) reserves comparisons and grading for D16.
 
 [D11 drafts and releases](docs/D11.md) adds authenticated admin endpoints to save, submit, stage, publish and reverse configuration changes. Use the disposable host on port 1337 to try the workflow. The snapshot viewers remain read-only for releases.
 
-Open [Fields & facets on port 1339](http://127.0.0.1:1339/admin/plugins/discovery?view=fields) to preview filter order, English and Arabic labels, visibility, term limits and year bounds on the restored catalog. For **Save draft** and **Submit for review**, use [the editor on port 1337](http://127.0.0.1:1337/admin/plugins/discovery?view=fields) after `npm start`. See the [D12 guide](docs/D12.md).
+In [Fields & facets on port 1337](http://127.0.0.1:1337/admin/plugins/discovery?view=fields), choose **Add facet** to build filters such as Place or Creator from approved Work fields and related collections. Preview bilingual labels and counts, choose sorting and searchable lists, then save a draft for review. See the [D12 builder guide](docs/D12.md#build-a-facet). The [restored viewer on 1339](http://127.0.0.1:1339/admin/plugins/discovery?view=fields) previews built-in filters only.
 
 Open [Languages on port 1339](http://127.0.0.1:1339/admin/plugins/discovery?view=languages) and select **Analyze** to compare OpenSearch tokens with the original text. Use [Languages on port 1337](http://127.0.0.1:1337/admin/plugins/discovery?view=languages) to save protected terms and normalization settings, then build a separate preview index. See the [D13 guide](docs/D13.md).
 
@@ -40,7 +42,7 @@ For a new checkout, build the plugin and follow the [snapshot preparation instru
 
 ## Run the disposable example
 
-Use Node 24 with npm 11, Docker Engine with Linux containers, and Docker Compose with health checks and `--wait`. Run these commands from the repository root.
+Use Node 24 with npm 11, Docker Engine with Linux containers, and Docker Compose with health checks and `--wait`. See the [macOS setup guide](docs/macOS.md) for Homebrew, Docker Desktop and troubleshooting. Run these commands from the repository root.
 
 The platform's build dependency `@strapi/sdk-plugin@5.4.0` declares support through Node 22. npm 11 warns about this on Node 24. D01 uses the platform pin and tests the generated plugin in Strapi. See [D02](docs/D02.md) for the results with the platform lockfile.
 

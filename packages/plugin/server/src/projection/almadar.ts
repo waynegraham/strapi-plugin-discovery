@@ -46,7 +46,7 @@ const selection = {
 
 const blocks = new Set(['p', 'br', 'div', 'li', 'tr', 'td', 'th', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote']);
 const hidden = new Set(['script', 'style', 'noscript', 'svg', 'template', 'iframe']);
-function plainText(html: string | null | undefined) {
+export function plainText(html: string | null | undefined) {
   if (!html) return undefined;
   const parts: string[] = [];
   let depth = 0;

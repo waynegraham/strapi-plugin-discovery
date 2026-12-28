@@ -10,8 +10,9 @@ type Query = Types.Common_QueryDsl.QueryContainer;
 
 // Lexical and semantic branches share the same eligibility contract.
 // The vector language must also be present on the indexed Work.
-export function eligibility(filters: Filters, locale?: Locale) {
+export function eligibility(filters: Filters, locale?: Locale, ids?: string[]) {
   const clauses: Query[] = [{ terms: { availableLocales: locale ? [locale] : ['ar', 'en'] } }];
+  if (ids) clauses.push(ids.length ? { terms: { documentId: ids } } : { match_none: {} });
   for (const field of facets) {
     const values = filters[field];
     if (values) clauses.push({ terms: { [field]: values } });
@@ -23,9 +24,9 @@ export function eligibility(filters: Filters, locale?: Locale) {
   return clauses;
 }
 
-export function nearest(vector: number[], filters: Filters, k: number, locale: Locale | 'combined') {
+export function nearest(vector: number[], filters: Filters, k: number, locale: Locale | 'combined', ids?: string[]) {
   const field = locale === 'combined' ? 'combined' : fields[locale];
-  const filter = { bool: { filter: eligibility(filters, locale === 'combined' ? undefined : locale) } };
+  const filter = { bool: { filter: eligibility(filters, locale === 'combined' ? undefined : locale, ids) } };
   const query: Query = { knn: { [field]: { vector, k, filter } } };
   const sort: Types.Common.Sort = [{ _score: 'desc' }, { documentId: 'asc' }];
   return { size: k, query, sort };

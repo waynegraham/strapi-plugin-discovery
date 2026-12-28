@@ -53,3 +53,44 @@ test('year facets require a complete, public integer pair', async () => {
   delete schemas['api::work.work'].earliestDate;
   assert.equal((await read('year')).issue, 'missing');
 });
+
+test('custom source policy checks nested types, private attributes, publication and approved display fields', async () => {
+  const uid = 'api::maker.maker';
+  const work = 'api::work.work';
+  const text = { type: 'string' };
+  const maker = { type: 'relation', relation: 'manyToMany', target: uid };
+  const schemas = {
+    [work]: { titleEn: text, titleAr: text, makers: maker, unknown: text },
+    [uid]: { nameEn: text, nameAr: text, second: text, secret: { ...text, private: true }, role: text },
+  };
+  const policy = [{ path: 'makers', target: uid, en: ['nameEn', 'second', 'secret'], ar: ['nameAr'], conditions: ['role'] }];
+  plugin.config.validator({ facetSources: policy });
+  for (const facetSources of [[...policy, ...policy], [{ ...policy[0], path: 'makers.*' }],
+    [{ ...policy[0], target: 'admin::user' }], [{ ...policy[0], en: ['constructor'] }]])
+    assert.throws(() => plugin.config.validator({ facetSources }));
+  const hidden = [];
+  const options = { draftAndPublish: true };
+  const strapi = {
+    db: { metadata: { get: () => ({ attributes: { documentId: text } }) } },
+    config: { get: () => hidden },
+    contentType: name => schemas[name] && { kind: 'collectionType', options, attributes: schemas[name] },
+    plugin: () => ({ config: key => key === 'facetSources' ? policy : undefined, service: () => ({
+      enabled: () => true, release: async () => ({ epoch: 1, config: { schemaVersion: 2, facets: [] } }),
+    }) }),
+  };
+  const api = plugin.controllers.discovery({ strapi });
+  async function read() {
+    const ctx = { query: {}, state: { user: { id: 12 } }, set() {} };
+    await api.fields(ctx);
+    assert.doesNotMatch(JSON.stringify(ctx.body), /secret|unknown/);
+    return ctx.body.sources;
+  }
+  assert.deepEqual((await read())[0].en, ['nameEn', 'second']);
+  hidden.push('role');
+  assert.deepEqual((await read())[0].conditions, []);
+  maker.target = 'api::other.other';
+  assert.deepEqual(await read(), []);
+  maker.target = uid;
+  options.draftAndPublish = false;
+  assert.deepEqual(await read(), []);
+});

@@ -1,3 +1,4 @@
+import { facetSources } from './projection/facet-sources';
 import { X509Certificate } from 'node:crypto';
 import { Client } from '@opensearch-project/opensearch';
 import type { Core } from '@strapi/strapi';
@@ -18,6 +19,7 @@ function isOrigin(value: string) {
 const settings = z.strictObject({
   embedding: embeddingOptions.optional(),
   sync: syncTarget.optional(),
+  facetSources: facetSources.optional(),
   endpoint: z.string().refine(isOrigin).optional(),
   requestTimeoutMs: z.number().int().min(100).max(30_000).default(2500),
 });

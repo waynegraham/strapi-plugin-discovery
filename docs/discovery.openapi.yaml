@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Discovery published Works
-  version: 1.1.0
+  version: 1.2.0
 paths:
   /api/discovery/config:
     get:
@@ -38,6 +38,8 @@ paths:
                         kind: { type: string, enum: [term, range] }
                         visible: { const: true }
                         limit: { type: integer, minimum: 1, maximum: 100 }
+                        sort: { type: string, enum: [count, label], default: count }
+                        control: { type: string, enum: [checkbox, searchable], default: checkbox }
                         fallback: { type: string, enum: [sibling, id] }
                         min: { type: [integer, 'null'], format: int32 }
                         max: { type: [integer, 'null'], format: int32 }
@@ -89,7 +91,11 @@ components:
   schemas:
     Profile: { type: string, enum: [lexical, hybrid, semantic] }
     Language: { type: string, enum: [ar, en] }
-    Facet: { type: string, enum: [institutionIds, galleryIds, editionIds, materialIds, themeIds, workTypeIds] }
+    Facet:
+      description: Only visible term keys from the active config can be requested.
+      oneOf:
+        - { type: string, enum: [institutionIds, galleryIds, editionIds, materialIds, themeIds, workTypeIds] }
+        - { type: string, pattern: '^custom_[a-zA-Z][a-zA-Z0-9_]{0,47}$' }
     Id: { type: string, pattern: '^[A-Za-z0-9_-]{1,255}$' }
     Ids:
       type: array
@@ -124,6 +130,8 @@ components:
         filters:
           type: object
           additionalProperties: false
+          patternProperties:
+            '^custom_[a-zA-Z][a-zA-Z0-9_]{0,47}$': { $ref: '#/components/schemas/Ids' }
           properties:
             institutionIds: { $ref: '#/components/schemas/Ids' }
             galleryIds: { $ref: '#/components/schemas/Ids' }

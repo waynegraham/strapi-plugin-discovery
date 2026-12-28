@@ -1,14 +1,36 @@
 import { z } from 'zod';
 import { documentId } from '../projection/document';
 import { facets, request } from '../search-core/lexical';
-import { field } from '../search-core/facets';
+import { customKey, publicField, termKey } from '../search-core/facets';
 
 const language = z.enum(['ar', 'en']);
-const facet = z.enum(facets);
+const facet = termKey;
+const builtIn = request.shape.filters.unwrap();
+type Filters = z.infer<typeof builtIn> & Partial<Record<z.infer<typeof customKey>, string[]>>;
+const filters = z.record(z.string(), z.unknown()).transform((raw, ctx): Filters => {
+  const base = builtIn.strip().safeParse(raw);
+  if (!base.success) {
+    ctx.addIssue({ code: 'custom', message: 'Invalid filters' });
+    return z.NEVER;
+  }
+  const result: Filters = base.data;
+  for (const key of Object.keys(raw)) {
+    if (key === 'year' || facets.some(f => f === key)) continue;
+    const name = customKey.safeParse(key);
+    const values = z.array(documentId).min(1).max(20).safeParse(raw[key]);
+    if (!name.success || !values.success) {
+      ctx.addIssue({ code: 'custom', message: 'Invalid facet' });
+      return z.NEVER;
+    }
+    result[name.data] = values.data;
+  }
+  return result;
+});
 export const rankedProfile = z.enum(['hybrid', 'semantic']);
 const profile = z.enum(['lexical', ...rankedProfile.options]);
 const count = z.int().nonnegative();
 export const input = request.extend({
+  filters: filters.default({}),
   locale: language.default('en'),
   profile: profile.default('lexical'),
   facets: z.array(facet).max(12).refine(keys => new Set(keys).size === keys.length).default([]),
@@ -43,7 +65,7 @@ export const output = z.strictObject({
   meta: z.discriminatedUnion('scope', [meta.extend(all), meta.extend(bounded)]),
 });
 export const preview = output.extend({
-  layout: z.array(field).optional(),
+  layout: z.array(publicField).optional(),
   items: z.array(previewItem),
   profiles: z.array(profile),
   meta: z.discriminatedUnion('scope', [previewMeta.extend(all), previewMeta.extend(bounded)]),

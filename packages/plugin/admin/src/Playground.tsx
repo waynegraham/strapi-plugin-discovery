@@ -4,13 +4,11 @@ import { Search } from '@strapi/icons';
 import type { Preview } from '../../server/src/api/contract';
 import type { Label } from './Overview';
 
-const facets = ['institutionIds', 'themeIds', 'galleryIds', 'editionIds', 'workTypeIds', 'materialIds'] as const;
-type Field = typeof facets[number];
+type Field = keyof Preview['facets'];
 type Language = 'en' | 'ar';
 type Profile = Preview['profiles'][number];
-type Draft = Record<Field, string[]> & { profile: Profile; query: string; from: string; to: string; language: Language };
-const blank = (language: Language): Draft => ({ language, profile: 'lexical', query: '', from: '', to: '', institutionIds: [], themeIds: [],
-  galleryIds: [], editionIds: [], workTypeIds: [], materialIds: [] });
+type Draft = Partial<Record<Field, string[]>> & { profile: Profile; query: string; from: string; to: string; language: Language };
+const blank = (language: Language): Draft => ({ language, profile: 'lexical', query: '', from: '', to: '' });
 const normalize = (text: string) => text.normalize('NFKD').toLowerCase()
   .replace(/[\p{M}ـ’'ʾʼ]/gu, '').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
   .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632));
@@ -56,6 +54,7 @@ export function Playground({ label, locale }: { label: Label; locale: Language }
   const [active, setActive] = useState(draft);
   const [data, setData] = useState<Preview>();
   const [options, setOptions] = useState<Preview['facets']>({});
+  const [find, setFind] = useState<Partial<Record<Field, string>>>({});
   const [problem, setProblem] = useState<Problem>();
   const [loading, setLoading] = useState(true);
   const request = useRef(0);
@@ -72,7 +71,7 @@ export function Playground({ label, locale }: { label: Label; locale: Language }
       setLoading(false);
       return;
     }
-    const filters = Object.fromEntries(facets.filter(key => selection[key].length).map(key => [key, selection[key]]));
+    const filters = Object.fromEntries(Object.entries(selection).filter(([, values]) => values?.length));
     setLoading(true);
     setProblem(undefined);
     try {
@@ -81,10 +80,12 @@ export function Playground({ label, locale }: { label: Label; locale: Language }
       });
       if (request.current !== id) return;
       setData(response.data);
+      setFind({});
       setProfiles(response.data.profiles);
       setActive(values);
       if (profile !== 'lexical' || (!Object.keys(filters).length && !year)) setOptions(response.data.facets);
-      else setOptions(previous => Object.fromEntries(facets.map(key => {
+      else setOptions(previous => Object.fromEntries((Object.keys(response.data.facets) as Field[]).map(key => {
+        if (key.startsWith('custom_')) return [key, response.data.facets[key]];
         const merged = new Map([...previous[key] ?? [], ...response.data.facets[key] ?? []].map(b => [b.id, b]));
         return [key, [...merged.values()]];
       })));
@@ -159,21 +160,28 @@ export function Playground({ label, locale }: { label: Label; locale: Language }
             </div>
           </fieldset>;
           const key = field.key;
+          const picked = draft[key] ?? [];
+          const query = find[key]?.trim().toLocaleLowerCase(locale);
           const buckets = options[key] ?? data?.facets[key] ?? [];
           // Keep absent selections removable without reusing withdrawn labels.
-          const choices = [...buckets, ...draft[key].filter(id => !buckets.some(b => b.id === id))
+          const choices = [...buckets, ...picked.filter(id => !buckets.some(b => b.id === id))
             .map(id => ({ id, label: id, locale: draft.language }))];
+          const shown = choices.filter(b => !query || b.label.toLocaleLowerCase(locale).includes(query));
           const counts = new Map(data?.facets[key]?.map(b => [b.id, b.count]));
           return <fieldset key={key}>
             <legend>{title}</legend>
+            {'control' in field && field.control === 'searchable' &&
+              <input className="findValue" type="search" placeholder={label('discovery.findValue')}
+                aria-label={label('discovery.findValue') + ' ' + title} value={find[key] ?? ''}
+                onChange={e => setFind({ ...find, [key]: e.target.value })} />}
             <div className="options">
-              {!choices.length && <small>{label('discovery.none')}</small>}
-              {choices.map(bucket => {
-                const selected = draft[key].includes(bucket.id);
+              {!shown.length && <small>{label('discovery.none')}</small>}
+              {shown.map(bucket => {
+                const selected = picked.includes(bucket.id);
                 return <label key={bucket.id}>
-                  <input type="checkbox" checked={selected} disabled={!selected && draft[key].length >= 20}
-                    onChange={() => update({ ...draft, [key]: selected ? draft[key].filter(k => k !== bucket.id)
-                      : [...draft[key], bucket.id] })} />
+                  <input type="checkbox" checked={selected} disabled={!selected && picked.length >= 20}
+                    onChange={() => update({ ...draft, [key]: selected ? picked.filter(k => k !== bucket.id)
+                      : [...picked, bucket.id] })} />
                   <bdi lang={bucket.locale}>{bucket.label}</bdi>
                   <small>{number.format(counts.get(bucket.id) ?? 0)}</small>
                 </label>;

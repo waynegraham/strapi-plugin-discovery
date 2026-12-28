@@ -61,5 +61,9 @@
   },
   "dependencies": {
     "pg-boss": "12.14.0"
+  },
+  "allowScripts": {
+    "core-js-pure@3.52.0": true,
+    "@swc/core@1.16.32": true
   }
 }

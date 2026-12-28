@@ -110,10 +110,10 @@ function lexical(text: string, script: ReturnType<typeof scriptOf>, config: Voca
 
 // A normalized identifier is a whole keyword. Let the installed D05 normalizer
 // decide equality, including case and decimal digits, without guessing a code format.
-export function plan(input: unknown, config?: Vocabulary, ranking: Ranking = defaults, signals?: Signal[]) {
+export function plan(input: unknown, config?: Vocabulary, ranking: Ranking = defaults, signals?: Signal[], ids?: string[]) {
   const { query, filters } = request.parse(input);
   const script = scriptOf(query);
-  const filter = eligibility(filters);
+  const filter = eligibility(filters, undefined, ids);
   const scoped = (clause: Query): Query => ({ bool: { filter, must: [clause] } });
   const identifier = query ? scoped({ constant_score: {
     ...name(signals, { field: 'identifier', boost: 1, term: query }),

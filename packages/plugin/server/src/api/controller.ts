@@ -7,7 +7,8 @@ import { paging, Restart } from './paging';
 import { configuration, input, output, preview } from './contract';
 import { results } from './results';
 import { InvalidFilters, profilesFor, type catalogSearch } from './search';
-import { checkFields, Drift, paths } from '../projection/fields';
+import { visibleFields } from '../search-core/facets';
+import { Drift } from '../projection/fields';
 import { Conflict, validateFields } from '../sync/revisions';
 import { inspect, previewFields, proposed } from './fields';
 import { analyze, languages, sample, selection } from './languages';
@@ -69,7 +70,6 @@ export function discovery({ strapi }: { strapi: Core.Strapi }) {
       const { query, pageSize, page } = request;
       if (!data.layout && admin && !request.facets.length) request.facets = ['institutionIds', 'themeIds'];
       if (data.layout) {
-        checkFields(paths(strapi), data.layout);
         if (admin && !request.facets.length)
           request.facets = data.layout.flatMap(f => f.visible && f.kind === 'term' ? [f.key] : []);
       }
@@ -90,7 +90,7 @@ export function discovery({ strapi }: { strapi: Core.Strapi }) {
       });
       const canOpen = checker.can.read() && !checker.requiresEntity.read();
       ctx.body = preview.parse({
-        profiles: data.profiles, layout: data.layout?.filter(f => f.visible),
+        profiles: data.profiles, layout: data.layout && visibleFields(data.layout),
         items: items.map(item => ({ ...item, canOpen })), facets,
         meta: { ...meta, elapsedMs: Math.round(performance.now() - started), source: local ? 'snapshot' : 'live' },
       });
@@ -198,7 +198,7 @@ export function discovery({ strapi }: { strapi: Core.Strapi }) {
         const active = await plugin().service('publicationSync').release();
         validateFields(strapi, active.config);
         const facets = active.config.schemaVersion === 2
-          ? active.config.facets.filter((f: { visible: boolean }) => f.visible) : active.config.facets;
+          ? visibleFields(active.config.facets) : active.config.facets;
         ctx.body = { ...configuration, profiles: profilesFor(active), facets, release: 'r' + active.epoch };
       } catch {
         fail(ctx, 503, 'search_unavailable');

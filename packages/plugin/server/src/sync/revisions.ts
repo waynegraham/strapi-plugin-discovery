@@ -1,8 +1,8 @@
+import { validateLayout } from '../projection/facet-sources';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { Core } from '@strapi/strapi';
 import { label, layout } from '../search-core/facets';
-import { paths, checkFields } from '../projection/fields';
 import { configuration, rankedProfile } from '../api/contract';
 import { facets, lexicalProfile } from '../search-core/lexical';
 import { hash, type Sql } from './state';
@@ -38,7 +38,7 @@ export const settings = z.discriminatedUnion('schemaVersion', [legacy, editable]
 export type Editable = z.infer<typeof editable>;
 
 export function validateFields(strapi: Core.Strapi, config: z.infer<typeof settings>) {
-  if (config.schemaVersion === 2) checkFields(paths(strapi), config.facets);
+  if (config.schemaVersion === 2) validateLayout(strapi, config.facets);
 }
 
 export function baseline(mappingHash: string) {

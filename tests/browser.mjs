@@ -1,3 +1,4 @@
+import { chooseMode } from './select-mode.mjs';
 import assert from 'node:assert/strict';
 import { auditScreen } from './acceptance/accessibility.mjs';
 import { chromium } from 'playwright';
@@ -5,7 +6,95 @@ import { login } from './access.mjs';
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
-export async function verifyEditor(origin, token) {
+async function verifyBuilder(browser, origin, app) {
+  const output = new URL('../test-results/', import.meta.url);
+  await mkdir(output, { recursive: true });
+  const role = await app.db.query('admin::role').findOne({ where: { code: 'strapi-super-admin' } });
+  for (const locale of ['en', 'ar']) {
+    const page = await browser.newPage({ viewport: { width: 1480, height: 1230 } });
+    page.setDefaultTimeout(15000);
+    await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    const token = await login(app, origin, role);
+    await page.addInitScript(({ token, locale }) => {
+      localStorage.setItem('jwtToken', JSON.stringify(token));
+      localStorage.setItem('isLoggedIn', 'true');
+      localStorage.setItem('strapi-admin-language', locale);
+    }, { token, locale });
+    await page.goto(origin + '/admin/plugins/discovery?view=fields');
+    const editor = page.locator('.editor');
+    const add = editor.locator('.addFacet');
+    await add.press('Enter');
+    const source = editor.locator('.bindingBuilder select').first();
+    await source.waitFor();
+    await page.waitForFunction(() => document.activeElement === document.querySelector('.bindingBuilder select'));
+    assert.equal(await source.getAttribute('dir'), 'ltr');
+    await source.selectOption('agentCredits.agent');
+    const pair = editor.locator('.bindingBuilder .paired').first().locator('select');
+    assert.equal(await pair.first().inputValue(), 'nameEn');
+    assert.equal(await pair.last().inputValue(), 'nameAr');
+    assert.equal((await pair.first().boundingBox()).x < (await pair.last().boundingBox()).x, locale === 'en');
+    await editor.locator('.bindingBuilder select').last().selectOption('agent_role.labelEn');
+    await editor.locator('.bindingBuilder input').fill('Creator');
+    await page.keyboard.press('Tab');
+    assert.ok(await editor.getByRole('switch').evaluate(el => el === document.activeElement));
+    await page.keyboard.press('Space');
+    assert.equal(await editor.getByRole('switch').isChecked(), false);
+    await page.keyboard.press('Space');
+    await editor.locator('input[lang=en]').fill('Creator');
+    await editor.locator('input[lang=ar]').fill('المبدع');
+    await editor.locator('select').filter({ has: page.locator('option[value=label]') }).selectOption('label');
+    const choices = editor.locator('.exampleGroup').last().locator('.choices bdi');
+    await choices.first().waitFor();
+    assert.equal(await choices.count(), 2);
+    const find = editor.locator('.findValue');
+    await find.fill(locale === 'ar' ? 'مريم' : 'Mary');
+    assert.equal(await choices.count(), 1);
+    await find.fill('');
+    await editor.locator('.bindingBuilder input').focus();
+    await editor.screenshot({ path: fileURLToPath(new URL('builder-' + locale + '.png', output)), animations: 'disabled' });
+    await editor.locator('.persist').press('Enter');
+    const revision = await editor.locator('.notice a').textContent();
+    await editor.locator('.notice a').click();
+    await editor.locator('.pick').last().press('Enter');
+    assert.equal(await source.inputValue(), 'agentCredits.agent');
+    assert.equal(await editor.locator('.bindingBuilder input').inputValue(), 'Creator');
+    await editor.locator('.customFoot button').press('Enter');
+    assert.equal(await editor.locator('.pick').count(), 7);
+
+    // Exercise the saved version end to end on the disposable editor.
+    const release = async (path, data) => {
+      const res = await page.request.fetch(origin + '/discovery/' + path, {
+        method: data ? 'POST' : 'GET', data, headers: { Authorization: 'Bearer ' + token },
+      });
+      assert.equal(res.status(), 200, path);
+      return res.json();
+    };
+    const prior = await release('releases');
+    await release('revisions/submit', { revision });
+    await release('releases/publish', { revision, parent: prior.revision, epoch: prior.epoch, reason: 'Builder check' });
+    try {
+      await page.goto(origin + '/admin/plugins/discovery');
+      const filters = page.locator('.filters');
+      const group = filters.locator('fieldset').filter({ has: page.locator('.findValue') });
+      await filters.locator('.findValue').fill('No such name');
+      await group.locator('.options > small').waitFor();
+      await filters.locator('.findValue').fill(locale === 'ar' ? 'مريم' : 'Mary');
+      await group.getByRole('checkbox').press('Space');
+      const filtered = page.waitForResponse(origin + '/discovery/preview');
+      await filters.locator('.apply').press('Enter');
+      const results = await (await filtered).json();
+      assert.equal(results.meta.total, 1);
+      assert.equal(results.items[0].identifier, 'MAP-Mary');
+    } finally {
+      await release('releases/rollback', { parent: revision, generation: prior.generation, epoch: prior.epoch + 1,
+        reason: 'Restore original disposable layout' });
+    }
+    await page.close();
+    console.log(locale, 'D12 builder keyboard, source isolation, role filter, value search, draft reopen and removal passed');
+  }
+}
+
+export async function verifyEditor(origin, token, app) {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 830 } });
@@ -125,6 +214,7 @@ export async function verifyEditor(origin, token) {
     await lab.locator('.lanes').waitFor();
     assert.deepEqual(await config(), original);
     console.log('D16 immutable profile handoff passed');
+    await verifyBuilder(browser, origin, app);
   } finally { await browser.close(); }
 }
 
@@ -325,7 +415,7 @@ export async function verifyOverview(origin, app) {
         assert.equal((await columns.first().boundingBox()).x > (await columns.last().boundingBox()).x, locale === 'ar');
         assert.match(await lab.locator('.active .record .code[dir=ltr]').first().textContent(), /^MS-/);
         assert.ok(await lab.locator('.move').count() > 0);
-        await firstGrade.press('End');
+        await firstGrade.press('3');
         assert.equal(await firstGrade.inputValue(), '3');
         await lab.locator('.actions .reset').first().press('Enter');
         await lab.locator('.feedback').filter({ hasText: locale === 'ar' ? 'تم حفظ' : 'Grades saved' }).waitFor();
@@ -353,7 +443,7 @@ export async function verifyOverview(origin, app) {
         assert.doesNotMatch(await lab.innerText(), /hidden/);
         await lab.locator('.search button').press('Enter');
         await lab.locator('.active .grade').waitFor();
-        await lab.locator('.retrieval').press('ArrowDown');
+        await chooseMode(lab.locator('.retrieval'), 'hybrid');
         await lab.locator('input[type=file]').setInputFiles({
           name: 'fallback.json', mimeType: 'application/json',
           buffer: Buffer.from(JSON.stringify({ ...data, queries: [{ ...example, query: 'gold' }] })),
@@ -361,7 +451,7 @@ export async function verifyOverview(origin, app) {
         await lab.locator('.search option').filter({ hasText: 'gold' }).waitFor({ state: 'attached' });
         await lab.locator('.search button').press('Enter');
         await lab.locator('.warning[role=status]').waitFor();
-        await lab.locator('.retrieval').press('End');
+        await chooseMode(lab.locator('.retrieval'), 'semantic');
         const unavailable = page.waitForResponse(origin + '/discovery/lab/compare');
         await lab.locator('.search button').press('Enter');
         assert.equal((await unavailable).status(), 503);

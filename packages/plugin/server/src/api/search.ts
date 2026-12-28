@@ -3,12 +3,14 @@ import type { Client, Types } from '@opensearch-project/opensearch';
 import { z } from 'zod';
 import { workUid, type workProjection } from '../projection/almadar';
 import { source, type PublicDocument } from '../projection/document';
-import { plan } from '../search-core/lexical';
+import { plan, request } from '../search-core/lexical';
+import { facetReader } from '../projection/facet-values';
+import { validateLayout } from '../projection/facet-sources';
 import { Conflict } from '../sync/revisions';
 import { InferenceUnavailable, semanticCandidates } from '../semantic-search';
 import { defaults, fuse, type Ranking, type Signal } from '../search-core/ranking';
 import type { Vocabulary } from '../search-core/vocabulary';
-import { allowed } from '../search-core/facets';
+import { allowed, type Field } from '../search-core/facets';
 import { hash } from '../sync/state';
 import type { publicationSync } from '../sync/publication';
 import { prepareSnapshot } from './snapshot';
@@ -115,10 +117,11 @@ export function catalogSearch({ strapi }: { strapi: Core.Strapi }) {
     return snapshot.records.size;
   }
 
-  async function search(input: Input, admin: boolean, preview?: {
+  async function search(input: Input, admin: boolean, options?: { release: string; fields: Field[] } | {
     ranking: Ranking; release: string; lab?: { mode: 'lexical' | 'hybrid' | 'semantic'; index?: string; vocabulary?: Vocabulary; explain: boolean };
   }, saved?: Session) {
-    if (preview && !admin) throw new Conflict();
+    if (options && !admin) throw new Conflict();
+    const preview = options && 'ranking' in options ? options : undefined;
     const local = admin ? snapshot : undefined;
     if (!local && !sync().enabled()) return null;
     const target = local ?? await sync().release();
@@ -126,15 +129,22 @@ export function catalogSearch({ strapi }: { strapi: Core.Strapi }) {
     if (saved && saved.release !== release) throw new Restart();
     const profiles: Input['profile'][] = 'config' in target ? profilesFor(target) : ['lexical'];
     if (!profiles.includes(input.profile)) throw new InvalidFilters();
-    const layout = 'config' in target && target.config.schemaVersion === 2 ? target.config.facets : undefined;
-    if (layout && !allowed(layout, input.filters, input.facets)) throw new InvalidFilters();
-    if (preview && preview.release !== release) throw new Conflict();
+    if (options && options.release !== release) throw new Conflict();
     const config = 'config' in target ? target.config : undefined;
+    // A draft can repair a broken active binding without reading it.
+    const layout = options && 'fields' in options ? options.fields : config?.schemaVersion === 2 ? config.facets : undefined;
+    if (layout && !allowed(layout, input.filters, input.facets)) throw new InvalidFilters();
+    if (!layout && [...Object.keys(input.filters), ...input.facets].some(k => k.startsWith('custom_')))
+      throw new InvalidFilters();
+    const bindings = layout ? validateLayout(strapi, layout, !!local) : [];
+    const reader = facetReader(strapi, bindings.filter(({ field }) => input.filters[field.key] ||
+      input.facets.includes(field.key) || (admin && !preview && !input.facets.length)), input.filters);
+    const filters = request.shape.filters.unwrap().strip().parse(input.filters);
     const ranking = preview?.ranking ?? config?.ranking ?? defaults;
     const { fusion, candidateLimit } = ranking;
     const projection = plugin().service<ReturnType<typeof workProjection>>('workProjection');
-    const present = (matches: Match[], branch: Session['branch'], warning?: Session['warning']) => ({
-      matches, branch, warning, release, local: !!local, layout, profiles, candidateLimit,
+    const present = async (matches: Match[], branch: Session['branch'], warning?: Session['warning']) => ({
+      matches: await reader.attach(matches), branch, warning, release, local: !!local, layout, profiles, candidateLimit,
       snippetLength: config?.snippetLength ?? 200,
     });
     if (saved?.rows) return present(await refresh(saved.rows, projection), saved.branch);
@@ -143,15 +153,20 @@ export function catalogSearch({ strapi }: { strapi: Core.Strapi }) {
     if (!client) throw new Error('No read connection');
     const lab = preview?.lab;
     const signals: Signal[] | undefined = preview && (!lab || lab.explain) ? [] : undefined;
-    const { identifier, fallback } = plan({ query: input.query, filters: input.filters },
-      lab ? lab.vocabulary : config?.vocabulary, ranking, signals);
+    const mode = lab?.mode ?? input.profile;
+    // Public lexical and browse searches already verify every matching Work.
+    // Only bounded retrieval needs an eligible ID set before engine ranking.
+    const eligible = input.query && (preview || mode !== 'lexical') ? await reader.eligibleIds() : undefined;
+    const { identifier, fallback } = plan({ query: input.query, filters },
+      lab ? lab.vocabulary : config?.vocabulary, ranking, signals, eligible);
     const selected = lab?.index ? { index: lab.index, alias: lab.index } : target;
     const run = (query: Types.Common_QueryDsl.QueryContainer, limit = preview?.ranking.candidateLimit) =>
       collect(client, selected, query, projection, signals, limit, !!lab);
-    const exact = identifier ? await run(identifier) : [];
-    if (exact.length) return present(exact, 'identifier');
+    if (identifier) {
+      const exact = await present(await run(identifier), 'identifier');
+      if (exact.matches.length) return exact;
+    }
     if (saved?.branch === 'identifier') throw new Restart();
-    const mode = lab?.mode ?? input.profile;
     if (!input.query || mode === 'lexical' || saved?.warning)
       return present(await run(fallback), 'lexical', saved?.warning);
 
@@ -161,7 +176,7 @@ export function catalogSearch({ strapi }: { strapi: Core.Strapi }) {
     if (mode === 'semantic' || fusion.semantic > 0) {
       try {
         if (!('config' in target)) throw new InferenceUnavailable();
-        const hits = await semanticCandidates(strapi, target, input, candidateLimit);
+        const hits = await semanticCandidates(strapi, target, { query: input.query, filters }, candidateLimit, eligible);
         semantic = hits.map(({ source, score }) => ({ source, score }));
       } catch (error) {
         if (mode !== 'hybrid' || !(error instanceof InferenceUnavailable)) throw error;

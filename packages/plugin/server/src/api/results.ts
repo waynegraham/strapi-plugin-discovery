@@ -3,14 +3,16 @@ import type { Facet, Input, Preview } from './contract';
 import type { Field } from '../search-core/facets';
 import type { Contributions, Signal } from '../search-core/ranking';
 
-export type Match = { source: PublicDocument['_source']; score: number; signals?: Signal[]; contributions?: Contributions };
+export type Value = { documentId: string; label: Partial<Record<'en' | 'ar', string>> };
+export type Match = { values?: Partial<Record<Facet, Value[]>>; source: PublicDocument['_source']; score: number; signals?: Signal[]; contributions?: Contributions };
 
 export function buckets(matches: Match[], key: Facet, locale: Input['locale'], settings?: Extract<Field, { kind: 'term' }>) {
   const counts = new Map<string, { id: string; label: string; locale: Input['locale']; count: number }>();
-  for (const { source } of matches) {
+  for (const { source, values } of matches) {
     const seen = new Set<string>();
-    for (const { kind, documentId: id, label } of source.authorities ?? []) {
-      if (kind + 'Ids' !== key || seen.has(id)) continue;
+    const rows = values?.[key] ?? source.authorities?.filter(a => a.kind + 'Ids' === key) ?? [];
+    for (const { documentId: id, label } of rows) {
+      if (seen.has(id)) continue;
       seen.add(id);
       const language = label[locale] || settings?.fallback === 'id' ? locale : label.en ? 'en' : 'ar';
       const prior = counts.get(id);
@@ -19,7 +21,9 @@ export function buckets(matches: Match[], key: Facet, locale: Input['locale'], s
         counts.set(id, { id, label: label[language] ?? id, locale: language, count: prior?.count ?? 1 });
     }
   }
-  return [...counts.values()].sort((a, b) => b.count - a.count || (a.id < b.id ? -1 : 1)).slice(0, settings?.limit);
+  const collator = settings?.sort === 'label' ? new Intl.Collator(locale) : null;
+  return [...counts.values()].sort((a, b) => (collator ? collator.compare(a.label, b.label) : b.count - a.count)
+    || (a.id < b.id ? -1 : 1)).slice(0, settings?.limit);
 }
 
 export function results(matches: Match[], input: Input, length = 200, layout?: Field[]) {
