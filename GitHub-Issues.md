@@ -411,3 +411,79 @@ Require a platform ADR before enabling production OpenSearch or workers. Documen
 - [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
 See the [D25 runbook and release checklist](docs/D25.md), [isolated recovery drill](tests/recovery.mjs), [frontend rollback](tests/compat/pilot.mjs) and [local packaging](scripts/package-v1.mjs). The v1 candidate remains on hold. D24 approvals and a separate accepted platform ADR are outstanding. No production service or worker has been enabled.
+
+## [D26] Distinguish filter choices that share a name in Search playground
+
+[GitHub #1](https://github.com/waynegraham/strapi-plugin-discovery/issues/1) · Related work · D10a, D12, D21
+
+In the paging example, search for `panel` and look under Institution. Two independent choices both read “Shared name” with a count of 1. See `docs/images/paging-en.png` and `docs/images/d24-paging-ar.png`. The checkboxes filter by different IDs, but staff cannot tell which institution they are selecting. The same ambiguity can occur when translations fall back to another language.
+
+### Acceptance criteria
+
+- [ ] Give colliding choices distinct visible and accessible labels using a permitted public qualifier or the stable filter ID. Leave unique labels uncluttered.
+- [ ] Keep independent counts and selections for each ID. Test selecting either and both, changing language and clearing filters. Never restore withdrawn labels.
+- [ ] Verify English and Arabic with keyboard navigation, right-to-left layout and synthetic data. Attach screenshots and update the staff guide.
+
+## [D27] Make saved drafts easy to reopen and hand off for review
+
+[GitHub #2](https://github.com/waynegraham/strapi-plugin-discovery/issues/2) · Related work · D11–D16
+
+Save a change in Fields & facets. The confirmation links to a long ID, but the current address can still point to the editor without that draft. Leave the screen and return through the menu. There is no draft list. After submission the notice gives no next step. In Search Lab, Saved draft asks for a Draft UUID, which is easy to confuse with the shorter codes on results.
+
+### Acceptance criteria
+
+- [ ] Offer an accessible way to copy the full draft link and ID in all four editors. Ensure bookmarks after save reopen that revision. Explain how to return to active settings.
+- [ ] After saving, explain who can submit. After submission, state that active search is unchanged, identify the publisher handoff and flag any required preview build. Avoid implying an automatic notification.
+- [ ] Let a reviewer identify the right saved draft in Lab without guessing which code to paste. Test a copied link, a stale draft and a role without editing rights.
+- [ ] Verify English and Arabic with keyboard navigation, right-to-left layout and synthetic data. Attach screenshots and update the staff guide.
+
+## [D28] Help editors select the right authority for a vocabulary rule
+
+[GitHub #3](https://github.com/waynegraham/strapi-plugin-discovery/issues/3) · Related work · D14
+
+Choose Vocabulary → Add rule → Authority alias or Historical name. The form asks for an Authority document ID without showing where to find it or which record it identifies. A pasted ID can appear under Added terms even when it cannot match an eligible Work. This makes a Work code or an ID from a different collection look plausible.
+
+### Acceptance criteria
+
+- [ ] Explain the required record type and help editors locate or select a published authority within the chosen scope. Show its permitted label alongside the stable ID, including when labels collide.
+- [ ] Clearly distinguish an expansion preview from confirmation that the target exists and can match. Give actionable feedback for an unmatched ID or changed scope without exposing private or withdrawn records.
+- [ ] Verify English and Arabic with keyboard navigation, right-to-left layout and synthetic data. Attach screenshots and update the staff guide.
+
+## [D29] Explain Search Lab measures and incomplete grading before comparing results
+
+[GitHub #4](https://github.com/waynegraham/strapi-plugin-discovery/issues/4) · Related work · D16, D20
+
+Run Compare, grade just one Work, save and choose Evaluate. The report shows nDCG@10, MRR, Judged recall@20 and Zero-result rate as pairs of decimals. The page gives no definitions or indication of which direction is better. In `docs/images/lab-en.png`, only one of six Works is graded. A reviewer can easily mistake this for a finished evaluation.
+
+### Acceptance criteria
+
+- [ ] Provide accessible plain-language definitions, the relevant cutoffs and improvement direction for each measure. Make Active and Draft values unambiguous in both reading directions.
+- [ ] Explain that Evaluate covers all development queries, how missing grades affect results and when keyword fallback was used. Keep incomplete reports available and make their limitations clear.
+- [ ] Test a fully graded set, a partially graded set and a query with no results. Preserve the existing calculations and export format.
+- [ ] Verify English and Arabic with keyboard navigation, right-to-left layout and synthetic data. Attach screenshots and update the staff guide.
+
+## [D30] Show when playground results still reflect the previous search
+
+[GitHub #5](https://github.com/waynegraham/strapi-plugin-discovery/issues/5) · Related work · D10a, D21
+
+Run a search with multiple pages. Change the words or tick a filter, then choose Next without submitting. The visible form shows the new criteria while paging uses the previous search. Changing result language instead immediately submits the pending criteria. Staff can attribute counts or ranks to the wrong search.
+
+### Acceptance criteria
+
+- [ ] Make pending changes apparent for text, filters, years and mode. Show which criteria the results represent or prevent paging until changes are applied or discarded.
+- [ ] Make the effect of switching result language clear. Applying changes should restart on the first page and keep counts, highlights and mode consistent.
+- [ ] Cover both keyword and ranked paging, including expired results and the difference between Clear filters and Clear search.
+- [ ] Verify English and Arabic with keyboard navigation, right-to-left layout and synthetic data. Attach screenshots and update the staff guide.
+
+## [D31] Give staff a clear next step when search is unavailable
+
+[GitHub #6](https://github.com/waynegraham/strapi-plugin-discovery/issues/6) · Related work · D01, D10a, D13, D20, D23
+
+When the Playground lacks a ready index, the message suggests running `npm start` or `npm run platform:start`. Search Lab asks reviewers to check a vector index and embedding service. A staff member may also see Connected because it checks read access only. The explanation on the connection badge relies on a hover title.
+
+### Acceptance criteria
+
+- [ ] Replace developer commands in the staff interface with role-appropriate instructions. Distinguish a failed connection, an unready catalog and an unavailable semantic search. Keep setup commands in the operator documentation.
+- [ ] Make the scope of Connected and Check again available without a mouse. Explain when to retry, use Keyword or contact the search operator and which safe details to share.
+- [ ] Test a connected engine with no ready index, a disconnected engine and unavailable semantic search. Preserve explicit fallback warnings and keep private diagnostics out of messages.
+- [ ] Verify English and Arabic with keyboard navigation, right-to-left layout and synthetic data. Attach screenshots and update the staff guide.

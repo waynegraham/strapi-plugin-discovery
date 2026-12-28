@@ -1,5 +1,9 @@
 # Strapi Discovery
 
+**For editors and reviewers** · [Using Discovery](docs/Staff-guide.md) · [دليل استخدام الاكتشاف](docs/Staff-guide.ar.md)
+
+Start with the staff guide to find a Work, change filters, test spelling and ranking, submit a draft, grade results or report a search problem. Both editions include screenshots and examples.
+
 Strapi Discovery is a Strapi 5 plugin for searching published Works in Arabic and English. In **Discovery → [Search Playground](docs/D10a.md)**, try a title or identifier, browse with an empty query, filter by institution, theme or year and open a Work in Content Manager. For the restored catalog, [open the playground on port 1339](http://127.0.0.1:1339/admin/plugins/discovery).
 
 The [D10 public API](docs/D10.md) and authenticated playground share [D09 identifier and bilingual BM25 search](docs/D09.md). The [D06 worker](docs/D06.md) synchronizes published Works and [D07](docs/D07.md) propagates authority changes and repairs drift. [D08](docs/D08.md) supports resumable rebuilds and rollback. The [roadmap](docs/Roadmap.md) reserves comparisons and grading for D16.
