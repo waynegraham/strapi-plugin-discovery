@@ -14,7 +14,7 @@ Build the standalone TypeScript plugin, disposable Strapi 5.67.0 host, worker en
 - [x] Compose boots isolated PostgreSQL and OpenSearch and the CI workflow includes a real smoke query.
 - [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
-See [D01 verification](docs/D01.md) for the local runs and [macOS development setup](docs/macOS.md) for a walkthrough from installation to the first bilingual search. The first hosted CI result remains pending.
+See [D01 verification](docs/D01.md) for the local runs and CI runner requirements, [hosted checks](https://github.com/waynegraham/strapi-plugin-discovery/actions/workflows/ci.yml) for current results and [macOS development setup](docs/macOS.md) for a first bilingual search.
 
 See Technical-Specification.md and Roadmap.md for contracts and release gates.
 
@@ -458,7 +458,7 @@ Save a change in Fields & facets. The confirmation links to a long ID, but the c
 - [x] Let a reviewer identify the right saved draft in Lab without guessing which code to paste. Test a copied link, a stale draft and a role without editing rights.
 - [x] Verify English and Arabic with keyboard navigation, right-to-left layout and synthetic data. Attach screenshots and update the staff guide.
 
-[Guide](docs/Releases.md) · [English](docs/images/releases-en.png) · [العربية](docs/images/releases-ar.png) · [Keyboard checks](tests/browser.mjs)
+[Guide](docs/Releases.md) · [English](docs/images/releases-en.png) · [العربية](docs/images/releases-ar.png) · [Keyboard checks](tests/releases-browser.mjs)
 
 ## [D28] Help editors select the right authority for a vocabulary rule
 
@@ -472,7 +472,7 @@ Choose Vocabulary → Add rule → Authority alias or Historical name. The form 
 - [x] Clearly distinguish an expansion preview from confirmation that the target exists and can match. Give actionable feedback for an unmatched ID or changed scope without exposing private or withdrawn records.
 - [x] Verify English and Arabic with keyboard navigation, right-to-left layout and synthetic data. Attach screenshots and update the staff guide.
 
-[Guide](docs/AuthorityPicker.md) · [English](docs/images/authority-en.png) · [العربية](docs/images/authority-ar.png) · [Keyboard checks](tests/browser.mjs)
+[Guide](docs/AuthorityPicker.md) · [English](docs/images/authority-en.png) · [العربية](docs/images/authority-ar.png) · [Keyboard checks](tests/authority-browser.mjs)
 
 ## [D29] Explain Search Lab measures and incomplete grading before comparing results
 
@@ -515,7 +515,7 @@ When the Playground lacks a ready index, the message suggests running `npm start
 - [x] Test a connected engine with no ready index, a disconnected engine and unavailable semantic search. Preserve explicit fallback warnings and keep private diagnostics out of messages.
 - [x] Verify English and Arabic with keyboard navigation, right-to-left layout and synthetic data. Attach screenshots and update the staff guide.
 
-[Guide](docs/Staff-guide.md) · [English](docs/images/help-en.png) · [العربية](docs/images/help-ar.png) · [Keyboard checks](tests/browser.mjs)
+[Guide](docs/Staff-guide.md#getting-help) · [English](docs/images/help-en.png) · [العربية](docs/images/help-ar.png) · [Keyboard checks](tests/browser.mjs) · [Semantic outage checks](tests/fusion-browser.mjs)
 
 ## [D32] Guide initial configuration and provisioning
 
@@ -548,7 +548,7 @@ Local follow-up to D11, D23 and D27. [Releases](docs/Releases.md) · [Monitoring
 
 ## [D35] Support mixed content in Discovery
 
-Milestone M7 · Depends on D04, D08, D10, D21
+[GitHub #10](https://github.com/waynegraham/strapi-plugin-discovery/issues/10) · Milestone M7 · Depends on D04, D08, D10, D21
 
 Extend the Works pilot to search and browse Works, Research Essays and Curated Stories in one result set. Keep content types distinct from Work type slugs.
 
@@ -561,7 +561,7 @@ Extend the Works pilot to search and browse Works, Research Essays and Curated S
 
 ## [D36] Include Research Essays in Discovery
 
-Milestone M7 · Depends on D35
+[GitHub #11](https://github.com/waynegraham/strapi-plugin-discovery/issues/11) · Milestone M7 · Depends on D35 (#10)
 
 Make published `api::research-essay.research-essay` records independently searchable and selectable under Type.
 
@@ -574,7 +574,7 @@ Make published `api::research-essay.research-essay` records independently search
 
 ## [D37] Include Curated Stories in Discovery
 
-Milestone M7 · Depends on D35
+[GitHub #12](https://github.com/waynegraham/strapi-plugin-discovery/issues/12) · Milestone M7 · Depends on D35 (#10)
 
 Make eligible `api::curated-story.curated-story` records searchable alongside Works and Essays and preserve the platform’s Story selection.
 
@@ -587,7 +587,7 @@ Make eligible `api::curated-story.curated-story` records searchable alongside Wo
 
 ## [D38] Match the seven frontend filter groups
 
-Milestone M7 · Depends on D12, D26, D36, D37
+[GitHub #13](https://github.com/waynegraham/strapi-plugin-discovery/issues/13) · Milestone M7 · Depends on D12, D26 (#1), D36 (#11), D37 (#12)
 
 Match the AlMadar search sidebar in English and Arabic. Use Type, Year, Place, Material, Institution, Biennale Edition and Gallery as the starting order. Keep Theme optional.
 
@@ -602,7 +602,7 @@ Match the AlMadar search sidebar in English and Arabic. Use Type, Year, Place, M
 
 ## [D39] Verify frontend parity in Next.js
 
-Milestone M7 · Depends on D22, D24, D35–D38
+[GitHub #14](https://github.com/waynegraham/strapi-plugin-discovery/issues/14) · Milestone M7 · Depends on D22, D24, D35 (#10), D36 (#11), D37 (#12), D38 (#13)
 
 Extend the existing staging pilot to the published Discovery layout and mixed search results. Keep the original platform route available for rollback.
 
@@ -643,7 +643,7 @@ Help visitors and editors complete a query as they type in Next.js and Search pl
 
 ## [D42] Add numbered pagination and result ranges to search results
 
-[GitHub #9](https://github.com/waynegraham/strapi-plugin-discovery/issues/9) · Related work · D10, D10a, D21, D22, D30 (#5), D39
+[GitHub #9](https://github.com/waynegraham/strapi-plugin-discovery/issues/9) · Related work · D10, D10a, D21, D22, D30 (#5), D39 (#14)
 
 Search playground already offers Previous and Next. Let users jump directly to a page and see which results they are viewing, such as “21–30 of 87”. Check the same behavior in Next.js using the existing paging contract. D30 covers how the form distinguishes pending edits from the applied search.
 
