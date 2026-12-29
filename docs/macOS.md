@@ -84,6 +84,10 @@ npm run platform:start
 
 Open [Vocabulary](http://127.0.0.1:1339/admin/plugins/discovery?view=vocabulary) in the local admin and check for **Local search**. Choose **Manage term groups** to open the collection in Content Manager, or expand **Import term groups** above Rules for a file. In the file picker press **Command+Shift+G** and paste the full path to your private CSV or JSON file. Choose **Preview file** and follow the [local draft and release workflow](D01b.md#try-synonyms-on-port-1339). Use **Command+Shift+R** if a rebuilt admin still shows the old interface. Saved groups and releases survive `npm run platform:stop`.
 
+## Add a filter on port 1339
+
+With the local viewer running, open [Fields & facets](http://127.0.0.1:1339/admin/plugins/discovery?view=fields). As a local administrator, choose **Manage approved fields**, select a published source and choose **Preview values**. Choose **Approve field**, press **Esc**, then choose **Add facet**. Enter both labels, review the preview and choose **Save draft**. See [source permissions and local scope](D12.md#approve-a-field). Approvals and saved drafts survive a restart with the same snapshot.
+
 ## Try field boosts on port 1339
 
 Back up the viewer before upgrading. Follow [the viewer upgrade steps](D01b.md#upgrade-and-rollback), then open [Relevance](http://127.0.0.1:1339/admin/plugins/discovery?view=profiles). Under **Individual boosts**, select an eligible field and choose **Add field boost**. Preview an example, then choose **Compare in Lab**. The [Relevance guide](D15.md) explains the controls and how to save a draft.

@@ -14,6 +14,8 @@ Build a standalone TypeScript Strapi 5 plugin. Keep project field paths, vocabul
 
 First release covers works and linked authorities. Defer passage retrieval, IIIF image similarity, OCR, translation, conversational answers, automatic vocabulary enrichment and cross-collection federation. Keep existing PostgreSQL search behind a Next.js feature flag during rollout.
 
+**Planned extension.** [M7 Frontend parity](Roadmap.md#m7-frontend-parity) adds Research Essay and Curated Story as independent result types alongside Work. The mixed result contract must distinguish content types from Work type slugs and identify each result by content type UID and document ID. The Work request and response examples below describe the current pilot.
+
 ## 2. Boundaries and state
 
 | Module | Contract |
@@ -105,7 +107,7 @@ GET /api/discovery/config returns public labels, facet order, modes and limits. 
 | [Search setup](Setup.md) | Require view and operate. Check server-approved profiles and inspect the namespace before confirming the first binding. [Create only the initial generation](Provisioning.md). Enable sync separately on the server. |
 | [Health](D23.md) | Compare published Works, active index and per-language embedding counts. Show queue age, drift, quarantine totals, rebuild progress and aggregate latency. Restrict job identifiers, audit history, repairs, retries and staging to operators. |
 | [Basic Search Playground (D10a)](D10a.md) | Try identifiers and bilingual queries, browse, filter by institution, theme and year, and page through the active release. Show elapsed time, total hits, rank, score when applicable, code, localized title, language and safe highlights. Link to Content Manager subject to Work read permission. |
-| [Fields and facets (D12)](D12.md) | Build custom term facets from approved Work fields and relations with optional equality conditions. Choose display fields, bilingual labels, controls, sort order, fallback, bucket limits and visibility. Keep indexed fields and year bounds separate. Flag missing paths. |
+| [Fields and facets (D12)](D12.md) | Let operators preview and approve eligible published sources for new drafts within the host policy or verified snapshot. Build custom term facets from approved Work fields and relations with optional equality conditions. Choose display fields, bilingual labels, controls, sort order, fallback, bucket limits and visibility. Keep indexed fields and year bounds separate. Flag missing paths. |
 | [Languages (D13)](D13.md) | Compare exact, normalized, folded and stemmed tokens against their original text. Configure digit conversion, Arabic normalization, stop words, keyword protection and stemming per language. English normalization controls lowercasing and accent folding together, with a separate folding option. Require a completed generation bound to the revision for changed analysis. |
 | [Vocabulary (D14)](D14.md) | Link to Search Term Group in Content Manager, compare published equivalents with active search on open, load them into a proposal on request, review [draft files](VocabularyImport.md), [verify authority targets](AuthorityPicker.md), manage scoped rules, preview up to eight one-hop expansions and reject cycles and duplicates. |
 | [Relevance profiles (D15)](D15.md) | Edit five lexical boosts, up to eight approved individual overrides, language preference and K. Validate preset or custom weights for [hybrid Lab comparisons](D20.md). Preview matched fields and scores by immutable draft ID. |

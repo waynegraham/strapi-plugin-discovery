@@ -145,7 +145,7 @@ export function catalogSearch({ strapi }: { strapi: Core.Strapi }) {
       throw new InvalidFilters();
     const bindings = layout ? validateLayout(strapi, layout, local?.boostFields) : [];
     const reader = facetReader(strapi, bindings.filter(({ field }) => input.filters[field.key] ||
-      input.facets.includes(field.key) || (admin && !preview && !input.facets.length)), input.filters);
+      input.facets.includes(field.key) || (admin && !preview && !input.facets.length)), input.filters, local);
     const filters = request.shape.filters.unwrap().strip().parse(input.filters);
     const ranking = preview?.ranking ?? config?.ranking ?? defaults;
     validateBoosts(strapi, ranking, local?.boostFields);

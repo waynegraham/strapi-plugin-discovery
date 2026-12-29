@@ -1,3 +1,4 @@
+import { acceptsBinding } from '../../../shared/facet-binding';
 import type { Core, UID } from '@strapi/strapi';
 import { z } from 'zod';
 import { attribute, collection, fieldPath, type Binding, type Field, type Term } from '../search-core/facets';
@@ -9,6 +10,7 @@ import type { BoostField } from '../search-core/ranking';
 // non-private Strapi field is not automatically approved for publication.
 const names = z.array(attribute).min(1).max(12);
 const source = z.strictObject({
+  requiresApproval: z.boolean().optional(),
   path: fieldPath, target: collection.optional(), via: collection.optional(),
   component: z.string().regex(/^[a-z0-9-]+\.[a-z0-9-]+$/).optional(),
   sibling: z.strictObject({ name: attribute, target: collection, fields: names }).optional(),
@@ -18,9 +20,11 @@ const source = z.strictObject({
   (!!s.target || s.en.includes(s.path)));
 export const facetSources = z.array(source).max(50).refine(items => new Set(items.map(s => s.path)).size === items.length);
 export type Source = z.infer<typeof source>;
+export type Choice = Source & { fixed?: Binding };
 export type Custom = Term & { binding: Binding };
 
-const approved: Source[] = [
+// Only expose known, public projection paths. A host can replace this list.
+const defaults: Source[] = [
   { path: 'originEn', en: ['originEn'], ar: ['originAr'] },
   { path: 'institution', target: 'api::institution.institution', en: ['nameEn'], ar: ['nameAr'] },
   { path: 'materials', target: 'api::material.material', en: ['nameEn'], ar: ['nameAr'] },
@@ -32,10 +36,33 @@ const approved: Source[] = [
   { path: 'agentCredits.agent', component: 'shared.agent-credit', target: 'api::agent.agent',
     en: ['nameEn'], ar: ['nameAr'], sibling: { name: 'agent_role', target: 'api::agent-role.agent-role',
       fields: ['labelEn', 'labelAr'] } },
+  { path: 'titleEn', en: ['titleEn'], ar: ['titleAr'], requiresApproval: true },
+  { path: 'iabCode', en: ['iabCode'], ar: ['iabCode'], requiresApproval: true },
 ];
 
-export function sources(strapi: Core.Strapi): Source[] {
-  const policy = facetSources.parse(strapi.plugin('discovery').config?.('facetSources') ?? approved);
+export const snapshotKinds: Record<string, BoostField> = {
+  originEn: 'origin', institution: 'institution', materials: 'material', workType: 'workType', themes: 'theme',
+  gallery: 'gallery', 'gallery.biennale_edition': 'edition', 'agentCredits.agent': 'creator',
+};
+
+export function sources(strapi: Core.Strapi, snapshot?: readonly BoostField[]): Source[] {
+  const configured = strapi.plugin('discovery').config?.('facetSources');
+  const policy = facetSources.parse(configured ?? defaults);
+  if (snapshot) {
+    // The viewer can only narrow the frozen adapter's known bindings. Its
+    // Content Manager schema and editable rows are never sources of values.
+    return defaults.flatMap(s => {
+      const kind = snapshotKinds[s.path];
+      if (kind && !snapshot.includes(kind)) return [];
+      const allowed = policy.find(p => p.path === s.path && p.target === s.target && p.via === s.via &&
+        p.component === s.component && p.en.includes(s.en[0]) && p.ar.includes(s.ar[0]));
+      if (!allowed) return [];
+      const sibling = s.sibling && allowed.sibling?.name === s.sibling.name &&
+        allowed.sibling.target === s.sibling.target && allowed.sibling.fields.includes('labelEn')
+        ? { ...s.sibling, fields: ['labelEn'] } : undefined;
+      return [{ ...s, sibling, requiresApproval: true }];
+    });
+  }
   const hidden = strapi.config.get<string[]>('api.responses.privateAttributes', []);
   function get(uid: string, name: string, component = false) {
     const model = component ? strapi.components[uid as UID.Component] : strapi.contentType(uid as UID.ContentType);
@@ -74,22 +101,17 @@ export function sources(strapi: Core.Strapi): Source[] {
   });
 }
 
-function customFields(fields: Field[]) {
-  return fields.filter((field): field is Custom => field.visible && field.kind === 'term' && !!field.binding);
+export function checkBindings(fields: Field[], available: Choice[], issue: 'approval' | 'shape' = 'approval') {
+  const custom = fields.filter((field): field is Custom => field.visible && field.kind === 'term' && !!field.binding);
+  return custom.map(field => {
+    const source = available.find(s => acceptsBinding(s, field.binding));
+    if (!source) throw new Drift({ key: field.key, path: field.binding.path, problemPath: field.binding.path, issue });
+    return { field, source };
+  });
 }
 
 export function validateLayout(strapi: Core.Strapi, fields: Field[], snapshot?: readonly BoostField[]) {
   checkFields(paths(strapi, snapshot), fields);
-  const custom = customFields(fields);
-  if (!custom.length) return [];
-  const available = snapshot ? [] : sources(strapi);
-  return custom.map(field => {
-    const { path, target, en, ar, where } = field.binding;
-    const source = available.find(s => s.path === path && s.target === target);
-    const sibling = source?.sibling;
-    if (!source || !source.en.includes(en) || !source.ar.includes(ar) || (where &&
-      !source.conditions?.includes(where.field) && !sibling?.fields.some(f => sibling.name + '.' + f === where.field)))
-      throw new Drift({ key: field.key, path, problemPath: path, issue: 'shape' });
-    return { field, source };
-  });
+  if (!fields.some(f => f.visible && f.kind === 'term' && f.binding)) return [];
+  return checkBindings(fields, sources(strapi, snapshot), 'shape');
 }

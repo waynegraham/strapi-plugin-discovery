@@ -6,6 +6,8 @@ Use the [disposable example](../README.md#run-the-disposable-example) for a firs
 
 The plugin projects published `api::work.work` records using [the Work adapter](../packages/plugin/server/src/projection/almadar.ts). Compare your schema to [Platform](Platform.md) and the [projection contract](D04.md). You need Draft & Publish, a stable document ID and the paired title and identifier fields. Test relation visibility, withdrawal of just one language and full withdrawal. A new content type needs its own reviewed projection, visibility checks and result routing before use. The localized fixture in [D06](D06.md) tests synchronization only.
 
+For additional filters, review [the facet source policy](D12.md#source-policy). Add eligible fields to `facetSources` with `requiresApproval: true` and grant the operator [the three admin permissions](D03.md#strapi-admin-permissions) for **Manage approved fields**. Keep existing bindings in the policy when you extend it.
+
 To enable individual Creator or Place of origin boosts, review the [optional ranking sources](D04.md#optional-ranking-sources) before indexing. Set the same `rankingSources` policy on the web host and worker. These fields start off in [Relevance](D15.md#tune-one-field) even when indexed. An existing installation needs a fresh projection to change the policy.
 
 ## Install the matching pair

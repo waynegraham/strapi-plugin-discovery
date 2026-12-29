@@ -117,6 +117,29 @@ async function verifyExpandedSnapshot({ api, profiles, info, preview, origin, so
     const restricted = await login(app, origin, editor);
     assert.equal((await api('vocabulary', undefined, 200, restricted)).canCreateGroups, false);
     await api('vocabulary/import/preview', file, 403, restricted);
+    await api('fields/sources', undefined, 403, restricted);
+    const inventory = await api('fields/sources');
+    assert.deepEqual(inventory.choices, []);
+    assert.equal(inventory.local, true);
+    assert.equal(inventory.eligible.some(row => row.path === 'gallery'), false);
+    const media = await api('fields/sources/preview', { release: info.release, binding: {
+      path: 'materials', target: 'api::material.material', en: 'nameEn', ar: 'nameAr',
+    } });
+    assert.deepEqual(media.en.map(b => b.label), ['Ink']);
+    const binding = { path: 'originEn', en: 'originEn', ar: 'originAr' };
+    const approval = { action: 'approve', version: inventory.version, binding };
+    await api('fields/sources', approval, 403, restricted);
+    await api('fields/sources/preview', { release: info.release, binding }, 403, restricted);
+    const names = await api('fields/sources/preview', { release: info.release, binding });
+    assert.equal(names.en[0].label, 'Cairo');
+    assert.equal(names.ar[0].label, 'القاهرة');
+    const agent = { path: 'agentCredits.agent', target: 'api::agent.agent', en: 'nameEn', ar: 'nameAr' };
+    const values = where => api('fields/sources/preview', { release: info.release, binding: { ...agent, where } });
+    assert.equal((await values()).en[0].label, 'Salīm');
+    assert.equal((await values({ field: 'agent_role.labelEn', equals: 'Maker' })).ar[0].label, 'سليم');
+    assert.deepEqual((await values({ field: 'agent_role.labelEn', equals: 'Editor' })).en, []);
+    await api('fields/sources', approval);
+    assert.equal((await api('fields', undefined, 200, restricted)).sources[0].path, 'originEn');
     const { digest } = await api('vocabulary/import/preview', file);
     assert.deepEqual(await api('vocabulary/import/drafts', { ...file, digest, confirm: true }), { created: 1 });
     assert.equal((await api('vocabulary/groups')).groups.length, 0);
@@ -144,6 +167,10 @@ async function verifyExpandedSnapshot({ api, profiles, info, preview, origin, so
     assert.equal((await preview('Leaf')).meta.total, 1);
     assert.equal((await api('vocabulary/import/preview', file)).ready, 0);
     assert.equal((await app.documents('api::work.work').findOne({ documentId: 'book1' })).titleEn, 'PRIVATE');
+    const title = await api('fields/sources/preview', { release: info.release,
+      binding: { path: 'titleEn', en: 'titleEn', ar: 'titleAr' } });
+    assert.equal(title.en[0].label, 'Folio', 'Facet samples ignore the edited viewer title');
+    assert.equal(title.ar[0].label, 'ورقة');
     const [saved] = (await api('revisions/list?state=saved')).items;
     const reopened = await api('profiles?revision=' + saved.id);
     assert.equal(reopened.ranking.boosts.title, 9);
@@ -152,7 +179,7 @@ async function verifyExpandedSnapshot({ api, profiles, info, preview, origin, so
     assert.equal((await preview('Leaf')).meta.total, 0);
     assert.equal(await source.count({ status: 'published' }), 1);
     const { draft, sources } = await api('fields');
-    assert.deepEqual(sources, []);
+    assert.equal(sources[0].path, 'originEn', 'The snapshot approval must persist across restarts');
     assert.ok((await api('revisions', draft)).id);
     const { parent, epoch } = draft;
     const change = await api('languages/drafts', { parent, epoch,
@@ -178,6 +205,14 @@ async function verifyExpandedSnapshot({ api, profiles, info, preview, origin, so
         await decision.locator('textarea').fill('Local analyzer');
         await decision.locator('.activate').press('Enter');
         await page.getByText('Local release activated.').waitFor();
+        await page.goto(origin + '/admin/plugins/discovery?view=fields');
+        const sources = page.locator('.editor .sources');
+        await sources.locator('.manageSources').waitFor();
+        assert.ok(await sources.locator('.addFacet').isEnabled());
+        await sources.getByRole('button', { name: /Help/ }).press('Enter');
+        const help = page.getByRole('dialog', { name: 'Choosing search filters' });
+        assert.match(await help.innerText(), /Save draft/);
+        assert.match(await help.innerText(), /Choose Add facet/);
       } finally { await browser.close(); }
     } else {
       assert.equal((await api('releases/step', { generation: 'g2' })).ready, true);
@@ -196,6 +231,26 @@ async function verifyExpandedSnapshot({ api, profiles, info, preview, origin, so
     assert.equal(analysis.en.foldAccents, false);
     await api('releases/rollback', { parent: info.parent, epoch: info.epoch, generation: 'g1', reason: 'Restore snapshot' });
     assert.equal((await preview('Folio')).meta.total, 1);
+    const { draft, sources, release } = await api('fields');
+    const place = { key: 'custom_place', kind: 'term', visible: true, en: 'Place', ar: 'المكان',
+      control: 'searchable', fallback: 'sibling', limit: 10, binding: sources[0].fixed };
+    draft.config.facets.push(place);
+    const fields = await api('fields/preview', { release, facets: draft.config.facets, locale: 'ar' });
+    const bucket = fields.groups.at(-1).options[0];
+    assert.equal(bucket.label, 'القاهرة');
+    const { id } = await api('revisions', draft);
+    await api('revisions/submit', { revision: id });
+    await api('releases/publish', { parent: draft.parent, epoch: draft.epoch, revision: id, reason: 'Viewer facet test' });
+    const filtered = value => api('preview', { query: '', filters: { custom_place: [value] } });
+    assert.equal((await filtered(bucket.id)).meta.total, 1);
+    assert.equal((await filtered('missing')).meta.total, 0);
+    const active = await api('fields/sources');
+    assert.ok(active.usage.some(item => item.path === 'originEn' && item.active.length));
+    await api('fields/sources', { version: active.version, action: 'remove', path: 'originEn', confirm: true });
+    assert.equal((await filtered(bucket.id)).meta.total, 1, 'Approval changes leave active layout intact');
+    await api('releases/rollback', { parent: id, epoch: draft.epoch + 1, generation: 'g1', reason: 'Restore snapshot' });
+    assert.equal((await fetch(origin + '/api/discovery/config')).status, 404);
+    console.log('D12 frozen custom fields, filtering, approval isolation, publication and rollback passed');
     console.log('D01b preserved local drafts, edits, releases and snapshot across restart, rebuild and rollback');
     if (process.argv[3] === '--browser') {
       const { chromium } = await import('playwright');
@@ -203,6 +258,21 @@ async function verifyExpandedSnapshot({ api, profiles, info, preview, origin, so
       const browser = await chromium.launch();
       const { verifyTermGroups } = await import('./term-groups-browser.mjs');
       try {
+        const { verifyFieldSources } = await import('./fields-browser.mjs');
+        const role = await app.db.query('admin::role').findOne({ where: { code: 'strapi-super-admin' } });
+        for (const locale of ['en', 'ar']) {
+          const page = await browser.newPage({ viewport: { width: 1440, height: 1080 } });
+          page.setDefaultTimeout(15000);
+          await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+          await page.addInitScript(({ token, locale }) => {
+            localStorage.setItem('jwtToken', JSON.stringify(token));
+            localStorage.setItem('isLoggedIn', 'true');
+            localStorage.setItem('strapi-admin-language', locale);
+          }, { token: await login(app, origin, role), locale });
+          await page.goto(origin + '/admin/plugins/discovery?view=fields');
+          await verifyFieldSources(page, locale, true);
+          await page.close();
+        }
         await verifyVocabularyImport(browser, origin, app, true);
         await verifyTermGroups(browser, origin, app, api, admin);
       }

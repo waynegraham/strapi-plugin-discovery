@@ -44,6 +44,7 @@ export async function checkAccess(app, origin, admin) {
       ['view', 'GET', '/health'], ['operate', 'GET', '/operations/recovery'],
       ['operate', 'POST', '/operations/retry'], ['operate', 'POST', '/operations/rebuild'],
       ['operate', 'POST', '/operations/reconcile'],
+      ['all', 'GET', '/fields/sources'], ['all', 'POST', '/fields/sources'], ['all', 'POST', '/fields/sources/preview'],
       ['edit', 'GET', '/fields'], ['view', 'GET', '/languages'],
       ['view', 'POST', '/languages/analyze'], ['all', 'POST', '/languages/drafts'],
       ['all', 'POST', '/vocabulary/authorities'],
@@ -62,7 +63,7 @@ export async function checkAccess(app, origin, admin) {
       });
       const expected = !token ? 401 : grant !== 'all' && grant !== action ? 403
         : path === '/setup' ? 200 : path.startsWith('/setup/') ? 400 : path === '/health' || path === '/lab/modes' ? 200
-        : path.endsWith('/analyze') || (/^\/(vocabulary|profiles|lab)\//.test(path) && method === 'POST') ? 400 : 404;
+        : path.endsWith('/analyze') || (path.startsWith('/fields/sources') && method === 'POST') || (/^\/(vocabulary|profiles|lab)\//.test(path) && method === 'POST') ? 400 : 404;
       total++;
       assert.equal(response.status, expected, grant + ' accessing ' + method + ' ' + path);
       if (expected === 200 && path === '/setup') assert.equal((await response.json()).active, 'default');

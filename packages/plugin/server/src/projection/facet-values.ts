@@ -5,7 +5,8 @@ import type { Match, Value } from '../api/results';
 import { hash } from '../sync/state';
 import { plainText, workUid } from './almadar';
 import { documentId } from './document';
-import type { validateLayout } from './facet-sources';
+import type { prepareSnapshot } from '../api/snapshot';
+import { snapshotKinds, type validateLayout } from './facet-sources';
 
 type Selections = ReturnType<typeof validateLayout>;
 type Values = NonNullable<Match['values']>;
@@ -86,11 +87,42 @@ function project(work: Row, selections: Selections): Values {
   return result;
 }
 
-export function facetReader(strapi: Core.Strapi, selections: Selections, filters: Input['filters']) {
+type Frozen = Pick<Awaited<ReturnType<typeof prepareSnapshot>>, 'records' | 'credits'>;
+
+// Only the frozen projection supplies labels in the viewer. The projection
+// already gates localized values on the Work's available languages.
+function frozenValues(snapshot: Frozen, id: string, fields: Selections): Values {
+  const work = snapshot.records.get(id)?._source;
+  if (!work) throw new Error('Missing snapshot Work');
+  const result: Values = {};
+  for (const { field, source } of fields) {
+    const { path } = source;
+    const { where } = field.binding;
+    const kind = snapshotKinds[path];
+    const values: Value[] = [];
+    function add(label: Value['label'], authorityId?: string) {
+      if (!label.en && !label.ar) return;
+      const documentId = authorityId ?? hash([path, { en: label.en, ar: label.ar }])!;
+      values.push({ label, documentId });
+    }
+    if (path === 'titleEn') add(work.title);
+    else if (path === 'iabCode') add(Object.fromEntries(work.availableLocales.map(lang => [lang, work.identifier])));
+    else for (const item of work.authorities ?? []) {
+      if (item.kind !== kind) continue;
+      if (where && !snapshot.credits.get(id)?.some(c => c.id === item.documentId && c.role === where.equals)) continue;
+      add(item.label, source.target ? item.documentId : undefined);
+    }
+    result[field.key] = values;
+  }
+  return result;
+}
+
+export function facetReader(strapi: Core.Strapi, selections: Selections, filters: Input['filters'], snapshot?: Frozen) {
   const selected = selections.filter(({ field }) => filters[field.key]);
   const accepts = (values: Values) => selected.every(({ field }) =>
     values[field.key]?.some(v => filters[field.key]!.includes(v.documentId)));
   async function batch(fields: Selections, ids?: string[], after?: string) {
+    if (snapshot && ids) return new Map(ids.map(id => [id, frozenValues(snapshot, id, fields)]));
     const records = await strapi.documents(workUid).findMany({
       ...select(fields), status: 'published', limit: 100, sort: ['documentId:asc'],
       filters: ids ? { documentId: { $in: ids } } : after ? { documentId: { $gt: after } } : {},
@@ -109,6 +141,10 @@ export function facetReader(strapi: Core.Strapi, selections: Selections, filters
   async function eligibleIds() {
     if (!selected.length) return;
     const ids: string[] = [];
+    if (snapshot) {
+      for (const id of snapshot.records.keys()) if (accepts(frozenValues(snapshot, id, selected))) ids.push(id);
+      return ids;
+    }
     let after: string | undefined;
     for (;;) {
       const page = await batch(selected, undefined, after);

@@ -23,7 +23,7 @@ test('D24 requires bilingual rollout screens and reports failures in the new wor
   historical.rows.forEach(save);
   assert.equal(run(), 1, 'historical scans alone are incomplete');
   for (const screen of ['setup', 'authority', 'rule-help', 'group-help', 'vocabulary-import', 'viewer-import', 'releases',
-    'lab-help', 'grading-help', 'evaluation-help']) {
+    'lab-help', 'grading-help', 'evaluation-help', 'fields-help', 'term-help', 'year-help', 'builder-help', 'facet-preview-help', 'field-sources', 'viewer-sources']) {
     for (const locale of ['en', 'ar']) {
       const violations = screen === 'vocabulary-import' && locale === 'ar'
         ? [{ id: 'label', impact: 'critical', nodes: 1, elements: ['input'] }] : [];
@@ -33,7 +33,7 @@ test('D24 requires bilingual rollout screens and reports failures in the new wor
   }
   assert.equal(run(), 2);
   const report = JSON.parse(readFileSync(join(cwd, 'test-results/acceptance/accessibility.json'), 'utf8'));
-  assert.equal(report.rows.length, 42);
+  assert.equal(report.rows.length, 56);
   assert.equal(report.failures, 1);
 });
 

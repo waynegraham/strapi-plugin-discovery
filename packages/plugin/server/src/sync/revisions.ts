@@ -1,3 +1,4 @@
+import { checkApprovals } from './field-approvals';
 import { validateLayout } from '../projection/facet-sources';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -155,6 +156,7 @@ export function revisions(strapi: Core.Strapi, configured: () => Catalog) {
       if (!reviewed && hash(request.config.vocabulary) !== hash(active.config.vocabulary))
         throw new Conflict('Use the vocabulary editor');
       validateFields(strapi, request.config, catalog.snapshot?.boostFields);
+      if (request.config.schemaVersion === 2) await checkApprovals(strapi, catalog, request.config.facets);
       const id = randomUUID();
       await trx(table).insert({
         stream: catalog.stream, id, author: actor.parse(user), parent: current.revisionId,
@@ -179,6 +181,7 @@ export function revisions(strapi: Core.Strapi, configured: () => Catalog) {
       const next = await candidate(trx, catalog, id, current, false);
       if (next.author !== user || next.submitted_at) throw new Conflict('Draft unavailable');
       validateFields(strapi, next.config, catalog.snapshot?.boostFields);
+      if (next.config.schemaVersion === 2) await checkApprovals(strapi, catalog, next.config.facets);
       const changed = await trx(table).where({ stream: catalog.stream, id }).whereNull('submitted_at')
         .update({ submitted_at: trx.fn.now() });
       if (!changed) throw new Conflict('Draft already submitted');

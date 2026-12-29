@@ -231,9 +231,13 @@ Expose approved paths, term and range settings, localized labels and ordering.
 - [x] Draft preview updates facet order while public config stays unchanged.
 - [x] Add, configure and remove custom facets from approved Work scalars and published relations, including a role condition on the same agent credit.
 - [x] Check bilingual labels, searchable lists, count and label sorting, source privacy, withdrawal and pagination in the builder extension.
+- [x] Reorder approved fields by drag, keyboard or arrow buttons and change visibility from the list. Reopen a draft with the edited order and visibility intact.
+- [x] Explain approved fields, term lists, year bounds, custom sources and preview counts in English and Arabic. Keep focus and edits when Help closes.
+- [x] Let operators preview bilingual values, approve eligible sources, require exact settings and confirm changes affecting drafts or active filters. Enforce approvals when saving, submitting and publishing.
+- [x] Support custom filters in the restored viewer using only verified published values. Keep approvals separate by snapshot and preserve active filters across approval changes.
 - [x] Attach reproducible evidence and update affected documentation per AGENTS.md.
 
-See the [D12 editor, API, screenshots and results](docs/D12.md), [schema and publication checks](tests/fields.mjs) and [browser tests](tests/browser.mjs).
+See the [D12 editor, API, screenshots and results](docs/D12.md), [schema and publication checks](tests/fields.mjs), [browser tests](tests/browser.mjs), [bilingual approval and help checks](tests/fields-browser.mjs), and [viewer checks](tests/viewer-editor.mjs).
 
 ## [D13] Build analyzer inspection and language settings
 
@@ -537,3 +541,70 @@ Local follow-up to D11, D23 and D27. [Releases](docs/Releases.md) · [Monitoring
 - [x] Compare saved settings, stage rebuilds, validate draft transfers, record activation reasons and rehearse rollback on disposable releases.
 - [x] Verify shared traffic, zero-result trends, worker signals, retention, viewer isolation and operator actions in [English](docs/images/monitoring-en.png) and [Arabic](docs/images/monitoring-ar.png).
 - [ ] Complete the [D24 acceptance gates](docs/D24.md), external alert configuration and independent sign-off for the [D25 rollout](docs/D25.md).
+
+## [D35] Support mixed content in Discovery
+
+Milestone M7 · Depends on D04, D08, D10, D21
+
+Extend the Works pilot to search and browse Works, Research Essays and Curated Stories in one result set. Keep content types distinct from Work type slugs.
+
+### Acceptance criteria
+
+- [ ] Use the content type UID and document ID together through indexing, ranking, deduplication, page tokens and removal. Test two different types sharing a document ID.
+- [ ] Define typed requests and results with a content type, localized title, actual content language, safe snippet and the appropriate code or slug. Preserve existing Work clients and exact code lookup.
+- [ ] Cover unrestricted, single-type and mixed selections. Test stable pages, distinct counts, empty queries and stale page rejection. Label bounded candidate counts separately from exact totals.
+- [ ] Verify publication, per-language visibility, retries, reconciliation and withdrawal for each type. Document versioned mapping changes, backfill, cutover and rollback to the previous Work release.
+
+## [D36] Include Research Essays in Discovery
+
+Milestone M7 · Depends on D35
+
+Make published `api::research-essay.research-essay` records independently searchable and selectable under Type.
+
+### Acceptance criteria
+
+- [ ] Search bilingual titles and abstracts. Review contributor names and section text for inclusion. Extract only approved public text and exclude raw HTML, private fields and unpublished relations.
+- [ ] Show a localized Research Essay result linking to `/{locale}/research/{slug}`. Test an essay without a hero image or PDF and verify that multiple sections produce one result.
+- [ ] Agree how essays participate in Year and Work-specific filters. Keep `publishDate` separate from object creation dates. Verify the agreed behavior with and without a Type selection.
+- [ ] Test publication, edits, slug changes, locale withdrawal and unpublishing. Verify that stale text disappears from snippets, search matches and counts.
+
+## [D37] Include Curated Stories in Discovery
+
+Milestone M7 · Depends on D35
+
+Make eligible `api::curated-story.curated-story` records searchable alongside Works and Essays and preserve the platform’s Story selection.
+
+### Acceptance criteria
+
+- [ ] Search approved bilingual titles and story text. Return one localized card per listed, published Story linking to `/{locale}/stories/{slug}`. Keep the existing `type=story` URL working.
+- [ ] Enforce `hideFromListings` even when a Story is reachable by direct link. Verify unfiltered behavior for linked Works, galleries and stories without links against the platform.
+- [ ] With Work filters applied, require one eligible linked Work to satisfy all active Work filters. Test a Story with multiple matching Works and a negative case where different Works satisfy different filters.
+- [ ] Recheck links, visibility, snippets, counts and continued pages after hiding, unpublishing, changing a locale or withdrawing a linked Work.
+
+## [D38] Match the seven frontend filter groups
+
+Milestone M7 · Depends on D12, D26, D36, D37
+
+Match the AlMadar search sidebar in English and Arabic. Use Type, Year, Place, Material, Institution, Biennale Edition and Gallery as the starting order. Keep Theme optional.
+
+### Acceptance criteria
+
+- [ ] Type combines CMS-ordered Work types with Research Essay and Curated Story. Keep other type choices and their counts available when a type is selected.
+- [ ] Year supports Gregorian and Hijri calendars, Arabic digits, one or both bounds, inclusive overlap, named ranges and the dated-object summary. Compare estimated Hijri years and partially dated Works with the platform.
+- [ ] Make Place a built-in bilingual filter using published origin values. Preserve existing custom Place layouts without duplicate controls or lost selections.
+- [ ] Verify Material uses only medium records, Institution uses published names, and Biennale Edition follows the published gallery relation. Check repeated selections and ambiguous labels.
+- [ ] Group Gallery sections under their parents in CMS order. Show parent and section names, include section Works in parent counts and count each qualifying record once.
+- [ ] Check OR within a group, AND across groups, selected values with no matches and per-type facet eligibility. Verify counts before pagination against a fixed bilingual fixture.
+
+## [D39] Verify frontend parity in Next.js
+
+Milestone M7 · Depends on D22, D24, D35–D38
+
+Extend the existing staging pilot to the published Discovery layout and mixed search results. Keep the original platform route available for rollback.
+
+### Acceptance criteria
+
+- [ ] Render published filter order, visibility, localized labels and controls. Preserve repeated URL parameters, applied chips, Apply filters, reset and browser navigation. Never silently drop a filter.
+- [ ] Verify grid and list results, links, thumbnails, language fallback, type counts, totals and paging for all three content types. Compare Works and Stories with the current platform and Essays with reviewed fixture expectations.
+- [ ] Exercise `map` and `خريطة` in the Playground and Next.js using synthetic data. Repeat after content withdrawal. Capture English and Arabic screenshots and keyboard and RTL results.
+- [ ] Document API examples and check the runtime switch, unsupported requests, outage handling and rollback. Keep unsupported essay searches explicit if the fallback backend cannot serve them. Record bilingual editorial and operator review before rollout.

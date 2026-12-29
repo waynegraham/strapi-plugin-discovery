@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
+import { login } from './access.mjs';
 
 export async function testFields(app, origin, client, admin, search, playground) {
   const plugin = app.plugin('discovery');
   const sync = plugin.service('publicationSync');
   const target = await sync.release();
+  const operator = await login(app, origin, await app.db.query('admin::role').findOne({ where: { code: 'strapi-super-admin' } }));
   async function api(path, body, expected = 200) {
     const response = await fetch(origin + '/discovery/' + path, {
-      method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + admin, 'Content-Type': 'application/json' },
+      method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + (path.startsWith('fields/sources') ? operator : admin), 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
     const value = await response.json();
@@ -74,6 +76,25 @@ export async function testFields(app, origin, client, admin, search, playground)
     where: { field: 'agent_role.labelEn', equals: 'Creator' },
   } };
   fields.push(place, artist);
+  const inventory = await api('fields/sources');
+  const find = (data, path) => data.choices.find(row => row.path === path);
+  assert.equal(find(inventory, 'titleEn'), undefined);
+  assert.ok(inventory.eligible.some(row => row.path === 'titleEn'));
+  const approval = { version: inventory.version, action: 'approve', binding: artist.binding };
+  await api('fields/sources', { ...approval, binding: { ...artist.binding, en: 'reviewNotes' } }, 409);
+  await api('fields/sources/preview', { release: info.release, binding: { ...artist.binding, path: 'reviewNotes' } }, 409);
+  const sampleNames = await api('fields/sources/preview', { release: info.release, binding: artist.binding });
+  assert.equal(sampleNames.ar[0].label, 'مريم');
+  assert.equal(sampleNames.en[0].label, 'Mary');
+  const limited = await api('fields/sources', approval);
+  await api('fields/sources', approval, 409);
+  assert.deepEqual(find(limited, artist.binding.path).fixed, artist.binding);
+  const bypass = fields.map(f => f !== artist ? f : { ...artist, binding: { ...artist.binding, where: undefined } });
+  const refused = await api('fields/preview', { ...preview, facets: bypass }, 409);
+  assert.equal(refused.error.field.issue, 'approval');
+  await api('revisions', { ...save, config: { ...save.config, facets: bypass } }, 409);
+  const reset = await api('fields/sources', { action: 'default', version: limited.version, path: artist.binding.path });
+  assert.equal(find(reset, artist.binding.path).fixed, undefined);
   const edited = await api('fields/preview', preview);
   assert.deepEqual(edited.groups.at(-1).options, [{ id: creator, label: 'مريم', count: 1, locale: 'ar' }]);
   const places = edited.groups.at(-2).options;
@@ -88,6 +109,14 @@ export async function testFields(app, origin, client, admin, search, playground)
   const draft = await api('revisions', save);
   const submission = { revision: draft.id };
   const publish = { ...submission, parent: save.parent, epoch: save.epoch, reason: 'Reviewed facets' };
+  const inUse = await api('fields/sources');
+  assert.ok(inUse.usage.some(item => item.path === 'originEn' && item.drafts > 0));
+  const removal = { version: inUse.version, action: 'remove', path: 'originEn' };
+  await api('fields/sources', removal, 409);
+  const removed = await api('fields/sources', { ...removal, confirm: true });
+  assert.equal(find(removed, 'originEn'), undefined);
+  await api('revisions/submit', submission, 409);
+  await api('fields/sources', { version: removed.version, action: 'default', path: 'originEn', confirm: true });
   const attrs = app.contentType('api::institution.institution').attributes;
   const original = attrs.nameEn;
   try {
@@ -103,6 +132,10 @@ export async function testFields(app, origin, client, admin, search, playground)
     }
     attrs.nameEn = original;
     assert.equal((await api('revisions/submit', submission)).impact, 'query');
+    const pending = await api('fields/sources');
+    const locked = await api('fields/sources', { ...removal, version: pending.version, confirm: true });
+    await api('releases/publish', publish, 409);
+    await api('fields/sources', { version: locked.version, action: 'default', path: 'originEn', confirm: true });
     attrs.nameEn = { ...original, private: true };
     assert.equal((await api('releases/publish', publish, 409)).error.field.problemPath, 'institution.nameEn');
   } finally { attrs.nameEn = original; }

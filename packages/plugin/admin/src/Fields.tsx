@@ -1,17 +1,21 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useFetchClient } from '@strapi/strapi/admin';
-import { ArrowDown, ArrowUp, BulletList, Calendar, Eye, EyeStriked } from '@strapi/icons';
+import { ArrowDown, ArrowUp } from '@strapi/icons';
 import { useSearchParams } from 'react-router-dom';
 import type { Field, Path } from '../../server/src/search-core/facets';
 import type { Inspection, Sample } from '../../server/src/api/fields';
 import type { Editable } from '../../server/src/sync/revisions';
 import type { Label } from './Overview';
+import { acceptsBinding } from '../../shared/facet-binding';
 import { FacetBinding, bind, Presentation } from './FacetBinding';
+import { FieldSources } from './FieldSources';
+import { FacetList } from './FacetList';
+import { FacetHelp, FacetPreviewHelp, FieldsHelp } from './FieldHelp';
 import { Ornament } from './Playground';
 import { DraftNotice } from './Drafts';
 
 type Language = 'ar' | 'en';
-type Props = { label: Label; locale: Language };
+type Props = { label: Label; locale: Language; operate: boolean };
 type Saved = { id: string; config: Editable; base_epoch: number; parent: string; submitted_at: string | null };
 type Problem = 'discovery.fieldFailure' | 'discovery.stale' | 'discovery.invalidFields' | 'discovery.limited';
 function problem(error: unknown): Problem {
@@ -20,7 +24,7 @@ function problem(error: unknown): Problem {
     : status === 429 ? 'discovery.limited' : 'discovery.fieldFailure';
 }
 
-export function Fields({ label, locale }: Props) {
+export function Fields({ label, locale, operate }: Props) {
   const { get } = useFetchClient();
   const [params, navigate] = useSearchParams();
   const id = params.get('draft');
@@ -54,10 +58,10 @@ export function Fields({ label, locale }: Props) {
     {failure ? <><p>{label(failure)}</p><button className="link" onClick={() => reload()}>{label('discovery.reload')}</button></>
       : label('discovery.fieldWait')}
   </div>;
-  return <Editor label={label} locale={locale} {...loaded} reload={reload} />;
+  return <Editor operate={operate} label={label} locale={locale} {...loaded} reload={reload} />;
 }
 
-function Editor({ label, locale, info, draft, reload }: Props & {
+function Editor({ label, locale, operate, info, draft, reload }: Props & {
   info: Inspection; draft?: Saved; reload: (draft?: string) => void;
 }) {
   const { post } = useFetchClient();
@@ -73,12 +77,24 @@ function Editor({ label, locale, info, draft, reload }: Props & {
   const [paths, setPaths] = useState(info.paths);
   const controls = useRef<HTMLDivElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
+  const limitHint = useId();
+  const [sources, setSources] = useState(info.sources);
+  const [preferred, prefer] = useState<string>();
+  const updateSources = useCallback((next: Inspection['sources'], path?: string) => {
+    setSources(next);
+    prefer(path);
+    setPaths(info.paths);
+    show(undefined);
+    retry(n => n + 1);
+  }, [info]);
+  const addProblem = !sources.length ? 'discovery.noSources' : fields.length >= 19 ? 'discovery.facetLimit' : undefined;
   const [find, setFind] = useState<Record<string, string>>({});
   const pathFor = (f: Field): Path => {
     if (f.kind !== 'term' || !f.binding) return paths.find(path => path.key === f.key)!;
-    const { path, target } = f.binding;
-    return paths.find(p => p.key === f.key) ?? (info.sources.some(s => s.path === path && s.target === target)
-      ? { key: f.key, path } : { key: f.key, path, issue: 'missing', problemPath: path });
+    const { binding } = f;
+    const { path } = binding;
+    return paths.find(p => p.key === f.key) ?? (sources.some(s => acceptsBinding(s, binding))
+      ? { key: f.key, path } : { key: f.key, path, issue: 'approval', problemPath: path });
   };
   const index = fields.findIndex(f => f.key === selected);
   const field = fields[index];
@@ -121,10 +137,12 @@ function Editor({ label, locale, info, draft, reload }: Props & {
     submit(false);
   }
   function edit(next: Field) {
+    select(next.key);
     change(fields.map(f => f.key === next.key ? next : f));
   }
   function add() {
-    const first = info.sources[0];
+    const first = sources.find(s => s.path === preferred) ?? sources[0];
+    prefer(undefined);
     const random = Array.from(crypto.getRandomValues(new Uint32Array(3)), n => n.toString(36)).join('');
     const key = `custom_f${random}` as const;
     const place = first.path === 'originEn';
@@ -142,10 +160,12 @@ function Editor({ label, locale, info, draft, reload }: Props & {
     select(next[Math.min(index, next.length - 1)].key);
     addButton.current?.focus();
   }
-  function move(to: number) {
+  function move(from: number, to: number) {
+    if (busy || from === to || to < 0 || to >= fields.length) return;
     const next = fields.slice();
-    next.splice(index, 1);
-    next.splice(to, 0, field);
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    select(moved.key);
     change(next);
   }
   async function persist() {
@@ -166,7 +186,7 @@ function Editor({ label, locale, info, draft, reload }: Props & {
     finally { wait(false); }
   }
 
-  return <section className="editor">
+  return <section className="editor fields">
     <div className="hero row">
       <Ornament />
       <div>
@@ -192,36 +212,41 @@ function Editor({ label, locale, info, draft, reload }: Props & {
     </div>}
     <div className="panels">
       <div className="panel sources">
-        <div className="bar row"><h3>{label('discovery.sources')}</h3><span className="pill">{number.format(fields.length)}</span></div>
+        <div className="bar row">
+          <div className="intro"><h3>{label('discovery.sources')}</h3>
+            <FieldsHelp label={label} locale={locale} canSave={!!info.draft} addProblem={addProblem} />
+          </div>
+          <span className="pill" title={label('discovery.visibleCount')}>
+            <bdi dir="ltr">{number.format(fields.filter(f => f.visible).length)} / {number.format(fields.length)}</bdi>
+          </span>
+        </div>
+        <p className="facetHint">{label('discovery.facetHint')}</p>
+        {info.draft && operate && <FieldSources label={label} locale={locale} fields={fields} disabled={busy}
+          current={sources} onUpdate={updateSources} />}
         {info.draft && <button ref={addButton} className="addFacet" onClick={add}
-          disabled={busy || !info.sources.length || fields.length >= 19}>
+          disabled={busy || !!addProblem}>
           <span aria-hidden="true">+</span> {label('discovery.addFacet')}</button>}
-        {info.draft && !info.sources.length && <p className="unavailableSource">{label('discovery.noSources')}</p>}
-        <ol>{fields.map(f => {
-          const path = pathFor(f);
-          return <li key={f.key}><button className="pick" aria-pressed={f === field} onClick={() => select(f.key)}>
-            <span className="tile">{f.kind === 'range' ? <Calendar /> : <BulletList />}</span>
-            <span className="caption"><strong><bdi>{f[locale] || label('discovery.untitledFacet')}</bdi></strong>
-              <small>{path.issue ? label(`discovery.path.${path.issue}`) : label(`discovery.${f.kind}`)}</small></span>
-            <span className="visibility" aria-label={label(f.visible ? 'discovery.visible' : 'discovery.hidden')}>
-              {f.visible ? <Eye /> : <EyeStriked />}</span>
-          </button></li>;
-        })}</ol>
+        {info.draft && addProblem && <p className="unavailableSource">{label(addProblem)}</p>}
+        <FacetList label={label} locale={locale} fields={fields} selected={selected} busy={busy}
+          pathFor={pathFor} select={select} edit={edit} move={move} />
       </div>
       <div className="panel controls" ref={controls}>
-        <div className="bar row"><h3>{label('discovery.fieldSettings')}</h3>
+        <div className="bar row">
+          <div className="intro"><h3>{label('discovery.fieldSettings')}</h3>
+            <FacetHelp label={label} locale={locale} field={field} sources={sources} />
+          </div>
           <div className="sort">
             <button disabled={busy || !index} aria-label={label('discovery.up')} title={label('discovery.up')}
-              onClick={() => move(index - 1)}><ArrowUp /></button>
-            <bdi dir="ltr">{number.format(index + 1)} / {number.format(fields.length)}</bdi>
+              onClick={() => move(index, index - 1)}><ArrowUp /></button>
+            <bdi aria-live="polite" dir="ltr">{number.format(index + 1)} / {number.format(fields.length)}</bdi>
             <button disabled={busy || index === fields.length - 1} aria-label={label('discovery.down')}
-              title={label('discovery.down')} onClick={() => move(index + 1)}><ArrowDown /></button>
+              title={label('discovery.down')} onClick={() => move(index, index + 1)}><ArrowDown /></button>
           </div>
         </div>
         <fieldset className="settings" disabled={busy}>
           {field.kind === 'term' && field.binding ? <>
             <div className="binding"><div>{label('discovery.sourceCollection')} <bdi dir="ltr">Work</bdi></div></div>
-            <FacetBinding sources={info.sources} label={label} binding={field.binding} change={binding => {
+            <FacetBinding sources={sources} label={label} binding={field.binding} change={binding => {
               setPaths(prior => prior.filter(p => p.key !== field.key));
               const resetPlace = binding.path !== field.binding?.path && field.binding?.path === 'originEn' &&
                 field.en === 'Place' && field.ar === 'المكان';
@@ -232,7 +257,8 @@ function Editor({ label, locale, info, draft, reload }: Props & {
             <div>{label('discovery.identifier')} <bdi className="code" dir="ltr">{field.key}</bdi></div>
           </div>}
           {source.issue && <div className="warning">{issue(source)}</div>}
-          <label className="row switch">{label('discovery.visible')}
+          <label className="row switch">
+            <span>{label('discovery.visible')} · <bdi>{field[locale] || label('discovery.untitledFacet')}</bdi></span>
             <input type="checkbox" role="switch" disabled={!!source.issue && !field.visible}
               checked={field.visible} onChange={e => edit({ ...field, visible: e.target.checked })} />
           </label>
@@ -243,9 +269,12 @@ function Editor({ label, locale, info, draft, reload }: Props & {
                 onChange={e => edit({ ...field, [lang]: e.target.value })} /></label>)}</div>
             {field.kind === 'term' ? <>
               <Presentation field={field} edit={edit} label={label} />
-              <label>{label('discovery.bucketLimit')}
-                <input type="number" min="1" max="100" value={field.limit || ''}
-                  onChange={e => edit({ ...field, limit: Number(e.target.value) })} /></label>
+              <div>
+                <label>{label('discovery.bucketLimit')}
+                  <input type="number" min="1" max="100" value={field.limit || ''} aria-describedby={limitHint}
+                    onChange={e => edit({ ...field, limit: Number(e.target.value) })} /></label>
+                <small id={limitHint}>{label('discovery.bucketHint')}</small>
+              </div>
               <label>{label('discovery.fallback')}
                 <select value={field.fallback} onChange={e => edit({ ...field, fallback: e.target.value === 'id' ? 'id' : 'sibling' })}>
                   <option value="sibling">{label('discovery.sibling')}</option>
@@ -253,10 +282,10 @@ function Editor({ label, locale, info, draft, reload }: Props & {
                 </select></label></> : <>
               <div className="years">{(['min', 'max'] as const).map(key => <label key={key}>
                 {label(key === 'min' ? 'discovery.minYear' : 'discovery.maxYear')}
-                <input type="number" value={field[key] ?? ''} placeholder={label('discovery.optional')}
+                <input type="number" value={field[key] ?? ''} aria-describedby={limitHint} placeholder={label('discovery.optional')}
                   onChange={e => edit({ ...field, [key]: e.target.value ? Number(e.target.value) : null })} />
               </label>)}</div>
-              <small>{label('discovery.yearHint')}</small></>}
+              <small id={limitHint}>{label('discovery.yearHint')}</small></>}
           </fieldset>
           {field.kind === 'term' && field.binding && <div className="customFoot">
             <small>{label('discovery.identifier')} <bdi dir="ltr">{field.key}</bdi></small>
@@ -265,7 +294,10 @@ function Editor({ label, locale, info, draft, reload }: Props & {
         </fieldset>
       </div>
       <section className="panel sample" aria-busy={!sample && !failure && !blocked}>
-        <div className="bar row"><h3>{label('discovery.draftPreview')}</h3>
+        <div className="bar row">
+          <div className="intro"><h3>{label('discovery.draftPreview')}</h3>
+            <FacetPreviewHelp label={label} locale={locale} />
+          </div>
           <div className="languages" role="group" aria-label={label('discovery.language')}>
             {(['en','ar'] as const).map(lang => <button key={lang} lang={lang}
               aria-pressed={language === lang} onClick={() => setLanguage(lang)}>

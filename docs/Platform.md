@@ -13,7 +13,7 @@ Reference checkout [AlMadar-Digital/platform at 8cdf8710](https://github.com/AlM
 
 ## Local review on port 1339
 
-The [D01b viewer](D01b.md#try-synonyms-on-port-1339) can import term group drafts and test lexical releases against the published snapshot. The generated host owns its own term groups, configuration history and private index generations. AlMadar's schema, endpoints, permissions and hooks stay separate. A local release grants no platform access. Review the original vocabulary again against the destination inventory before any platform import.
+The [D01b viewer](D01b.md#try-synonyms-on-port-1339) can import term group drafts, [approve custom filter sources](D12.md#approve-a-field) and test lexical releases against the published snapshot. The generated host owns its own term groups, configuration history and private index generations. AlMadar's schema, endpoints, permissions and hooks stay separate. A local release grants no platform access. Review the original vocabulary again against the destination inventory before any platform import.
 
 ## Publication contract
 
@@ -65,6 +65,18 @@ The [D17 service](D17.md) is opt-in and external to the Strapi process. The clie
 [D21](D21.md) adds optional ranked profiles to Discovery releases. Read the published profile list first. Show candidate totals and facet counts only with a visible scope label. Retain the opaque page token, locale and original request settings together. Treat 409 as a request to restart. The private snapshot stays lexical. D22 adds a separate staging-only Next.js route selection.
 
 [D25](D25.md) provides local candidate packages and a recovery procedure. [ADR-018](https://github.com/AlMadar-Digital/platform/blob/8cdf8710/docs/adr/018-opensearch-on-staging-in-compose.md) authorizes the staging comparison only. Require an accepted platform ADR covering both production OpenSearch and worker operations before enabling either.
+
+## Frontend parity targets for M7
+
+[M7 Frontend parity](Roadmap.md#m7-frontend-parity) extends the current Works pilot. Use the existing platform filters and Story behavior as the baseline. Research Essay is an additional search result type. Verify it against published research pages and reviewed fixtures.
+
+| Collection | Platform source | Public route and visibility |
+|---|---|---|
+| Work | `api::work.work` | `/{locale}/objects/{iabCode}` follows the existing publication and language checks. |
+| Research Essay | [Research Essay schema](https://github.com/AlMadar-Digital/platform/blob/8cdf8710/apps/strapi/src/api/research-essay/content-types/research-essay/schema.json) | `/{locale}/research/{slug}` requires a published essay. Its publication date describes the essay. |
+| Curated Story | [Curated Story schema](https://github.com/AlMadar-Digital/platform/blob/8cdf8710/apps/strapi/src/api/curated-story/content-types/curated-story/schema.json) | `/{locale}/stories/{slug}` may remain accessible when `hideFromListings` is true. Exclude those stories from search, snippets and counts. |
+
+Check `apps/frontend/components/search/search-filter-sidebar.tsx` for the seven visible groups and `apps/frontend/lib/search/postgres.ts` for filter, date and Story eligibility rules. With Work filters applied, joining values from two separate linked Works must never qualify a Story. The existing GET route has no Research Essay result variant. Test that fallback reports unsupported essay requests without broadening the search.
 
 ## Compatibility checks for D10 and D22
 

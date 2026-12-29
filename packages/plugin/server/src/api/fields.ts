@@ -1,6 +1,7 @@
 import type { Core } from '@strapi/strapi';
 import { z } from 'zod';
-import { sources } from '../projection/facet-sources';
+import { checkBindings } from '../projection/facet-sources';
+import { fieldPolicy } from '../sync/field-approvals';
 import { paths } from '../projection/fields';
 import { layout, upgrade } from '../search-core/facets';
 import type { publicationSync } from '../sync/publication';
@@ -16,8 +17,8 @@ export async function inspect(strapi: Core.Strapi) {
   const plugin = strapi.plugin('discovery');
   const sync = plugin.service<ReturnType<typeof publicationSync>>('publicationSync');
   const active = sync.hasReleases() ? await sync.release() : undefined;
-  const available = paths(strapi, sync.enabled() ? undefined
-    : plugin.service<ReturnType<typeof catalogSearch>>('catalogSearch').snapshotBoosts());
+  const snapshot = sync.enabled() ? undefined : plugin.service<ReturnType<typeof catalogSearch>>('catalogSearch').snapshotBoosts();
+  const available = paths(strapi, snapshot);
   if (!active) {
     const release = plugin.service<ReturnType<typeof catalogSearch>>('catalogSearch').snapshotRelease();
     if (!release) return null;
@@ -25,13 +26,19 @@ export async function inspect(strapi: Core.Strapi) {
   }
   const config: Editable = active.config.schemaVersion === 2 ? active.config
     : { ...active.config, schemaVersion: 2, facets: upgrade(active.config.facets, available) };
-  return { sources: sync.enabled() ? sources(strapi) : [], release: 'r' + active.epoch, paths: available, facets: config.facets,
+  const { choices } = await fieldPolicy(strapi, sync.fieldStream(), snapshot);
+  return { sources: choices, release: 'r' + active.epoch, paths: available, facets: config.facets,
     draft: { parent: active.revisionId, epoch: active.epoch, config } };
 }
 
 type Proposal = z.infer<typeof proposed>;
 export async function previewFields(strapi: Core.Strapi, proposed: Proposal) {
   const catalog = strapi.plugin('discovery').service<ReturnType<typeof catalogSearch>>('catalogSearch');
+  const sync = strapi.plugin('discovery').service<ReturnType<typeof publicationSync>>('publicationSync');
+  if (proposed.facets.some(f => f.kind === 'term' && f.visible && f.binding)) {
+    const choices = sync.hasReleases() ? (await fieldPolicy(strapi, sync.fieldStream(), catalog.snapshotBoosts())).choices : [];
+    checkBindings(proposed.facets, choices);
+  }
   const data = await catalog.search(input.parse({ query: '', locale: proposed.locale }), true,
     { release: proposed.release, fields: proposed.facets });
   if (!data) throw new Conflict('Stale release');

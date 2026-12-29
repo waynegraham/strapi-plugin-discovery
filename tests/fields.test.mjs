@@ -15,11 +15,12 @@ function host() {
   };
   const hidden = [];
   const strapi = {
+    store: () => ({ get: async () => null }),
     db: { metadata: { get: () => ({ attributes: { documentId: text } }) } },
     config: { get: () => hidden },
     contentType: uid => schemas[uid] && ({ options: { draftAndPublish: true }, attributes: schemas[uid] }),
     plugin: () => ({ service: () => ({
-      enabled: () => true, hasReleases: () => true, release: async () => ({ revisionId: 'example', epoch: 1,
+      fieldStream: () => 'test', enabled: () => true, hasReleases: () => true, release: async () => ({ revisionId: 'example', epoch: 1,
         config: { schemaVersion: 2, facets: [] } }),
     }) }),
   };
@@ -71,11 +72,12 @@ test('custom source policy checks nested types, private attributes, publication 
   const hidden = [];
   const options = { draftAndPublish: true };
   const strapi = {
+    store: () => ({ get: async () => null }),
     db: { metadata: { get: () => ({ attributes: { documentId: text } }) } },
     config: { get: () => hidden },
     contentType: name => schemas[name] && { kind: 'collectionType', options, attributes: schemas[name] },
     plugin: () => ({ config: key => key === 'facetSources' ? policy : undefined, service: () => ({
-      enabled: () => true, hasReleases: () => true, release: async () => ({ epoch: 1, config: { schemaVersion: 2, facets: [] } }),
+      fieldStream: () => 'test', enabled: () => true, hasReleases: () => true, release: async () => ({ epoch: 1, config: { schemaVersion: 2, facets: [] } }),
     }) }),
   };
   const api = plugin.controllers.discovery({ strapi });
@@ -86,6 +88,9 @@ test('custom source policy checks nested types, private attributes, publication 
     return ctx.body.sources;
   }
   assert.deepEqual((await read())[0].en, ['nameEn', 'second']);
+  policy[0].requiresApproval = true;
+  assert.deepEqual(await read(), [], 'A new candidate must be approved before editors see it');
+  delete policy[0].requiresApproval;
   hidden.push('role');
   assert.deepEqual((await read())[0].conditions, []);
   maker.target = 'api::other.other';

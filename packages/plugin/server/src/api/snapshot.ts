@@ -23,32 +23,38 @@ type Sources = { origin?: boolean; creatorRoles?: string[] };
 
 function links(entry: z.infer<typeof row>, roles: Set<string>, origin: boolean) {
   const authorities: Authority[] = [];
+  const credits: { id: string; role: string }[] = [];
   for (const link of entry.relations) {
     const qualifier = link.qualifier?.trim();
     const kind = link.kind === 'material' && link.qualifier === 'medium' ? 'material'
       : link.kind === 'workType' && qualifier && !['object', 'story'].includes(qualifier) ? 'workType'
       : link.kind === 'agent' && link.roleId && link.roleEn && roles.has(link.roleEn.trim().toLowerCase()) ? 'creator'
       : approved.safeParse(link.kind).data;
+    if (kind === 'creator' && link.roleEn) credits.push({ id: link.documentId, role: link.roleEn.trim() });
     if (kind) authorities.push({ kind, documentId: link.documentId,
       label: { ar: link.labelAr ?? undefined, en: link.labelEn ?? undefined } });
   }
   if (origin) authorities.push({ kind: 'origin', documentId: entry.documentId,
     label: { ar: entry.originAr ?? undefined, en: entry.originEn ?? undefined } });
-  return authorities;
+  return { authorities, credits };
 }
 
 export async function prepareSnapshot(client: Client, prefix: string, rows: unknown, sources: Sources = {}) {
   const template = workTemplate(prefix);
   const records = new Map<string, PublicDocument>();
+  // Keep same-credit role evidence in memory only, separate from indexed labels.
+  const credits = new Map<string, ReturnType<typeof links>['credits']>();
   const roles = new Set(sources.creatorRoles?.map(role => role.toLowerCase()));
   const indexed = new Set<BoostField>();
   for (const entry of z.array(row).nonempty().parse(rows)) {
+    const related = links(entry, roles, !!sources.origin);
+    if (related.credits.length) credits.set(entry.documentId, related.credits);
     const record = publicDocument(workUid, {
       documentId: entry.documentId, identifier: entry.iabCode,
       title: { ar: entry.titleAr ?? undefined, en: entry.titleEn ?? undefined },
       description: { ar: entry.descriptionAr ?? undefined, en: entry.descriptionEn ?? undefined },
       dateStart: entry.earliestDate, dateEnd: entry.latestDate,
-      authorities: links(entry, roles, !!sources.origin),
+      authorities: related.authorities,
     });
     if (!record || records.has(entry.documentId)) throw new Error('Invalid snapshot Work');
     records.set(entry.documentId, record);
@@ -86,6 +92,6 @@ export async function prepareSnapshot(client: Client, prefix: string, rows: unkn
   const { body } = await client.indices.getAlias({ name: alias });
   if (Object.keys(body).length !== 1 || Object.keys(body[index]?.aliases?.[alias] ?? { invalid: true }).length)
     throw new Error('Unexpected snapshot alias');
-  return { index, alias, records, mappingHash, release: 'snapshot-' + digest.slice(0, 12),
+  return { index, alias, records, credits, mappingHash, release: 'snapshot-' + digest.slice(0, 12),
     boostFields: boostFields.filter(field => indexed.has(field)) };
 }

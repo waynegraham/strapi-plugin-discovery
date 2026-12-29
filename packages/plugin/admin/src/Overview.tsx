@@ -94,7 +94,7 @@ export default function Overview() {
         : vocabulary ? <Vocabulary label={label} locale={locale === 'ar' ? 'ar' : 'en'} />
         : profiles ? <Profiles label={label} locale={locale === 'ar' ? 'ar' : 'en'} judge={allowedActions.canJudge} />
         : lab ? <Lab label={label} locale={locale === 'ar' ? 'ar' : 'en'} />
-        : editing ? <Fields label={label} locale={locale === 'ar' ? 'ar' : 'en'} />
+        : editing ? <Fields operate={!!allowedActions.canOperate && !!allowedActions.canView} label={label} locale={locale === 'ar' ? 'ar' : 'en'} />
         : <Playground label={label} locale={locale === 'ar' ? 'ar' : 'en'} />}
     </Screen>
   </Main>;

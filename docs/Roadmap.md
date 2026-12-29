@@ -1,6 +1,6 @@
 # Strapi Discovery | Development roadmap
 
-Plan for one full-time engineer with an Arabic reviewer, English reviewer and platform operator available at milestone reviews. The 13–18 week estimate assumes access to a staging host and approved sample records. Re-estimate after M1. Hardware procurement, content remediation and external approvals fall outside this estimate.
+Plan for one full-time engineer with an Arabic reviewer, English reviewer and platform operator available at milestone reviews. The 13–18 week estimate covers M1–M6 and assumes access to a staging host and approved sample records. Estimate M7 separately once the editorial decisions below are settled. Hardware procurement, content remediation and external approvals fall outside this estimate.
 
 | Milestone | Effort | Issues | Demonstration and exit decision |
 |---|---|---|---|
@@ -10,6 +10,7 @@ Plan for one full-time engineer with an Arabic reviewer, English reviewer and pl
 | M4 Semantic comparison | 2–3 weeks | D17–19 | Compare two models on fixed hardware and held-out judgments. Choose a model or retain lexical only. |
 | M5 Hybrid pilot | 1–2 weeks | D20–22 | Demonstrate unique ranked works, truthful counts, stable pages and inference outage behavior in Next.js staging. |
 | M6 Release | 2–3 weeks | D23–25 | Restore from backup, test load, complete reviewer sign-off and rehearse both rollback paths. |
+| [M7 Frontend parity](#m7-frontend-parity) | To estimate | D35–39 | Search Works, Research Essays and Curated Stories together in English and Arabic. Verify all seven filter groups and rehearse fallback before replacing public search. |
 
 [D02 compatibility evidence](D02.md) records the publication matrix and the transactional outbox decision for D06. [D03](D03.md) establishes five independent admin permissions and separate read and indexing connections. [D04](D04.md) defines the public Work projection and withdrawal tests. Editorial review of the language and relation rules remains open.
 
@@ -26,6 +27,22 @@ M5 starts with [D20](D20.md). Search Lab reviewers can compare keyword, hybrid a
 M6 starts with [D23](D23.md). The bilingual Health screen reports publication drift, index and embedding coverage, queue age, quarantine, rebuild progress and public request metrics. Operators can retry the current failed version, run reconciliation and stage a replacement generation. [D24](D24.md) records a local acceptance run and a hold decision. The local hybrid service fell back under concurrent traffic. Keep BM25 as the Discovery default and PostgreSQL in production. Two independent judgments per held-out pool, manual contrast review, representative staging measurements and sign-off remain open.
 
 [D25](D25.md) packages a local v1 release candidate and rehearses PostgreSQL restore, journal replay, release reversal and the independent frontend fallback. The [release checklist](D25.md#release-checklist-and-unresolved-risks) tracks the outstanding M6 gates. Production OpenSearch and worker operation require a separate approved platform ADR.
+
+## M7 Frontend parity
+
+**Planned.** A visitor can search or browse without choosing a type first, then narrow the same results to specific Work types, **Research Essay**, **Curated Story**, or a combination. These are the only two additional content types in this milestone. The [D22 pilot](D22.md) stays limited to Works while this work is open.
+
+| Backlog item | What to demonstrate |
+|---|---|
+| [D35 · Mixed results](../GitHub-Issues.md#d35-support-mixed-content-in-discovery) | One ranked list with stable identities, localized links, accurate totals and consistent paging across the three collections. |
+| [D36 · Research Essay](../GitHub-Issues.md#d36-include-research-essays-in-discovery) | Find a published essay by its public text, open its research page and verify that withdrawal removes the result and its counts. |
+| [D37 · Curated Story](../GitHub-Issues.md#d37-include-curated-stories-in-discovery) | Find a listed story once, follow its story link and verify that hiding it removes it from search even if the page remains accessible by URL. |
+| [D38 · Filter parity](../GitHub-Issues.md#d38-match-the-seven-frontend-filter-groups) | Match Type, Year (Gregorian and Hijri), Place, Material, Institution, Biennale Edition and Gallery. Keep Theme optional. |
+| [D39 · Next.js acceptance](../GitHub-Issues.md#d39-verify-frontend-parity-in-nextjs) | Use the published layout in the sidebar, compare both languages against the platform and demonstrate a safe return to the existing backend. |
+
+**Decision for editorial review.** Research Essays have a publication date and no direct Work relation. Decide whether Year should ever use an essay’s publication date and which Work filters should include essays. Until then, test essays in unfiltered and type-only searches and keep them out of Work-specific filters. A Story qualifies under Work filters only when the same eligible linked Work satisfies all of them.
+
+**Exit check.** Run a bilingual search for `map` and `خريطة` against a fixed synthetic catalog with all three types. Check the expected result identities, per-type counts, links and pagination before and after applying filters. Repeat after hiding a Story, withdrawing an Essay and removing one language from a Work. Require English and Arabic review before routing mixed searches through Discovery. The [release gates](D25.md#release-checklist-and-unresolved-risks) and production approval still apply.
 
 ## First five working days
 
@@ -56,4 +73,4 @@ Proposed pilot gates, subject to agreement before tuning:
 
 Keep production on PostgreSQL pending a separate platform ADR for OpenSearch and worker operations. Gate the staging pilot to Works-only searches. Platform operator verifies backups, private connectivity, capacity and alerts. Engineering backfills, compares source hashes and enables staff preview. Editorial leads sign off on language results. Release manager enables a limited pilot, then reviews errors, stale results, fallback and latency after 24 hours before broadening access. Immediately disable affected search on a visibility breach. Revert a ranking regression to a verified previous release. Route back to PostgreSQL on engine failure. Keep ingestion running during fallback and reconcile before reactivation.
 
-After v1, prioritize stories, entity browse, autocomplete and related works using observed demand. Passage search requires a separate rights and parent-document aggregation design.
+After M7, prioritize further content types, entity browse, autocomplete and related works using observed demand. Passage search requires a separate rights and parent-document aggregation design.

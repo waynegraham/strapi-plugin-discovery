@@ -191,7 +191,7 @@ export const Screen = styled.div`
   .profiles,.profiles .panel {container-type:inline-size}
   .profileGrid {display:grid;grid-template-columns:minmax(390px,1fr) minmax(0,1.2fr);
     gap:22px;margin-top:22px;align-items:start}
-  .profiles .bar .intro {gap:8px}
+  .profiles .bar .intro,.fields .bar .intro {gap:8px}
   .profiles .bar .link {min-height:32px}
   .profiles .boostSettings {padding-block-start:14px}
   .profiles .boostSettings p:first-child {margin:0 0 14px}
@@ -335,7 +335,22 @@ export const Screen = styled.div`
   .pick[aria-pressed=true] .tile {background:var(--teal);color:white}
   .caption {display:grid;overflow-wrap:anywhere}
   .editor strong {font-weight:600}
-  .visibility {margin-inline-start:auto;display:flex;color:#5a7776}
+  .fields .bar {padding-inline:15px}
+  .facetHint {padding:12px 16px 4px;font-size:13px;color:var(--sub)}
+  .facetRow {display:flex;align-items:center;gap:6px;padding-inline-end:6px;
+    border:1px solid transparent;border-radius:8px}
+  .facetRow:hover {background:#f5f9f8}
+  .facetRow[data-selected=true] {background:#eaf6f3;border-color:#a2d2c6;color:#0d574f}
+  .facetRow[data-drop=before] {box-shadow:0 -3px var(--teal)}
+  .facetRow[data-drop=after] {box-shadow:0 3px var(--teal)}
+  .facetRow .pick {min-width:0;flex:1;padding:10px 4px;gap:8px;background:transparent;border:0}
+  .facetRow .grip {color:var(--sub);cursor:grab}
+  .facetRow .visibility {display:grid;place-items:center;border:0;border-radius:6px;flex-shrink:0;
+    color:var(--sub);background:transparent;width:34px;height:34px}
+  .facetRow .visibility[aria-pressed=true] {color:var(--teal)}
+  .facetRow .visibility:hover:enabled {background:#d7ede6}
+  .fields .switch span {flex:1;min-width:0;overflow-wrap:anywhere}
+  .fields .inputs label + small {display:block;margin-top:7px}
   .sort {display:flex;gap:9px;align-items:center;font-size:12px;color:var(--sub)}
   .sort button {border-radius:5px;border:1px solid var(--rule);background:white;color:var(--teal);
     width:30px;height:30px;display:grid;place-items:center}
@@ -365,6 +380,11 @@ export const Screen = styled.div`
     border:1px solid #becbcd;padding:8px 10px;margin-top:6px;border-radius:6px;min-height:39px}
   .inputs input:disabled,.inputs select:disabled,.switch input:disabled {opacity:.65;cursor:default}
   .inputs .years label {width:50%;min-width:0}
+  .manageSources {display:flex;gap:8px;align-items:center;justify-content:center;margin:12px 12px 0;
+    width:calc(100% - 24px);border:1px solid var(--rule);border-radius:7px;color:var(--teal);font-weight:600;padding:9px}
+  .manageSources:hover {background:#f4faf9}
+  .manageSources svg {height:16px;width:16px;flex:none;fill:currentColor}
+  .manageSources + .addFacet {margin-top:6px}
   .addFacet {display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 12px 0;
     width:calc(100% - 24px);border:1px solid #99c7be;border-radius:7px;background:#f4faf9;
     color:var(--teal);font-weight:600;padding:9px}

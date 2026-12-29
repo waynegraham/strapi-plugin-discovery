@@ -26,13 +26,14 @@ const actions = {
   operate: 'Operate search indexing',
 };
 
-function adminRoute(action: keyof typeof actions, path: string, handler: string, method = 'GET', needsView = false) {
+function adminRoute(action: keyof typeof actions, path: string, handler: string, method = 'GET', needsView = false, needsEdit = false) {
   return {
     method, path, handler,
     config: {
       policies: [
         'admin::isAuthenticatedAdmin',
         { name: 'admin::hasPermissions', config: { actions: ['plugin::discovery.' + action] } },
+        ...(needsEdit ? [{ name: 'admin::hasPermissions', config: { actions: ['plugin::discovery.edit'] } }] : []),
         ...(needsView ? [{ name: 'admin::hasPermissions', config: { actions: ['plugin::discovery.view'] } }] : []),
       ],
     },
@@ -123,6 +124,9 @@ export default {
         adminRoute('view', '/languages/analyze', 'discovery.analyze', 'POST'),
         adminRoute('edit', '/vocabulary/authorities', 'discovery.authorities', 'POST', true),
         adminRoute('edit', '/languages/drafts', 'releases.saveLanguages', 'POST', true),
+        adminRoute('operate', '/fields/sources', 'discovery.fieldSources', 'GET', true, true),
+        adminRoute('operate', '/fields/sources', 'discovery.changeFieldSources', 'POST', true, true),
+        adminRoute('operate', '/fields/sources/preview', 'discovery.previewFieldSource', 'POST', true, true),
         adminRoute('edit', '/fields', 'discovery.fields'),
         adminRoute('edit', '/fields/preview', 'discovery.previewFields', 'POST', true),
         adminRoute('view', '/releases', 'releases.active'),

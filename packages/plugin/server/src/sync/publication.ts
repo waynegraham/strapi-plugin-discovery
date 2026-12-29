@@ -173,7 +173,7 @@ export function publicationSync({ strapi }: { strapi: Core.Strapi }) {
   }
 
   return { enable, enabled: () => !!catalog && !catalog.snapshot, target, parse, apply, failed, retry, quarantine,
-    openLocalReleases, hasReleases: () => !!catalog,
+    openLocalReleases, fieldStream: () => configured().stream, hasReleases: () => !!catalog,
     ...reports(strapi, synchronized),
     ...rebuilds(strapi, readers, configured),
     vectors: vectorWorker(strapi, readers, synchronized),

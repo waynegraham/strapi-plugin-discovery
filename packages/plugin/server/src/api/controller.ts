@@ -1,3 +1,4 @@
+import { approvalChange, fieldSources, sampleBinding } from './field-sources';
 import { randomUUID } from 'node:crypto';
 import type { Core } from '@strapi/strapi';
 import type { Context } from 'koa';
@@ -182,6 +183,9 @@ export function discovery({ strapi }: { strapi: Core.Strapi }) {
         fail(ctx, 503, 'search_unavailable');
       }
     },
+    fieldSources: editorAction(z.strictObject({}), () => fieldSources(strapi).read()),
+    changeFieldSources: editorAction(approvalChange, (body, actor) => fieldSources(strapi).save(body, actor)),
+    previewFieldSource: editorAction(sampleBinding, body => fieldSources(strapi).preview(body)),
     async fields(ctx: Context) {
       if (!available(ctx, true)) return;
       if (Object.keys(ctx.query).length) return fail(ctx, 400, 'invalid_configuration');

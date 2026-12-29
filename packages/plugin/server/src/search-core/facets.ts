@@ -9,7 +9,7 @@ export const attribute = z.string().regex(/^[A-Za-z][A-Za-z0-9_]{0,63}$/)
 export const fieldPath = z.string().max(129).refine(path => path.split('.').length <= 2 &&
   path.split('.').every(part => attribute.safeParse(part).success));
 export const collection = z.string().regex(/^api::[a-z0-9-]+\.[a-z0-9-]+$/).max(128);
-const binding = z.strictObject({
+export const binding = z.strictObject({
   path: fieldPath, target: collection.optional(), en: attribute, ar: attribute,
   where: z.strictObject({ field: fieldPath, equals: z.string().trim().min(1).max(100) }).optional(),
 });
@@ -36,7 +36,7 @@ export type Field = z.infer<typeof field>;
 export type Term = Extract<Field, { kind: 'term' }>;
 export type Binding = z.infer<typeof binding>;
 export type FieldKey = Field['key'];
-export type Path = { key: FieldKey; path: string; issue?: 'missing' | 'private' | 'shape' | 'publication' | 'excluded';
+export type Path = { key: FieldKey; path: string; issue?: 'approval' | 'missing' | 'private' | 'shape' | 'publication' | 'excluded';
   problemPath?: string };
 
 export function visibleFields(fields: Field[]) {

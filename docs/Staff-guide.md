@@ -54,10 +54,23 @@ Only available modes appear. **End of ranked results** means the shortlist is ex
 
 A **field** holds information such as a theme. A **facet** lets someone filter results by that information. Try moving Theme above Institution.
 
+Choose **Help** beside [Approved fields](images/fields-help-en.png), [Facet settings](images/term-help-en.png) or [Draft preview](images/facet-preview-help-en.png). Settings help follows the selected field, including [year ranges](images/year-help-en.png) and [custom facets](images/builder-help-en.png). Press **Esc** to return to the same button with your edits intact.
+
 1. Select Theme in **Approved fields**. **Source path** tells you where the data comes from. **Filter key** is its permanent name. Enter both labels, up to 80 characters each. For example, use **Theme** and **الموضوع**.
-2. Turn on **Show in search** and use **Move up** or **Move down**. Hiding a filter removes that choice from search. The Works stay in the catalog.
-3. For **Terms**, set **Maximum values** (1–100) to limit the choices shown. For missing translations, display the other language or the stable ID (the record’s code). For **Numeric range**, set the earliest and latest years people may enter. Here either limit may be blank.
-4. In **Draft preview**, check the order, labels and counts in **EN** and **العربية**. Moving a filter should leave the total number of Works unchanged. Use **Reset** to return to the active layout or [save the draft](#save-and-submit-a-draft).
+2. Use the eye beside Theme to show or hide it. The same choice appears as **Show in search** in its settings. The counter shows visible filters out of all approved fields. Drag the field to its new position or use **Move up** or **Move down**. With focus on the field name, press **Alt + ↑** or **Alt + ↓** (Option on macOS). Hidden filters keep their settings and position.
+3. For **Terms**, choose checkboxes for a short list or a searchable list for many names. Sort by count or label, then set **Maximum values** (1–100). **Find a value** searches only those choices. For missing translations, display the other language or the stable ID (the record’s code).
+4. For **Numeric range**, set the earliest and latest Gregorian years visitors may enter. Leave either end blank for no limit. A Work dated 1490–1510 matches a search from 1500 to 1600 because the dates overlap.
+5. In **Draft preview**, check the order, labels and counts in **EN** and **العربية**. A Work can count under more than one theme. Changing the order or list limit leaves the total number of Works unchanged. Choose **Reset** to discard edits or [save the draft](#save-and-submit-a-draft) where available.
+
+### Add an approved field
+
+1. In [Fields & facets on 1339](http://127.0.0.1:1339/admin/plugins/discovery?view=fields) or your synchronized catalog, open [**Manage approved fields**](images/viewer-sources-en.png) above **Add facet**. Only operators with view and edit access see this button. If the source is already approved, skip to step 3.
+2. Select an available field such as Place of origin (`originEn`). Check the English and Arabic fields. Choose **Preview values** to see how many Works have a value and compare the most common labels. Select **Approve field**, then press **Esc**.
+3. Choose [**Add facet**](images/builder-en.png). The new filter starts with the source you just approved. Set both labels and the display options, check the preview and choose **Save draft**. The filter appears in search after a publisher activates the revision.
+
+For a Creator filter, choose `agentCredits.agent`, select `agent_role.labelEn` as the condition and enter the exact published role, for example `Creator`, in **Equals**. **All values** includes every eligible role. An operator can [require specific settings](images/field-sources-en.png). Locked fields and conditions can only be changed in **Manage approved fields**.
+
+The local viewer offers only fields from its published snapshot. If a field is missing, ask your developer to check [eligible sources](D12.md#source-policy). Before removing approval, review the affected filters and draft count. Active results stay unchanged. Hide, remove or update affected filters before saving or publishing a new layout.
 
 If a field is missing, private or incompatible, ask the administrator to check the named source. Hide that filter only if the published layout should omit it.
 

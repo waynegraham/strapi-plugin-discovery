@@ -1,3 +1,4 @@
+import { checkApprovals } from './field-approvals';
 import { randomUUID } from 'node:crypto';
 import type { Client } from '@opensearch-project/opensearch';
 import type { Core } from '@strapi/strapi';
@@ -232,6 +233,8 @@ export function rebuilds(strapi: Core.Strapi, readers: Map<string, Reader>, conf
       const selected = change.operation === 'publish'
         ? await candidate(trx, catalog, revisionId, current) : await revision(trx, catalog, revisionId);
       validateFields(strapi, selected.config, catalog.snapshot?.boostFields);
+      if (change.operation === 'publish' && selected.config.schemaVersion === 2)
+        await checkApprovals(strapi, catalog, selected.config.facets);
       const ctx = context(generation);
       ctx.catalog = { ...catalog, mappingHash: selected.config.mappingHash };
       if (same && (await revision(trx, catalog, current.revisionId)).config.mappingHash !== ctx.catalog.mappingHash)
