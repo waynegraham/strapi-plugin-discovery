@@ -9,6 +9,33 @@ type Language = 'en' | 'ar';
 type Profile = Preview['profiles'][number];
 type Draft = Partial<Record<Field, string[]>> & { profile: Profile; query: string; from: string; to: string; language: Language };
 const blank = (language: Language): Draft => ({ language, profile: 'lexical', query: '', from: '', to: '' });
+
+// Ticking the same boxes in a different order does not change the search.
+function hasChanges(draft: Draft, active: Draft) {
+  const keys = Object.keys({ ...draft, ...active }) as (keyof Draft)[];
+  return keys.some(key => {
+    const current = draft[key];
+    const applied = active[key];
+    if (typeof current === 'string' || typeof applied === 'string') return current !== applied;
+    return (current?.length ?? 0) !== (applied?.length ?? 0) || current?.some(id => !applied?.includes(id));
+  });
+}
+
+type Bucket = NonNullable<Preview['facets'][Field]>[number];
+function filterChoices(buckets: Bucket[], picked: string[], language: Language) {
+  // Only the latest response can supply a name. Missing IDs remain removable.
+  const choices = [...buckets, ...picked.filter(id => !buckets.some(b => b.id === id))
+    .map(id => ({ id, label: id, locale: language, count: 0 }))];
+  // Compare visible names after translation fallback and before "Find a value".
+  const name = (b: Bucket) => b.label.normalize().trim().replace(/\s+/gu, ' ');
+  const frequencies = new Map<string, number>();
+  for (const choice of choices) {
+    const key = name(choice);
+    frequencies.set(key, (frequencies.get(key) ?? 0) + 1);
+  }
+  return choices.map(b => ({ ...b, qualify: b.label !== b.id && (frequencies.get(name(b)) ?? 0) > 1 }));
+}
+
 const normalize = (text: string) => text.normalize('NFKD').toLowerCase()
   .replace(/[\p{M}ـ’'ʾʼ]/gu, '').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
   .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632));
@@ -49,11 +76,10 @@ function failure(err: unknown): Problem {
 
 export function Playground({ label, locale }: { label: Label; locale: Language }) {
   const { post } = useFetchClient();
-  const [draft, update] = useState(blank(locale));
+  const [draft, setDraft] = useState(blank(locale));
   const [profiles, setProfiles] = useState<Profile[]>(['lexical']);
   const [active, setActive] = useState(draft);
   const [data, setData] = useState<Preview>();
-  const [options, setOptions] = useState<Preview['facets']>({});
   const [find, setFind] = useState<Partial<Record<Field, string>>>({});
   const [problem, setProblem] = useState<Problem>();
   const [loading, setLoading] = useState(true);
@@ -61,6 +87,12 @@ export function Playground({ label, locale }: { label: Label; locale: Language }
   const heading = useRef<HTMLHeadingElement>(null);
   const number = new Intl.NumberFormat(locale);
   const meta = data?.meta;
+  const pending = !!data && !loading && hasChanges(draft, active);
+
+  function update(values: Draft) {
+    setDraft(values);
+    if (problem === 'invalid') setProblem(undefined);
+  }
 
   async function run(values: Draft, page = 1, focus = false, snapshot?: string) {
     const id = ++request.current;
@@ -83,16 +115,9 @@ export function Playground({ label, locale }: { label: Label; locale: Language }
       setFind({});
       setProfiles(response.data.profiles);
       setActive(values);
-      if (profile !== 'lexical' || (!Object.keys(filters).length && !year)) setOptions(response.data.facets);
-      else setOptions(previous => Object.fromEntries((Object.keys(response.data.facets) as Field[]).map(key => {
-        if (key.startsWith('custom_')) return [key, response.data.facets[key]];
-        const merged = new Map([...previous[key] ?? [], ...response.data.facets[key] ?? []].map(b => [b.id, b]));
-        return [key, [...merged.values()]];
-      })));
     } catch (error) {
       if (request.current !== id) return;
       setData(undefined);
-      setOptions({});
       setProblem(failure(error));
     } finally {
       if (request.current === id) {
@@ -164,12 +189,9 @@ export function Playground({ label, locale }: { label: Label; locale: Language }
           const key = field.key;
           const picked = draft[key] ?? [];
           const query = find[key]?.trim().toLocaleLowerCase(locale);
-          const buckets = options[key] ?? data?.facets[key] ?? [];
-          // Keep absent selections removable without reusing withdrawn labels.
-          const choices = [...buckets, ...picked.filter(id => !buckets.some(b => b.id === id))
-            .map(id => ({ id, label: id, locale: draft.language }))];
-          const shown = choices.filter(b => !query || b.label.toLocaleLowerCase(locale).includes(query));
-          const counts = new Map(data?.facets[key]?.map(b => [b.id, b.count]));
+          const choices = filterChoices(data?.facets[key] ?? [], picked, draft.language);
+          const shown = choices.filter(b => !query || b.label.toLocaleLowerCase(locale).includes(query)
+            || (b.qualify && b.id.toLocaleLowerCase(locale).includes(query)));
           return <fieldset key={key}>
             <legend>{title}</legend>
             {'control' in field && field.control === 'searchable' &&
@@ -184,8 +206,12 @@ export function Playground({ label, locale }: { label: Label; locale: Language }
                   <input type="checkbox" checked={selected} disabled={!selected && picked.length >= 20}
                     onChange={() => update({ ...draft, [key]: selected ? picked.filter(k => k !== bucket.id)
                       : [...picked, bucket.id] })} />
-                  <bdi lang={bucket.locale}>{bucket.label}</bdi>
-                  <small>{number.format(counts.get(bucket.id) ?? 0)}</small>
+                  <span>
+                    {bucket.label === bucket.id ? <bdi dir="ltr">{bucket.id}</bdi>
+                      : <bdi lang={bucket.locale}>{bucket.label}</bdi>}
+                    {bucket.qualify && <bdi className="filterId" dir="ltr">{bucket.id}</bdi>}
+                  </span>
+                  <small>{number.format(bucket.count)}</small>
                 </label>;
               })}
             </div>
@@ -202,10 +228,19 @@ export function Playground({ label, locale }: { label: Label; locale: Language }
           </h3>
           <div className="languages" role="group" aria-label={label('discovery.language')}>
             {(['en','ar'] as const).map(lang => <button key={lang} type="button" lang={lang}
-              aria-pressed={draft.language === lang} onClick={() => submit({ ...draft, language: lang })}>
+              disabled={!data || pending || loading} aria-pressed={draft.language === lang}
+              onClick={() => submit({ ...draft, language: lang })}>
               {lang === 'en' ? 'English' : 'العربية'}
             </button>)}
           </div>
+        </div>
+        <div className={pending ? 'pendingSearch row' : undefined}>
+          <div role="status">{pending && label('discovery.pendingSearch')}</div>
+          {pending && <button type="button" className="link" onClick={() => {
+            update(active);
+            setFind({});
+            heading.current?.focus();
+          }}>{label('discovery.discardChanges')}</button>}
         </div>
         {problem && <div role="alert" className="empty">
           <p>{label(('discovery.' + problem) as Parameters<Label>[0])}</p>
@@ -251,10 +286,10 @@ export function Playground({ label, locale }: { label: Label; locale: Language }
             })}
           </ol>
           {(data.meta.hasMore || data.meta.page > 1) && <div className="pager row">
-            <button disabled={data.meta.page === 1} onClick={() => void run(active, data.meta.page - 1, true, data.meta.snapshot)}>
+            <button disabled={pending || data.meta.page === 1} onClick={() => void run(active, data.meta.page - 1, true, data.meta.snapshot)}>
               {label('discovery.previous')}</button>
             <span>{label('discovery.page')} {number.format(data.meta.page)}</span>
-            <button disabled={!data.meta.hasMore} onClick={() => void run(active, data.meta.page + 1, true, data.meta.snapshot)}>
+            <button disabled={pending || !data.meta.hasMore} onClick={() => void run(active, data.meta.page + 1, true, data.meta.snapshot)}>
               {label('discovery.next')}</button>
           </div>}
         </>}

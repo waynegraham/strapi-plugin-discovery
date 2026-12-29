@@ -207,7 +207,11 @@ async function verifyExpandedSnapshot({ api, profiles, info, preview, origin, so
         const guide = page.getByRole('dialog', { name: 'Comparing settings' });
         assert.match(await guide.innerText(), /Copy next batch/);
         assert.doesNotMatch(await guide.innerText(), /Check Health|public search/);
+        // The guide text renders before the modal finishes taking focus.
+        await guide.getByRole('button', { name: 'Close', exact: true }).and(page.locator(':focus')).waitFor();
+        await guide.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
         await page.keyboard.press('Escape');
+        await guide.waitFor({ state: 'detached' });
         await reviewHelp.and(page.locator(':focus')).waitFor();
         await decision.locator('textarea').fill('Local analyzer');
         await decision.locator('.activate').press('Enter');

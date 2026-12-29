@@ -441,9 +441,11 @@ In the paging example, search for `panel` and look under Institution. Two indepe
 
 ### Acceptance criteria
 
-- [ ] Give colliding choices distinct visible and accessible labels using a permitted public qualifier or the stable filter ID. Leave unique labels uncluttered.
-- [ ] Keep independent counts and selections for each ID. Test selecting either and both, changing language and clearing filters. Never restore withdrawn labels.
-- [ ] Verify English and Arabic with keyboard navigation, right-to-left layout and synthetic data. Attach screenshots and update the staff guide.
+- [x] Give colliding choices distinct visible and accessible labels using a permitted public qualifier or the stable filter ID. Leave unique labels uncluttered.
+- [x] Keep independent counts and selections for each ID. Test selecting either and both, changing language and clearing filters. Never restore withdrawn labels.
+- [x] Verify English and Arabic with keyboard navigation, right-to-left layout and synthetic data. Attach screenshots and update the staff guide.
+
+[Staff guide](docs/Staff-guide.md#search-playground) · [دليل الاستخدام](docs/Staff-guide.ar.md#تجربة-البحث) · [English](docs/images/playground-edits-en.png) · [العربية](docs/images/playground-edits-ar.png) · [Keyboard checks](tests/playground-browser.mjs)
 
 ## [D27] Make saved drafts easy to reopen and hand off for review
 
@@ -497,10 +499,12 @@ Run a search with multiple pages. Change the words or tick a filter, then choose
 
 ### Acceptance criteria
 
-- [ ] Make pending changes apparent for text, filters, years and mode. Show which criteria the results represent or prevent paging until changes are applied or discarded.
-- [ ] Make the effect of switching result language clear. Applying changes should restart on the first page and keep counts, highlights and mode consistent.
-- [ ] Cover both keyword and ranked paging, including expired results and the difference between Clear filters and Clear search.
-- [ ] Verify English and Arabic with keyboard navigation, right-to-left layout and synthetic data. Attach screenshots and update the staff guide.
+- [x] Make pending changes apparent for text, filters, years and mode. Show which criteria the results represent or prevent paging until changes are applied or discarded.
+- [x] Make the effect of switching result language clear. Applying changes should restart on the first page and keep counts, highlights and mode consistent.
+- [x] Cover both keyword and ranked paging, including expired results and the difference between Clear filters and Clear search.
+- [x] Verify English and Arabic with keyboard navigation, right-to-left layout and synthetic data. Attach screenshots and update the staff guide.
+
+[Staff guide](docs/Staff-guide.md#search-playground) · [دليل الاستخدام](docs/Staff-guide.ar.md#تجربة-البحث) · [English](docs/images/playground-edits-en.png) · [العربية](docs/images/playground-edits-ar.png) · [Keyboard checks](tests/playground-browser.mjs)
 
 ## [D31] Give staff a clear next step when search is unavailable
 

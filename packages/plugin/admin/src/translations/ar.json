@@ -535,6 +535,7 @@
   "discovery.hint": "ابحث بالعنوان أو بالكلمات أو برمز العمل",
   "discovery.submit": "بحث",
   "discovery.language": "لغة النتائج",
+  "discovery.pendingSearch": "النتائج والأعداد تخصّ البحث السابق. طبّق التغييرات أو تجاهلها قبل تغيير الصفحة أو لغة النتائج.",
   "discovery.filters": "عوامل التصفية",
   "discovery.clear": "مسح عوامل التصفية",
   "discovery.institutionIds": "المؤسسة",

@@ -120,6 +120,7 @@ export const Screen = styled.div`
   .options input {accent-color:var(--accent);flex-shrink:0;width:16px;height:16px;margin:0}
   .options input:focus-visible {outline-offset:0}
   .options bdi {overflow-wrap:anywhere}
+  .filterId {display:block;color:var(--sub);font:12px/1.5 ui-monospace,Consolas,monospace}
   .options small {margin-inline-start:auto;font-variant-numeric:tabular-nums}
   .years {display:flex;gap:10px}
   .years input {border:1px solid var(--control-border);background:white;border-radius:5px;width:50%;min-width:0;color:var(--ink);padding:8px}
@@ -128,6 +129,8 @@ export const Screen = styled.div`
   .toolbar {padding:2px 0 14px;min-height:50px}
   .toolbar h3 span {color:var(--accent);margin-inline-start:4px}
   .toolbar small {margin-inline-start:14px;padding-inline-start:14px;border-inline-start:1px solid var(--rule)}
+  .pendingSearch {margin-bottom:14px;padding:12px 16px;border-radius:7px;background:#fff0cd;color:#734411;font-size:13px}
+  .pendingSearch [role=status] {flex:1 1 32ch}
   .languages {display:flex;background:#e4e8f3;border-radius:7px;padding:3px}
   .languages button {border:0;padding:4px 14px;border-radius:5px;color:var(--sub);background:none;font-size:13px;font-weight:600}
   .languages [aria-pressed=true] {color:var(--accent);background:white;box-shadow:0 1px 3px #10184028}
