@@ -4,6 +4,8 @@ Open **Discovery → Drafts & releases** on a synchronized host or in the [local
 
 When the **Local search** banner appears, activation and rollback affect only that viewer. Test changes in its Playground and Lab. Only lexical search is available. Local rebuilds use the verified snapshot and advance with **Copy next batch**. Worker Health and public search checks below apply only to synchronized hosts. See [storage and rollback](D01b.md#upgrade-and-rollback).
 
+Open **Help** beside the [page title](images/releases-help-en.png) to choose a list, or beside the [review heading](images/review-help-en.png) to interpret the comparison, rebuild and rollback options. The green badge identifies the active release. Amber marks a draft or rollback under review. Red marks an outdated draft. A selected row stays blue. Press **Enter** or **Space** to open a guide, **Tab** to reach the text and **Escape** to return to the button. Opening help preserves an unsaved reason.
+
 ## Hand a draft to a reviewer
 
 1. Save in **Fields & filters**, **Language rules**, **Vocabulary** or **Ranking**. Bookmark the resulting address or use **Copy draft link** to reopen that editor. **Back to active settings** leaves the saved copy intact. Each subsequent save creates a distinct ID.

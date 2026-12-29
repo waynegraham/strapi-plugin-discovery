@@ -1,3 +1,4 @@
+import { checkDot, checkHelp } from './indicators-browser.mjs';
 import { keepEditing } from './navigation-browser.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
@@ -40,10 +41,12 @@ export async function verifyReleases(browser, origin, app) {
     for (const view of ['fields', 'languages', 'profiles', 'vocabulary']) {
       await editor.goto(origin + '/admin/plugins/discovery?view=' + view);
       const form = editor.locator('.editor');
+      await checkDot(form.locator('.source'), 'green');
       if (view === 'fields') await form.locator('input[lang=en]').fill('Holding institution');
       if (view === 'languages') await form.locator('textarea[lang=ar]').fill('الرسائل');
       if (view === 'profiles') await form.locator('[name=title]').fill('11');
       if (view === 'vocabulary') await form.locator('.import').press('Enter');
+      await checkDot(form.locator('.source'), 'amber');
       await keepEditing(editor, locale, editor.locator('.sections a[href*="view=releases"]'));
       await form.locator(view === 'languages' ? '.apply:enabled' : '.persist:enabled').press('Enter');
       const notice = form.locator('.draftHandoff');
@@ -70,6 +73,7 @@ export async function verifyReleases(browser, origin, app) {
       await editor.waitForFunction(async link => await navigator.clipboard.readText() === link, url + '&draft=' + draft);
       await editor.goto(address);
       assert.equal(await link.textContent(), draft);
+      await checkDot(form.locator('.source'), 'amber');
       if (view === 'languages') {
         await form.locator('.apply').press('Enter');
         await notice.locator('.requiresBuild').waitFor();
@@ -168,6 +172,12 @@ export async function verifyReleases(browser, origin, app) {
     assert.ok(await action.isDisabled());
     await reason.fill(locale === 'ar' ? 'مراجعة طول المقتطفات' : 'Reviewed shorter excerpts');
     const text = await reason.inputValue();
+    await checkDot(panel.locator('.source'), 'green');
+    await checkDot(panel.locator('.review h3'), 'amber');
+    await checkHelp(panel.locator('.hero .helpTrigger'), locale, 'releases-help',
+      locale === 'ar' ? 'إدارة المسودات والإصدارات' : 'Managing drafts and releases');
+    await checkHelp(panel.locator('.review .helpTrigger'), locale, 'review-help',
+      locale === 'ar' ? 'مقارنة الإعدادات' : 'Comparing settings');
     await keepEditing(page, locale, panel.locator('.hero .reset').first());
     assert.equal(await reason.inputValue(), text);
     await reason.press('Tab');
@@ -181,6 +191,7 @@ export async function verifyReleases(browser, origin, app) {
       assert.equal((await sync.release()).revisionId, id);
       await panel.locator('button.reviewRollback').press('Enter');
       await panel.locator('.review').getByText(base.revisionId, { exact: true }).first().waitFor();
+      await checkDot(panel.locator('.review h3'), 'amber');
       assert.equal(await reason.inputValue(), '');
       await reason.fill('استعادة الإعدادات السابقة');
       await reason.press('Tab');
@@ -194,6 +205,7 @@ export async function verifyReleases(browser, origin, app) {
   // The same parent UUID after rollback still has a different epoch.
   await editor.goto(link);
   await releases.getByText(/This draft is out of date/).waitFor();
+  await checkDot(releases.locator('.review h3'), 'red');
   assert.equal(await releases.locator('button.activate,.submitDraft,.stage').count(), 0);
   await editor.close();
   console.log('Releases import, submit, clipboard handoff, independent roles, keyboard activation, reversal and stale links passed');

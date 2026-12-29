@@ -1,3 +1,4 @@
+import { checkDot } from './indicators-browser.mjs';
 import { confirmDiscard, keepEditing, verifyLeavingFields, verifyNavigation } from './navigation-browser.mjs';
 import { verifyAuthority } from './authority-browser.mjs';
 import { verifyReleases } from './releases-browser.mjs';
@@ -403,6 +404,8 @@ export async function verifyEditor(origin, app) {
     await lab.locator('.search input').press('Enter');
     assert.equal((await (await comparing).json()).revision, revision);
     await lab.locator('.lanes').waitFor();
+    await checkDot(lab.locator('.active h3'), 'green');
+    await checkDot(lab.locator('.draft h3'), 'amber');
     await lab.locator('.draft .evidence span').filter({ hasText: /Creator.*Mary/ }).waitFor();
     assert.deepEqual(await config(), original);
     console.log('D16 immutable profile handoff passed');
@@ -442,10 +445,17 @@ export async function verifyOverview(origin, app) {
         await page.getByRole('heading', { level: 1, name, exact: true }).waitFor();
         await page.getByText(status, { exact: true }).waitFor();
         const main = page.locator('main > [lang="' + locale + '"]');
+        const checkIndicator = async (state, color) => {
+          const badge = main.getByRole('status', { name: locale === 'ar' ? 'حالة اتصال القراءة' : 'Read connection status' })
+            .and(main.locator('.connection .' + state));
+          await checkDot(badge, color);
+        };
+        await checkIndicator('connected', 'green');
         assert.equal(await main.getAttribute('dir'), locale === 'ar' ? 'rtl' : 'ltr');
         assert.equal(await main.locator('header bdi[dir=ltr]').textContent(), 'OpenSearch');
         await main.locator('.record').first().waitFor();
         assert.equal(await main.locator('.record').count(), 10);
+        await checkDot(main.locator('.hero .source'), 'amber');
         for (const selector of ['.hero', '.filters .apply']) {
           const background = await main.locator(selector).evaluate(el => getComputedStyle(el).backgroundColor);
           assert.equal(background, 'rgb(34, 45, 100)', selector + ' uses AlMadar blue');
@@ -501,14 +511,26 @@ export async function verifyOverview(origin, app) {
         const help = main.getByRole('alert');
         assert.match(await help.innerText(), locale === 'ar' ? /الفهرس غير جاهز/ : /catalog is not ready/);
         assert.doesNotMatch(await help.innerText(), /npm|platform:start|127\.0\.0\.1/);
+        const probe = Promise.withResolvers();
+        await page.route('**/discovery/status', route => probe.promise.then(() =>
+          route.fulfill({ json: { status: 'unconfigured' } })), { times: 1 });
+        await button.press('Enter');
+        try { await checkIndicator('checking', 'slate'); }
+        finally { probe.resolve(); }
+        await checkIndicator('unconfigured', 'amber');
+        await page.route('**/discovery/status', route => route.fulfill({ status: 503, json: {} }), { times: 1 });
+        await button.press('Enter');
+        await checkIndicator('error', 'red');
         await page.route('**/discovery/status', route => route.fulfill({ json: { status: 'unavailable' } }), { times: 1 });
         await button.press('Enter');
+        await checkIndicator('unavailable', 'red');
         const scope = main.locator('#read-scope');
         await scope.filter({ hasText: locale === 'ar' ? 'مشغّل البحث' : 'search operator' }).waitFor();
         assert.equal(await button.getAttribute('aria-describedby'), 'read-scope');
         await main.screenshot({ path: fileURLToPath(new URL('help-' + locale + '.png', output)), animations: 'disabled' });
         await button.press('Enter');
         await main.getByText(status, { exact: true }).waitFor();
+        await checkIndicator('connected', 'green');
         await main.locator('.empty button').click();
         await main.locator('.record').first().waitFor();
         await page.setViewportSize({ width: 1280, height: 1170 });

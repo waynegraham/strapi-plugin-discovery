@@ -7,7 +7,7 @@ import type { Ranking } from '../../server/src/search-core/ranking';
 import type { Label } from './Overview';
 import { useUnsavedChanges } from './useUnsavedChanges';
 import { Ornament } from './Playground';
-import { DraftNotice } from './Drafts';
+import { DraftNotice, ReleaseBadge } from './Drafts';
 import { ProfileBoosts, validBoost } from './ProfileBoosts';
 import { RankingHelp, ResultsHelp } from './ProfileHelp';
 
@@ -116,7 +116,7 @@ function Editor({ info, label, locale, open, query, type, judge }: Props & {
     <div className="hero row"><Ornament />
       <div>
         <div className="intro"><h2>{label('discovery.profileHeading')}</h2>
-          <span className="source">{parent ? <bdi dir="ltr">{release}</bdi> : label('discovery.previewOnly')}</span>
+          <ReleaseBadge label={label} release={parent ? release : undefined} draft={dirty || !!revision} />
         </div>
         <p>{label(parent ? 'discovery.profileHint' : 'discovery.profileSandbox')}</p>
       </div>
@@ -180,7 +180,9 @@ function Editor({ info, label, locale, open, query, type, judge }: Props & {
           <div className="intro"><h3>{label('discovery.rankPreview')}</h3>
             <ResultsHelp label={label} locale={locale} judge={judge} canSave={!!parent} />
           </div>
-          <span className="pill">{label(dirty || revision ? 'discovery.draftPreview' : 'discovery.activeProfile')}</span>
+          <span className="pill" data-indicator={dirty || revision ? 'warning' : 'active'}>
+            {label(dirty || revision ? 'discovery.draftPreview' : 'discovery.activeProfile')}
+          </span>
         </div>
         <div className="example">
           <form className="search" onSubmit={e => { e.preventDefault(); void preview(); }}>

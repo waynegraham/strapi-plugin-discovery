@@ -203,6 +203,7 @@ Add a read-only **Discovery → Search Playground** screen in Strapi Admin so ed
 - [x] Support the disposable example and the [D01b viewer](docs/D01b.md) on port 1339. Provide a separate D05-compatible index of the published snapshot for D09 and document setup, refresh and rollback. Preserve the viewer alias, local edits and read-only restore.
 - [x] Cover loading, no results, missing index and recoverable error states. Verify keyboard use, RTL layout and isolated Latin codes. Attach bilingual screenshots and synthetic integration, access and browser test results per AGENTS.md.
 - [x] [Verify](tests/browser.mjs) AlMadar blue (`#222D64`) on the playground banner and Apply filters button in [English](docs/images/playground-en.png) and [Arabic](docs/images/playground-ar.png).
+- [x] [Check the connection indicator](tests/browser.mjs) for success, missing configuration, outage, failed checks and recovery. Keep a visible status label in [English](docs/images/help-en.png) and [Arabic](docs/images/help-ar.png).
 - [x] Group the permitted links in workflow order and move Health beside Search setup. [Check keyboard navigation](tests/navigation-browser.mjs), preserve draft links from [D27 / GitHub #2](https://github.com/waynegraham/strapi-plugin-discovery/issues/2) and warn before discarding edits in [English](docs/images/unsaved-en.png) and [Arabic](docs/images/unsaved-ar.png).
 
 See [setup, screenshots and verification](docs/D10a.md), [administrative workflows](docs/Technical-Specification.md#6-administrative-workflows) and the [roadmap](docs/Roadmap.md). D16 adds draft comparisons, judgments and evaluation.
@@ -542,6 +543,7 @@ Local follow-up to D11, D23 and D27. [Releases](docs/Releases.md) · [Monitoring
 
 - [x] Compare saved settings, stage rebuilds, validate draft transfers, record activation reasons and rehearse rollback on disposable releases.
 - [x] Verify shared traffic, zero-result trends, worker signals, retention, viewer isolation and operator actions in [English](docs/images/monitoring-en.png) and [Arabic](docs/images/monitoring-ar.png).
+- [x] Use consistent status dots for connections, active settings, drafts and worker signals. Verify keyboard access and focus return for [release help](tests/releases-browser.mjs) and [Health help](tests/health-browser.mjs) in [English](docs/Staff-guide.md#health) and [Arabic](docs/Staff-guide.ar.md#حالة-البحث).
 - [ ] Complete the [D24 acceptance gates](docs/D24.md), external alert configuration and independent sign-off for the [D25 rollout](docs/D25.md).
 
 ## [D35] Support mixed content in Discovery
@@ -610,3 +612,45 @@ Extend the existing staging pilot to the published Discovery layout and mixed se
 - [ ] Verify grid and list results, links, thumbnails, language fallback, type counts, totals and paging for all three content types. Compare Works and Stories with the current platform and Essays with reviewed fixture expectations.
 - [ ] Exercise `map` and `خريطة` in the Playground and Next.js using synthetic data. Repeat after content withdrawal. Capture English and Arabic screenshots and keyboard and RTL results.
 - [ ] Document API examples and check the runtime switch, unsupported requests, outage handling and rollback. Keep unsupported essay searches explicit if the fallback backend cannot serve them. Record bilingual editorial and operator review before rollout.
+
+## [D40] Offer “Did you mean?” spelling suggestions in Arabic and English
+
+[GitHub #7](https://github.com/waynegraham/strapi-plugin-discovery/issues/7) · Related work · D04, D09, D10, D10a, D14, D22
+
+When a visitor searches for `manuscrpit` and gets no results, offer “Did you mean **manuscript**?” if that spelling finds a visible match. Let the visitor decide whether to try it. Support the same workflow in Search playground and the Next.js search interface.
+
+### Acceptance criteria
+
+- [ ] On a zero-result text search, offer a correction only when confidence is high and the proposed query has a verified match under the applied filters. Document the confidence rule. Suppress suggestions for empty searches, identifiers and ambiguous corrections.
+- [ ] Keep the submitted query and results intact until the user accepts. On acceptance, preserve language, filters and search mode, start on page one with a fresh search and offer a way back to the original query.
+- [ ] Use an opt-in suggestion route scoped to the active release. Draw only from approved, currently published text. Never expose search histories, drafts, restricted fields or withdrawn terms. If verification fails or suggestions time out, keep ordinary search usable.
+- [ ] Test English and Arabic typos, mixed scripts, valid transliterations, an exact code and a false positive. Withdraw one locale while its sibling remains published and verify the withdrawn wording disappears.
+- [ ] Document the API and examples. Verify the prompt and action by keyboard and screen reader in both languages, including RTL layout, and attach screenshots from synthetic data.
+
+## [D41] Add bilingual autocomplete to the search box
+
+[GitHub #8](https://github.com/waynegraham/strapi-plugin-discovery/issues/8) · Related work · D04, D09, D10, D10a, D14, D22
+
+Help visitors and editors complete a query as they type in Next.js and Search playground. For example, typing `manu` could offer `manuscript`, and typing `مخط` could offer `مخطوطة`. Keep free-text search available at all times.
+
+### Acceptance criteria
+
+- [ ] Return a short, ranked, deduplicated list of completions from approved published titles and vocabulary. Respect language, applicable filters and the active release. Preserve original Arabic spelling and distinguish mixed-script terms.
+- [ ] Provide a separate opt-in, rate-limited suggestion route. Document minimum prefix length, response limits and latency target. Debounce input, wait for text composition to finish and ignore stale responses after typing, clearing or changing language.
+- [ ] Use an accessible combobox. Arrow keys move through options, Enter accepts the highlighted option or submits the typed query, Escape dismisses the list and Tab moves on. Support pointer and touch selection and announce available options.
+- [ ] Selecting a completion starts a fresh search on page one with the current filters and mode. Typing alone leaves the displayed results unchanged. Empty, slow or failed suggestions must never block a normal search.
+- [ ] Test Arabic, English, mixed-script and transliterated prefixes, duplicate terms, out-of-order responses and publication withdrawal. Exclude drafts, private fields and other users’ searches. Verify keyboard and RTL behavior, attach bilingual screenshots and document API examples and measured latency.
+
+## [D42] Add numbered pagination and result ranges to search results
+
+[GitHub #9](https://github.com/waynegraham/strapi-plugin-discovery/issues/9) · Related work · D10, D10a, D21, D22, D30 (#5), D39
+
+Search playground already offers Previous and Next. Let users jump directly to a page and see which results they are viewing, such as “21–30 of 87”. Check the same behavior in Next.js using the existing paging contract. D30 covers how the form distinguishes pending edits from the applied search.
+
+### Acceptance criteria
+
+- [ ] Keep Previous and Next, add a compact set of numbered page controls and mark the current page. Show the visible result range and total. Handle zero results, a single page, a partial last page and large page counts without invalid links.
+- [ ] Use the server’s page size and count scope. Show exact totals for browse and keyword search. For ranked results, label the candidate limit and stop at the last available candidate page. Preserve keyword fallback warnings.
+- [ ] Use the applied query, filters, language, mode and snapshot for each page jump. Applying new criteria resets to page one. Verify direct jumps, reverse navigation and browser Back and Forward in Next.js without duplicate or skipped results.
+- [ ] When the snapshot expires, a release changes or a record is withdrawn, clear stale results and offer a restart on page one with the same criteria and a fresh snapshot.
+- [ ] Provide a labeled navigation region, accessible page names, an announced current page and predictable focus after navigation. Test keyboard use, narrow screens and Arabic RTL order. Attach English and Arabic screenshots and cover both keyword and ranked paging with synthetic data.

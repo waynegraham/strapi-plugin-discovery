@@ -1,3 +1,4 @@
+import { checkDot, checkHelp } from './indicators-browser.mjs';
 import assert from 'node:assert/strict';
 import { keepEditing } from './navigation-browser.mjs';
 import { auditScreen } from './acceptance/accessibility.mjs';
@@ -22,7 +23,9 @@ export async function verifyHealth(origin, operator, viewer, documentId) {
         localStorage.setItem('isLoggedIn', 'true');
         localStorage.setItem('strapi-admin-language', locale);
       }, { token, locale });
+      const initial = page.waitForResponse(origin + '/discovery/health');
       await page.goto(origin + '/admin/plugins/discovery?view=health');
+      const report = await (await initial).json();
       const panel = page.locator('.health');
       await panel.locator('.traffic table').waitFor();
       await page.locator('.connection a[aria-current=page][href*="view=health"]').waitFor();
@@ -33,7 +36,9 @@ export async function verifyHealth(origin, operator, viewer, documentId) {
       assert.ok(await trends.locator('tbody th[scope=row]').count() > 0);
       assert.equal(await trends.evaluate(el => getComputedStyle(el).direction), locale === 'ar' ? 'rtl' : 'ltr');
       assert.ok(await panel.locator('.healthWarnings li').count() >= 3);
-      assert.ok(await panel.locator('.heartbeat').first().isVisible());
+      await checkDot(panel.locator('.source'), 'green');
+      await checkDot(panel.locator('.heartbeat').first(), 'red');
+      await checkDot(panel.locator('.healthWarnings li[data-indicator=warning]').first(), 'amber');
       assert.doesNotMatch(await panel.innerText(), /discovery\.health|PRIVATE|undefined|NaN/);
       const download = page.waitForEvent('download');
       await panel.locator('.trends').getByRole('link').press('Enter');
@@ -46,7 +51,22 @@ export async function verifyHealth(origin, operator, viewer, documentId) {
       assert.ok(!raw.includes(documentId));
       assert.doesNotMatch(raw, /PRIVATE|query|filter|https?:|127\.0\.0\.1|worker|audit|generation|actor|token/i);
       if (token === viewer) {
-        assert.equal(await panel.locator('button').count(), 1);
+        assert.equal(await panel.locator('button:not(.helpTrigger)').count(), 1);
+        assert.equal(await panel.locator('.helpTrigger').count(), 2);
+        // Replay aggregate responses to cover recovery, lag and an unused embedding loop.
+        for (const lag of [true, false]) {
+          await page.route('**/discovery/health', route => route.fulfill({ json: {
+            ...report, warnings: lag ? ['PublicationLag'] : [], embeddings: false,
+            publication: { pending: lag ? 1 : 0, age: lag ? 90 : null, quarantined: 0 },
+            vector: { pending: 0, age: null, quarantined: 0 },
+            monitoring: { ...report.monitoring, workers: { publication: 3, vector: null } },
+          } }), { times: 1 });
+          await panel.locator('.refresh').press('Enter');
+          if (lag) await panel.getByText(/Indexing is behind/).waitFor();
+          else await panel.locator('.healthWarnings').waitFor({ state: 'detached' });
+          await checkDot(panel.locator('.heartbeat').first(), lag ? 'amber' : 'green');
+          await checkDot(panel.locator('.heartbeat').last(), 'slate');
+        }
         assert.ok(!calls.includes('/discovery/operations/recovery'));
         assert.ok(!(await panel.innerText()).includes(documentId));
       } else {
@@ -58,7 +78,11 @@ export async function verifyHealth(origin, operator, viewer, documentId) {
         assert.equal((await cards.first().boundingBox()).x > (await cards.last().boundingBox()).x, locale === 'ar');
         assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth));
         await auditScreen(page, 'health', locale);
-        const refresh = panel.locator('.hero button').first();
+        await checkHelp(panel.locator('.hero .helpTrigger'), locale, 'health-help',
+          locale === 'ar' ? 'قراءة تقرير الحالة' : 'Reading the health report');
+        await checkHelp(panel.locator('.traffic .helpTrigger'), locale, 'traffic-help',
+          locale === 'ar' ? 'فهم إحصاءات البحث' : 'Understanding search traffic');
+        const refresh = panel.locator('.hero .refresh');
         await refresh.press('Tab');
         assert.ok(await panel.locator('.repair').evaluate(el => el === document.activeElement));
         await page.keyboard.press('Tab');

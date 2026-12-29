@@ -5,12 +5,13 @@ import styled from 'styled-components';
 import type { LanguageInfo } from '../../server/src/api/languages';
 import type { HealthReport } from '../../server/src/sync/health';
 import type { RevisionList } from '../../server/src/sync/revisions';
-import { areas, CopyDraft, type Config } from './Drafts';
+import { areas, CopyDraft, ReleaseBadge, type Config } from './Drafts';
+import type { HelpProps } from './HelpDialog';
+import { ReleasesHelp, ReviewHelp } from './OperationsHelp';
 import type { Label } from './Overview';
 import { useUnsavedChanges } from './useUnsavedChanges';
 import { Ornament } from './Playground';
 
-type Props = { label: Label; locale: string };
 type Key = Parameters<Label>[0];
 type Active = { localReleases?: true; revision: string; epoch: number; generation: string; config: Config;
   previous: string | null; previousRevision: string | null };
@@ -41,7 +42,7 @@ function problem(error: unknown, writing = false): Key {
   }
 }
 
-export function Releases({ label, locale }: Props) {
+export function Releases({ label, locale }: HelpProps) {
   const { allowedActions: { canEdit, canJudge, canOperate, canPublish } } = useRBAC([
     { action: 'plugin::discovery.edit', subject: null }, { action: 'plugin::discovery.judge', subject: null },
     { action: 'plugin::discovery.operate', subject: null }, { action: 'plugin::discovery.publish', subject: null },
@@ -174,7 +175,8 @@ export function Releases({ label, locale }: Props) {
       <Ornament />
       <div>
         <div className="intro"><h2>{label('discovery.releaseHeading')}</h2>
-          {active && <span className="source">{label('discovery.releaseActive')} <bdi dir="ltr">r{active.epoch} · {active.generation}</bdi></span>}
+          <ReleasesHelp label={label} locale={locale} />
+          {active && <ReleaseBadge label={label} release={`r${active.epoch} · ${active.generation}`} />}
         </div>
         {active && <p><bdi className="activeId" dir="ltr">{active.revision}</bdi></p>}
       </div>
@@ -235,7 +237,13 @@ export function Releases({ label, locale }: Props) {
       <article className="panel review" tabIndex={-1} ref={review}>
         {!selected ? <p className="settings">{label('discovery.releaseSelect')}</p> : <>
           <div className="settings stack">
-            <div className="row"><h3>{label(rollback ? 'discovery.releaseReviewRollback' : status)}</h3>
+            <div className="row">
+              <div className="intro">
+                <h3 data-indicator={!rollback && status === 'discovery.releaseActive' ? 'active' : stale ? 'error' : 'warning'}>
+                  {label(rollback ? 'discovery.releaseReviewRollback' : status)}
+                </h3>
+                <ReviewHelp label={label} locale={locale} local={!!active.localReleases} />
+              </div>
               <small><bdi dir="ltr">{selected.author}</bdi> · {stamp(selected.submitted_at || selected.created_at)}</small>
             </div>
             <div className="intro"><bdi dir="ltr" className="code">{selected.id}</bdi>

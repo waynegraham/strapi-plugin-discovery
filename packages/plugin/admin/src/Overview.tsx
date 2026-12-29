@@ -13,13 +13,14 @@ import { Lab } from './Lab';
 import { useIntl } from 'react-intl';
 import en from './translations/en.json';
 import { Playground } from './Playground';
-import { Screen } from './styles';
+import { connectionIndicator, Screen } from './styles';
 
-type Status = 'connected' | 'unavailable' | 'unconfigured' | 'checking' | 'error';
+type Status = keyof typeof connectionIndicator;
 export type Label = (key: keyof typeof en) => string;
 
 export default function Overview() {
   const { locale, formatMessage } = useIntl();
+  const language = locale === 'ar' ? 'ar' : 'en';
   const label: Label = key => formatMessage({ id: key, defaultMessage: en[key] });
   const { get } = useFetchClient();
   const { allowedActions } = useRBAC([{ action: 'plugin::discovery.view', subject: null },
@@ -77,7 +78,9 @@ export default function Overview() {
           </Link>
           {allowedActions.canOperate && <Link className="link" to="/settings/discovery">{label('discovery.setup')}</Link>}
           <bdi dir="ltr">OpenSearch</bdi>
-          <span role="status" className={status}>{label(`discovery.${status}`)}</span>
+          <span role="status" aria-label={label('discovery.connection')} className={status} data-indicator={connectionIndicator[status]}>
+            {label(`discovery.${status}`)}
+          </span>
           <Button aria-describedby="read-scope" variant="tertiary" startIcon={<ArrowClockwise />} loading={status === 'checking'} onClick={check}>
             {label('discovery.refresh')}
           </Button>
@@ -88,15 +91,15 @@ export default function Overview() {
       {local && <p className="candidateScope localScope">
         <strong>{label('discovery.localSearch')}</strong>{label('discovery.localScope')}
       </p>}
-      {current === 'releases' ? <Releases label={label} locale={locale} />
-        : current === 'health' ? <Health label={label} locale={locale} operate={!!allowedActions.canOperate} />
-        : current === 'languages' ? <Languages label={label} locale={locale === 'ar' ? 'ar' : 'en'}
+      {current === 'releases' ? <Releases label={label} locale={language} />
+        : current === 'health' ? <Health label={label} locale={language} operate={!!allowedActions.canOperate} />
+        : current === 'languages' ? <Languages label={label} locale={language}
           edit={allowedActions.canEdit} operate={allowedActions.canOperate} />
-        : current === 'vocabulary' ? <Vocabulary label={label} locale={locale === 'ar' ? 'ar' : 'en'} />
-        : current === 'profiles' ? <Profiles label={label} locale={locale === 'ar' ? 'ar' : 'en'} judge={allowedActions.canJudge} />
-        : current === 'lab' ? <Lab label={label} locale={locale === 'ar' ? 'ar' : 'en'} />
-        : current === 'fields' ? <Fields operate={!!allowedActions.canOperate && !!allowedActions.canView} label={label} locale={locale === 'ar' ? 'ar' : 'en'} />
-        : <Playground label={label} locale={locale === 'ar' ? 'ar' : 'en'} />}
+        : current === 'vocabulary' ? <Vocabulary label={label} locale={language} />
+        : current === 'profiles' ? <Profiles label={label} locale={language} judge={allowedActions.canJudge} />
+        : current === 'lab' ? <Lab label={label} locale={language} />
+        : current === 'fields' ? <Fields operate={!!allowedActions.canOperate && !!allowedActions.canView} label={label} locale={language} />
+        : <Playground label={label} locale={language} />}
     </Screen>
   </Main>;
 }

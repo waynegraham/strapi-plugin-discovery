@@ -152,6 +152,8 @@ This preview uses **Keyword**. **Fusion preset** and its two weights appear only
 2. The author chooses **Submit for review**. Use **Copy review link** to share the change with a reviewer or publisher through your team’s usual channel. Include an example in each language and what should stay the same. Discovery sends no notification. An operator must build a preview for changes to language analysis.
 3. Open [Drafts & releases](Releases.md) to find submitted and unsubmitted drafts and compare them with current settings. **Saving, submitting and grading leave active search unchanged.** A publisher must confirm activation or rollback with a reason. Repeat the checks in Search playground after activation.
 
+A green dot marks the active settings or published Works. Amber marks a draft, preview or restored snapshot. A red dot beside a draft means it is out of date. Choose **Help** beside [Drafts and releases](images/releases-help-en.png) to learn which list to open, or beside the [selected draft](images/review-help-en.png) to read the comparison. Press **Escape** to return with your reason intact.
+
 [See the draft handoff](images/handoff-en.png) · [See the publisher review](images/releases-en.png)
 
 Example handoff — “I moved Theme above Institution. Please check both labels in the linked draft. The same Works should appear when browsing in English and Arabic.”
@@ -186,7 +188,9 @@ If Hybrid used keyword results because semantic search was unavailable, the warn
 
 [See the dashboard](images/health-en.png)
 
-**Connected** means Strapi can reach the search engine for reading. **Check again** retests that connection. In Health, **Refresh** updates the figures. A snapshot can show that publication sync is off because it does not follow new publications.
+A green dot beside **Connected** means Strapi can reach the search engine for reading. Amber means the connection needs configuration. Red means the engine is unavailable or the check failed. Choose **Check again** to retry. The dot stays gray while the check runs. In Health, **Refresh** updates the figures. A snapshot can show that publication sync is off because it does not follow new publications.
+
+Choose **Help** beside [Search health](images/health-help-en.png) for worker signals and recovery, or beside [Public search](images/traffic-help-en.png) for response times and trends. The green **Active** badge identifies the release in use. Check **Needs attention** for issues on that release.
 
 | What you see | What it means and what to do |
 | --- | --- |

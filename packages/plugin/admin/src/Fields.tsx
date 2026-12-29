@@ -13,7 +13,7 @@ import { FieldSources } from './FieldSources';
 import { FacetList } from './FacetList';
 import { FacetHelp, FacetPreviewHelp, FieldsHelp } from './FieldHelp';
 import { Ornament } from './Playground';
-import { DraftNotice } from './Drafts';
+import { DraftNotice, ReleaseBadge } from './Drafts';
 
 type Language = 'ar' | 'en';
 type Props = { label: Label; locale: Language; operate: boolean };
@@ -193,7 +193,7 @@ function Editor({ label, locale, operate, info, draft, reload }: Props & {
       <Ornament />
       <div>
         <div className="intro"><h2>{label('discovery.fieldTitle')}</h2>
-          <span className="source">{info.draft ? <bdi dir="ltr">{info.release}</bdi> : label('discovery.previewOnly')}</span>
+          <ReleaseBadge label={label} release={info.draft ? info.release : undefined} draft={dirty || !!draft} />
         </div>
         <p>{label(info.draft ? 'discovery.liveHint' : 'discovery.sandbox')}</p>
       </div>

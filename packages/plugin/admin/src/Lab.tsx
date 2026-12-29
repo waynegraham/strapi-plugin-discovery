@@ -145,7 +145,10 @@ export function Lab({ label, locale }: Props) {
     const { branch, items, elapsedMs } = result![side];
     const active = result!.active.items;
     return <section className={'panel ' + side} key={side}>
-      <div className="bar row"><h3>{label(side === 'active' ? 'discovery.activeProfile' : 'discovery.draftPreview')}</h3>
+      <div className="bar row">
+        <h3 data-indicator={side === 'active' ? 'active' : 'warning'}>
+          {label(side === 'active' ? 'discovery.activeProfile' : 'discovery.draftPreview')}
+        </h3>
         <div className="details"><span>{label(branch === 'identifier' ? 'discovery.boost.identifier' : `discovery.${branch}`)}</span>
           <bdi dir="ltr">{elapsedMs} {label('discovery.labMs')}</bdi>
           <bdi className="code" dir="ltr">{result![side === 'active' ? 'activeId' : 'draftId'].slice(0, 8)}</bdi></div>

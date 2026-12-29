@@ -54,6 +54,8 @@ module.exports = ({ env }) => ({
 4. Test the connection again. Use **Scan and repair** in Search setup or Health after the startup scan finishes. Check the worker signal, allow queued work to drain, then repeat the scan. Require zero drift and no failed jobs. Test both languages and compare facets, snippets and document withdrawals with the source.
 5. [Review synonym files](VocabularyImport.md) as drafts. Check [authority targets](AuthorityPicker.md) and [proposed settings](Releases.md) separately. Test changes in [Search Lab](D16.md) and use a publisher for activation. The application pilot and fallback use [a separate flag](D22.md).
 
+**Read access** and **Indexing access** show separate test results. A green dot means connected, amber means the account needs configuration and red means unavailable. **Current connection** stays gray until you test that profile. It shows red if either account is unavailable, amber if either still needs configuration and green when both connect. Check the engine version and catalog separately.
+
 [English settings](images/setup-en.png) · [إعداد البحث](images/setup-ar.png)
 
 ## Change control and recovery

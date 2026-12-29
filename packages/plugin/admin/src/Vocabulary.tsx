@@ -9,7 +9,7 @@ import type { Addition, Rule } from '../../server/src/search-core/vocabulary';
 import type { Label } from './Overview';
 import { useUnsavedChanges } from './useUnsavedChanges';
 import { Ornament } from './Playground';
-import { DraftNotice } from './Drafts';
+import { DraftNotice, ReleaseBadge } from './Drafts';
 import { TermGroups, type Published } from './TermGroups';
 import { VocabularyImport } from './VocabularyImport';
 
@@ -122,7 +122,7 @@ function Editor({ info, label, locale, open }: Props & { info: TermInfo; open: (
     <div className="hero row"><Ornament />
       <div>
         <div className="intro"><h2>{label('discovery.vocabulary')}</h2>
-          <span className="source">{parent ? <bdi dir="ltr">{release}</bdi> : label('discovery.previewOnly')}</span>
+          <ReleaseBadge label={label} release={parent ? release : undefined} draft={dirty || !!revision} />
         </div>
         <p>{label(parent ? 'discovery.ruleHint' : 'discovery.ruleSandbox')}</p>
       </div>

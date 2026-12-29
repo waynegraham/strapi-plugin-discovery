@@ -6,7 +6,7 @@ import type { Analysis, LanguageInfo } from '../../server/src/api/languages';
 import type { Label } from './Overview';
 import { useUnsavedChanges } from './useUnsavedChanges';
 import { Ornament } from './Playground';
-import { DraftNotice } from './Drafts';
+import { DraftNotice, ReleaseBadge } from './Drafts';
 import { TokenHelp } from './TokenHelp';
 
 type Language = 'ar' | 'en';
@@ -162,8 +162,7 @@ function Inspector({ info, open, label, locale, edit, operate, language, select,
       <div className="row">
         <div className="intro">
           <h2>{label('discovery.inspector')}</h2>
-          <span className="source">{label(revision ? 'discovery.draftPreview' : parent ? 'discovery.live' : 'discovery.snapshot')}
-            {' · '}<bdi dir="ltr">{info.generation ?? release}</bdi></span>
+          <ReleaseBadge label={label} release={info.generation ?? release} draft={dirty || !!revision} snapshot={!parent} />
         </div>
         <div className="languages" role="group" aria-label={label('discovery.analyzerLanguage')}>
           {locales.map(lang => <button key={lang} disabled={busy} aria-pressed={language === lang}

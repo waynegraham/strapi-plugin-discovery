@@ -119,7 +119,9 @@ export function Playground({ label, locale }: { label: Label; locale: Language }
       <Ornament />
       <div className="intro">
         <h2>{label('discovery.play')}</h2>
-        {meta && <span className="source">{label(meta.source === 'snapshot' ? 'discovery.snapshot' : 'discovery.live')}</span>}
+        {meta && <span className="source" data-indicator={meta.source === 'snapshot' ? 'warning' : 'active'}>
+          {label(meta.source === 'snapshot' ? 'discovery.snapshot' : 'discovery.live')}
+        </span>}
       </div>
       <form className="search" role="search" onSubmit={event => { event.preventDefault(); void run(draft); }}>
         <Search aria-hidden="true" />

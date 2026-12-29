@@ -15,6 +15,16 @@ export const areas: Record<keyof Config, Key> = {
   provider: 'discovery.service', profile: 'discovery.activeProfile',
 };
 
+export function ReleaseBadge({ label, release, draft, snapshot }: {
+  label: Label; release?: string; draft?: boolean; snapshot?: boolean;
+}) {
+  const status = !release ? 'discovery.previewOnly' : snapshot ? 'discovery.snapshot'
+    : draft ? 'discovery.draftPreview' : 'discovery.releaseActive';
+  return <span className="source" data-indicator={status === 'discovery.releaseActive' ? 'active' : 'warning'}>
+    {label(status)}{release && <> · <bdi dir="ltr">{release}</bdi></>}
+  </span>;
+}
+
 type CopyProps = { id: string; label: Label; view: Editor | 'releases' };
 const address = (view: CopyProps['view'], id: string) => '?view=' + view + '&draft=' + id;
 

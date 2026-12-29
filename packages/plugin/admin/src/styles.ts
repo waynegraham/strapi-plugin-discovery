@@ -1,5 +1,9 @@
 import styled, { css } from 'styled-components';
 
+export const connectionIndicator = {
+  connected: 'active', unconfigured: 'warning', unavailable: 'error', error: 'error', checking: 'neutral',
+} as const;
+
 // The field source dialog renders in a portal outside Screen.
 export const lightAccents = css`
   --brand:#222D64; --accent:var(--brand); --tint:#eaf0ff; --tint-hover:#dce5ff;
@@ -30,14 +34,16 @@ export const Screen = styled.div`
   header {margin-bottom:22px}
   .connection {color:var(--sub);font-size:13px}
   .connection .connected {color:var(--accent)}
-  .connection .connected:before,.source:before {content:"";display:inline-block;width:7px;height:7px;
-    margin-inline-end:7px;border-radius:100%;background:var(--accent);vertical-align:middle}
+  [data-indicator]::before {content:"";display:inline-block;width:7px;height:7px;
+    margin-inline-end:7px;border-radius:100%;background:var(--sub);vertical-align:middle}
+  [data-indicator=active]::before {background:#14804A}
+  [data-indicator=warning]::before {background:#B77907}
+  [data-indicator=error]::before {background:#C23D4B}
   .health {display:grid;gap:16px;grid-template-columns:minmax(0,1fr);font-variant-numeric:tabular-nums}
   .health .hero {padding:22px 26px}
-  .health .release {border:1px solid #ffffff55;padding:3px 10px;border-radius:18px;font-size:13px}
   .health button {border:0;border-radius:6px;padding:8px 15px;color:white;background:var(--accent);font-weight:600;font-size:13px}
   .health button:hover {filter:brightness(1.12)}
-  .health .hero button {background:var(--brand-deep);border:1px solid #ffffff88}
+  .health .hero :is(.refresh,.repair) {background:var(--brand-deep);border:1px solid #ffffff88}
   .health .hero .repair {background:#f6d491;color:var(--brand-deep);border-color:#f6d491}
   .health .totals {display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:22px;font-size:13px;color:var(--on-brand)}
   .health .totals div {border-inline-start:2px solid var(--highlight);padding-inline-start:14px}
@@ -51,6 +57,10 @@ export const Screen = styled.div`
   .health article>.row:not(:first-child) {padding:10px 0 2px}
   .health article>.row+.row {margin-top:8px;border-top:1px solid var(--rule)}
   .health .quarantine {background:#fff8ea;border-color:#efca84;color:#764205}
+  .healthWarnings ul {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,410px),1fr));
+    gap:6px 32px;margin-block-start:10px;padding-inline-start:0;list-style:none}
+  .healthWarnings li {display:grid;grid-template-columns:14px 1fr}
+  .healthWarnings li::before {margin-block-start:7px}
   .health .warningCount {color:#934f00;font-weight:700}
   .health .code {overflow-wrap:anywhere}
   .health table {width:100%;font-size:13px;margin-top:10px;border-collapse:collapse;white-space:nowrap}
@@ -76,7 +86,7 @@ export const Screen = styled.div`
     mask-image:linear-gradient(90deg,transparent 44%,black)}
   &[dir=rtl] .ornament {transform:scaleX(-1)}
   .source {font-size:12px;color:var(--on-brand);border:1px solid #ffffff45;border-radius:20px;padding:4px 11px;background:var(--brand-deep)}
-  .source:before {background:var(--highlight)}
+  .source::before {box-shadow:0 0 0 1px var(--on-brand)}
   .search {display:flex;align-items:center;gap:14px;width:min(840px,85%);margin-top:20px;
     background:white;border-radius:9px;padding:6px;padding-inline-start:20px;
     color:var(--sub);box-shadow:0 3px 10px #10184038}
@@ -287,9 +297,9 @@ export const Screen = styled.div`
   .vocabulary .ruleSave {display:grid;gap:8px;padding:0 20px 20px;text-align:center}
   .vocabulary .switch {border-bottom:0;border-top:1px solid var(--rule);padding-bottom:0}
   .vocabulary .intro.link {gap:5px}
-  .editor .helpTrigger {display:flex;align-items:center;gap:5px;padding:4px 8px;border:0;border-radius:6px;
+  :is(.editor,.health) .helpTrigger {display:flex;align-items:center;gap:5px;padding:4px 8px;border:0;border-radius:6px;
     background:var(--tint);color:var(--accent);font-size:13px;font-weight:600}
-  .editor .helpTrigger:hover {background:var(--tint-hover)}
+  :is(.editor,.health) .helpTrigger:hover {background:var(--tint-hover)}
   .vocabulary .remove {color:#a0392d}
   .vocabulary .example p {font-size:13px;color:var(--sub);line-height:1.6}
   .vocabulary .sources ol {max-height:300px;overflow:auto}
@@ -325,7 +335,7 @@ export const Screen = styled.div`
   @media(max-width:920px) {
     .analysisLayout {grid-template-columns:1fr}
   }
-  .sections svg,.healthLink svg,.editor button svg {width:16px;height:16px;fill:currentColor;flex-shrink:0}
+  .sections svg,.healthLink svg,.editor button svg,.health .helpTrigger svg {width:16px;height:16px;fill:currentColor;flex-shrink:0}
   .editor .hero {padding:23px 26px}
   .editor .hero p {margin-top:8px}
   .reset,.persist {border:1px solid #ffffff87;border-radius:7px;background:var(--brand-deep);color:white;
@@ -341,6 +351,7 @@ export const Screen = styled.div`
     box-shadow:0 2px 5px #10184004}
   .bar {border-bottom:1px solid var(--rule);padding:14px 19px;min-height:62px;gap:8px}
   .pill,.tile {display:grid;place-items:center;color:var(--accent);background:var(--tint);border-radius:8px}
+  .pill[data-indicator] {display:inline-flex;align-items:center}
   .pill {min-width:25px;padding:2px 7px;font-size:13px;font-weight:650}
   .sources ol {padding:8px;list-style:none}
   .pick {display:flex;width:100%;align-items:center;gap:12px;text-align:start;padding:12px;

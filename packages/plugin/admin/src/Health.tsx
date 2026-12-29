@@ -2,13 +2,31 @@ import { useEffect, useRef, useState } from 'react';
 import { useFetchClient } from '@strapi/strapi/admin';
 import type { HealthReport, RecoveryReport } from '../../server/src/sync/health';
 import type { Traffic } from '../../server/src/api/telemetry';
-import type { Label } from './Overview';
+import { ReleaseBadge } from './Drafts';
+import type { HelpProps } from './HelpDialog';
+import { HealthHelp, TrafficHelp } from './OperationsHelp';
 import { useUnsavedChanges } from './useUnsavedChanges';
 import { Ornament } from './Playground';
 
 type Result = { enabled: false } | ({ enabled: true; traffic: Traffic } & HealthReport);
-type Props = { operate: boolean; locale: string; label: Label };
+type Props = HelpProps & { operate: boolean };
 type Message = 'Success' | 'Rejected' | 'Conflict' | 'Error';
+
+const warningIndicators: Record<HealthReport['warnings'][number], 'error' | 'warning'> = {
+  Read: 'error', PublicationWorker: 'error', VectorWorker: 'error', Quarantine: 'error',
+  PersistentDrift: 'error', Errors: 'error', PublicationLag: 'warning', VectorLag: 'warning',
+  Drift: 'warning', Fallback: 'warning', Unavailable: 'warning', Incomplete: 'warning',
+};
+
+function workerIndicator(report: HealthReport, key: 'publication' | 'vector') {
+  if (!report.monitoring || (key === 'vector' && !report.embeddings && !report.vector.pending && !report.vector.quarantined))
+    return 'neutral';
+  const worker = key === 'publication' ? 'PublicationWorker' : 'VectorWorker';
+  const lag = key === 'publication' ? 'PublicationLag' : 'VectorLag';
+  if (report.warnings.includes(worker)) return 'error';
+  if (report.warnings.includes(lag)) return 'warning';
+  return report.monitoring.workers[key] === null ? 'neutral' : 'active';
+}
 
 export function Health({ operate, locale, label }: Props) {
   const { get, post } = useFetchClient();
@@ -87,10 +105,11 @@ export function Health({ operate, locale, label }: Props) {
       <div className="row">
         <div className="intro">
           <h2>{label('discovery.healthHeading')}</h2>
-          {active && <bdi className="release" dir="ltr">r{active.epoch} · {active.generation}</bdi>}
+          <HealthHelp label={label} locale={locale} disabled={report?.enabled === false} />
+          {active && <ReleaseBadge label={label} release={`r${active.epoch} · ${active.generation}`} />}
         </div>
         <div className="intro">
-          <button disabled={busy} onClick={() => { announce(undefined); refresh(); }}>{label('discovery.healthReload')}</button>
+          <button className="refresh" disabled={busy} onClick={() => { announce(undefined); refresh(); }}>{label('discovery.healthReload')}</button>
           {recovery && <button className="repair" disabled={busy} title={label('discovery.healthScanHint')}
             onClick={() => act('operations/reconcile', { epoch: recovery.epoch })}>{label('discovery.healthScan')}</button>}
         </div>
@@ -112,9 +131,8 @@ export function Health({ operate, locale, label }: Props) {
     {active && <>
       {!!active.warnings?.length && <article className="healthWarnings quarantine" aria-labelledby="discovery-alerts">
         <h3 id="discovery-alerts">{label('discovery.healthAlerts')}</h3>
-        <ul style={{ display: 'grid', gap: '6px 32px', marginBlockStart: 10, paddingInlineStart: '1.25em',
-          listStyle: 'disc', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 410px), 1fr))' }}>
-          {active.warnings.map(key => <li key={key}>{label(`discovery.healthAlert${key}`)}</li>)}
+        <ul role="list">
+          {active.warnings.map(key => <li key={key} data-indicator={warningIndicators[key]}>{label(`discovery.healthAlert${key}`)}</li>)}
         </ul>
       </article>}
       <div className="healthGrid">
@@ -143,7 +161,7 @@ export function Health({ operate, locale, label }: Props) {
             const { pending, age, quarantined } = active[key];
             const beat = shared?.workers[key];
             return <tr key={key}><th scope="row">{label(`discovery.health${key}`)}</th>
-              <td className="heartbeat">{beat === undefined ? '—' : beat === null
+              <td className="heartbeat" data-indicator={workerIndicator(active, key)}>{beat === undefined ? '—' : beat === null
                 ? label('discovery.healthNoBeat') : num(beat) + ' ' + label('discovery.healthSeconds')}</td>
               <td>{num(pending)}</td>
               <td>{age === null ? '—' : num(age) + ' ' + label('discovery.healthSeconds')}</td>
@@ -167,7 +185,10 @@ export function Health({ operate, locale, label }: Props) {
         {failed && failed > recovery.failures.length ? <small>{label('discovery.healthLimit')}</small> : null}
       </article>}
       <article className="traffic">
-        <div className="row"><h3 id="discovery-traffic">{label('discovery.healthTraffic')}</h3>
+        <div className="row">
+          <div className="intro"><h3 id="discovery-traffic">{label('discovery.healthTraffic')}</h3>
+            <TrafficHelp label={label} locale={locale} />
+          </div>
           <small>{label(shared ? 'discovery.healthSharedWindow' : 'discovery.healthWindow')}</small></div>
         {!traffic.length ? <small>{label('discovery.healthQuiet')}</small> : <table aria-labelledby="discovery-traffic">
           <thead><tr>{(['Mode', 'Requests', 'Time', 'Errors', 'Empty', 'Fallback', 'Restart'] as const).map(key =>

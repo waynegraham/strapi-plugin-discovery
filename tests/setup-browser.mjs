@@ -1,3 +1,4 @@
+import { checkDot } from './indicators-browser.mjs';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -65,6 +66,8 @@ export async function verifySetup(browser, origin, app) {
       await setup.locator('[data-state=synchronized]').waitFor();
       assert.equal(await select.getAttribute('dir'), 'ltr');
       assert.equal(await setup.locator('dd.connected').count(), 2);
+      for (const access of await setup.locator('dd.connected').all()) await checkDot(access, 'green');
+      await checkDot(setup.locator('.controls span'), 'green');
       assert.equal(await setup.locator('input').count(), 0);
       assert.equal(await setup.getAttribute('dir'), locale === 'ar' ? 'rtl' : 'ltr');
       const fields = setup.locator('dl div');
@@ -73,6 +76,13 @@ export async function verifySetup(browser, origin, app) {
       await probe.focus();
       await auditScreen(page, 'setup', locale);
       await setup.screenshot({ path: path('setup-' + locale), animations: 'disabled' });
+      await page.route('**/discovery/setup/check', route => route.fulfill({ json: {
+        read: 'unconfigured', indexing: 'unavailable', version: null, compatible: false, state: 'unavailable',
+      } }), { times: 1 });
+      await probe.press('Enter');
+      await checkDot(setup.locator('dd.unconfigured'), 'amber');
+      await checkDot(setup.locator('dd.unavailable'), 'red');
+      await checkDot(setup.locator('.controls span'), 'red');
       await setup.locator('a[href*="view=health"]').press('Enter');
       await page.locator('.health .totals').waitFor();
     } catch (error) {

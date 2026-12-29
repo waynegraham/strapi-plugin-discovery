@@ -202,6 +202,13 @@ async function verifyExpandedSnapshot({ api, profiles, info, preview, origin, so
         const decision = page.locator('.decision');
         await decision.waitFor();
         assert.match(await decision.innerText(), /local search/);
+        const reviewHelp = page.locator('.review .helpTrigger');
+        await reviewHelp.press('Enter');
+        const guide = page.getByRole('dialog', { name: 'Comparing settings' });
+        assert.match(await guide.innerText(), /Copy next batch/);
+        assert.doesNotMatch(await guide.innerText(), /Check Health|public search/);
+        await page.keyboard.press('Escape');
+        await reviewHelp.and(page.locator(':focus')).waitFor();
         await decision.locator('textarea').fill('Local analyzer');
         await decision.locator('.activate').press('Enter');
         await page.getByText('Local release activated.').waitFor();

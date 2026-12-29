@@ -4,9 +4,13 @@ Open **Discovery → Health** and choose **Refresh**. The screen combines public
 
 Use **View Discovery** to read aggregate health. Only **Operate search indexing** grants access to failed job keys, recovery history and retry actions. Follow the [D23 recovery procedure](D23.md#recover-a-failed-job) for individual jobs. Private viewers with sync disabled have no monitoring store, worker or public search route enabled by this feature.
 
+Open **Help** beside [Search health](images/health-help-en.png) to interpret signals and recovery actions or beside [Public search](images/traffic-help-en.png) to interpret latency, outcomes and trends. Both guides are available to viewers when the report is enabled. Press **Enter** or **Space** to open a guide and **Escape** to return to the same control.
+
 ## Reading the signals
 
 **Last signal** is the age in seconds of the latest completed poll for each queue, including idle polls. A worker reports at most once every 15 seconds for each loop it runs. Operator commands do not send signals. Multiple workers share one timestamp per queue. A recent signal means at least one loop can poll. Check queue age, failed jobs and actual coverage to confirm progress. The embedding loop runs only with an enabled model service.
+
+The green **Active** badge identifies the release in use. **Last signal** shows green for a recent required signal, amber for a lag warning and red for a missing or late required signal. A worker warning takes priority over lag. Gray means shared monitoring is unavailable or the embedding loop is optional. The warning list pairs each dot with a description and a suggested action.
 
 | Warning code | Trigger and response |
 |---|---|

@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom';
 import styled from 'styled-components';
 import type { Label } from './Overview';
 import en from './translations/en.json';
-import { Screen } from './styles';
+import { connectionIndicator, Screen } from './styles';
 
 type Options = {
   active: string | null; ids: string[]; timeoutMs: number; prefix: string | null; synchronized: boolean; snapshot: boolean;
@@ -55,6 +55,7 @@ export default function Setup() {
         await post('/discovery/operations/reconcile', { epoch: report?.epoch });
         announce('discovery.healthSuccess');
       } else {
+        if (kind === 'check') show(undefined);
         const { data } = await post<Report>('/discovery/setup/' + kind,
           kind === 'check' ? { id } : { id, confirm: confirmation });
         show(data);
@@ -69,6 +70,9 @@ export default function Setup() {
     }
   }
 
+  const selected = options?.active === id && report;
+  const connection = !selected ? 'neutral' : [selected.read, selected.indexing].includes('unavailable') ? 'error'
+    : [selected.read, selected.indexing].includes('unconfigured') ? 'warning' : 'active';
   const prepare = report?.state === 'empty' || report?.state === 'unbound';
   const live = report?.state === 'synchronized';
   return <Main>
@@ -97,13 +101,15 @@ export default function Setup() {
                 </select>
                 <button className="probe" disabled={busy} onClick={() => act('check')}>
                   {label(busy ? 'discovery.healthRunning' : 'discovery.setupTest')}</button>
-                {options.active && <span>{label('discovery.setupCurrent')} · <bdi dir="ltr">{options.active}</bdi></span>}
+                {options.active && <span data-indicator={connection}>{label('discovery.setupCurrent')} · <bdi dir="ltr">{options.active}</bdi></span>}
               </div>
               <dl aria-live="polite">
                 <div><dt>{label('discovery.setupRead')}</dt>
-                  <dd className={report?.read}>{report ? label(`discovery.${report.read}`) : '—'}</dd></div>
+                  <dd className={report?.read} data-indicator={report && connectionIndicator[report.read]}>
+                    {report ? label(`discovery.${report.read}`) : '—'}</dd></div>
                 <div><dt>{label('discovery.setupIndexing')}</dt>
-                  <dd className={report?.indexing}>{report ? label(`discovery.${report.indexing}`) : '—'}</dd></div>
+                  <dd className={report?.indexing} data-indicator={report && connectionIndicator[report.indexing]}>
+                    {report ? label(`discovery.${report.indexing}`) : '—'}</dd></div>
                 <div><dt>{label('discovery.setupVersion')}</dt>
                   <dd>{report?.version ? <bdi dir="ltr">{report.version}</bdi> : report ? label('discovery.setupUnknown') : '—'}</dd></div>
                 <div><dt>{label('discovery.setupTimeout')}</dt><dd><bdi dir="ltr">{options.timeoutMs}</bdi></dd></div>
