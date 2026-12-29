@@ -7,6 +7,7 @@ import { Plus } from '@strapi/icons';
 import type { TermInfo } from '../../server/src/api/vocabulary';
 import type { Addition, Rule } from '../../server/src/search-core/vocabulary';
 import type { Label } from './Overview';
+import { useUnsavedChanges } from './useUnsavedChanges';
 import { Ornament } from './Playground';
 import { DraftNotice } from './Drafts';
 import { TermGroups, type Published } from './TermGroups';
@@ -61,13 +62,15 @@ export function Vocabulary(props: Props) {
 function Editor({ info, label, locale, open }: Props & { info: TermInfo; open: (draft?: string) => void }) {
   const { post } = useFetchClient();
   const { revision, submitted, parent, epoch, release, vocabulary } = info;
-  const [rules, setRules] = useState<Rule[]>(() => vocabulary.rules.map(rule => {
+  const [initialRules] = useState<Rule[]>(() => vocabulary.rules.map(rule => {
     const { id, from, to, type, scope, language, direction, weight, note, approved } = rule;
     return { id, from, to, type, scope, language, direction, weight, note, approved };
   }));
+  const [rules, setRules] = useState(initialRules);
   const [selected, select] = useState(0);
   const [source, setSource] = useState<Published>();
-  const [dirty, touch] = useState(false);
+  const dirty = !!source || JSON.stringify(rules) !== JSON.stringify(initialRules);
+  const { warning, proceed, requestDiscard } = useUnsavedChanges(dirty, label, locale);
   const [query, type] = useState('');
   const [example, show] = useState<{ query: string; additions: Addition[] }>();
   const [error, fail] = useState<Problem>();
@@ -80,7 +83,6 @@ function Editor({ info, label, locale, open }: Props & { info: TermInfo; open: (
   const clear = () => { fail(undefined); show(undefined); };
   function change(next: Rule[]) {
     clear();
-    touch(true);
     setRules(next);
   }
   function add() {
@@ -100,7 +102,7 @@ function Editor({ info, label, locale, open }: Props & { info: TermInfo; open: (
   }
   const saveDraft = () => run(async () => {
     const { data } = await post<{ revision: string }>(endpoint + '/drafts', { ...proposal, parent, epoch });
-    open(data.revision);
+    proceed(() => open(data.revision));
   });
   const submitDraft = () => run(async () => {
     await post('/discovery/revisions/submit', { revision });
@@ -113,10 +115,10 @@ function Editor({ info, label, locale, open }: Props & { info: TermInfo; open: (
   function loadGroups(data: Published) {
     clear();
     setSource(data);
-    touch(true);
   }
 
   return <div className="editor vocabulary" aria-busy={busy}>
+    {warning}
     <div className="hero row"><Ornament />
       <div>
         <div className="intro"><h2>{label('discovery.vocabulary')}</h2>
@@ -125,7 +127,7 @@ function Editor({ info, label, locale, open }: Props & { info: TermInfo; open: (
         <p>{label(parent ? 'discovery.ruleHint' : 'discovery.ruleSandbox')}</p>
       </div>
       <div className="intro">
-        <button className="reset" disabled={busy} onClick={() => open()}>
+        <button className="reset" disabled={busy} onClick={() => requestDiscard(() => open())}>
           {label(revision ? 'discovery.activeSettings' : 'discovery.discard')}</button>
         {parent && <button className="persist" disabled={pending ? busy || submitted : !canSave}
           onClick={pending ? submitDraft : saveDraft}>

@@ -7,6 +7,7 @@ import type { LabModes } from '../../server/src/api/profiles';
 import type { Grade, QuerySet } from '../../server/src/search-core/evaluation';
 import type { Ranking } from '../../server/src/search-core/ranking';
 import type { Label } from './Overview';
+import { useUnsavedChanges } from './useUnsavedChanges';
 import { Ornament } from './Playground';
 import { DraftPicker } from './Drafts';
 import { EvaluationHelp, GradingHelp, LabHelp, MetricName, metrics } from './LabHelp';
@@ -69,6 +70,7 @@ export function Lab({ label, locale }: Props) {
   const [busy, wait] = useState(false);
   const [error, fail] = useState<Parameters<Label>[0]>();
   const [changes, edit] = useState<Grade[]>([]);
+  const { warning, requestDiscard } = useUnsavedChanges(changes.length > 0, label, locale);
   const [saved, confirm] = useState(false);
   const [more, expand] = useState(false);
   const [pool, shuffle] = useState<Item[]>([]);
@@ -126,7 +128,9 @@ export function Lab({ label, locale }: Props) {
     return <select className="grade" aria-label={label('discovery.grade') + ' ' + item.identifier}
       value={grades.get(id) ?? ''} disabled={busy} onChange={e => {
         const grade = Number(e.target.value);
-        edit([...changes.filter(g => g.documentId !== id), { documentId: id, grade }]);
+        const others = changes.filter(g => g.documentId !== id);
+        const original = result?.grades.find(g => g.documentId === id);
+        edit(original?.grade === grade ? others : [...others, { documentId: id, grade }]);
         confirm(false); setReport(undefined);
       }}>
       <option value="" disabled>{label('discovery.grade')}</option>
@@ -181,6 +185,7 @@ export function Lab({ label, locale }: Props) {
     </section>;
   }
   return <div className="editor lab" aria-busy={busy}>
+    {warning}
     <div className="hero"><Ornament />
       <div className="row">
         <div className="intro"><h2>{label('discovery.lab')}</h2>
@@ -253,7 +258,7 @@ export function Lab({ label, locale }: Props) {
             <button className="link" onClick={() => expand(!more)}>{label(more ? 'discovery.labTen' : 'discovery.labTwenty')}</button>}
         </div>
         <div className="intro">
-          {!!changes.length && <button className="link" disabled={busy} onClick={() => edit([])}>{label('discovery.discard')}</button>}
+          {!!changes.length && <button className="link" disabled={busy} onClick={() => requestDiscard(() => edit([]))}>{label('discovery.discard')}</button>}
           <button className="reset" disabled={busy || !changes.length} onClick={() => compare(true)}>{label('discovery.labSave')}</button>
           <button className="reset" disabled={busy || !!changes.length} onClick={evaluate}
             aria-describedby={report ? undefined : 'lab-grading-hint'}>

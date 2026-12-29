@@ -1,15 +1,17 @@
 # Search releases and draft review
 
-Open **Discovery → Releases** on a synchronized host or in the [local editor on port 1339](http://127.0.0.1:1339/admin/plugins/discovery?view=releases). A release pairs one immutable settings revision with an index generation. The number starting with `r` changes on every activation and reversal. The same revision ID can become active again under a later release number. Local release history is separate from the platform.
+Open **Discovery → Drafts & releases** on a synchronized host or in the [local editor on port 1339](http://127.0.0.1:1339/admin/plugins/discovery?view=releases). A release pairs one immutable settings revision with an index generation. The number starting with `r` changes on every activation and reversal. The same revision ID can become active again under a later release number. Local release history is separate from the platform.
 
 When the **Local search** banner appears, activation and rollback affect only that viewer. Test changes in its Playground and Lab. Only lexical search is available. Local rebuilds use the verified snapshot and advance with **Copy next batch**. Worker Health and public search checks below apply only to synchronized hosts. See [storage and rollback](D01b.md#upgrade-and-rollback).
 
 ## Hand a draft to a reviewer
 
-1. Save in **Fields & facets**, **Languages**, **Vocabulary** or **Relevance**. Bookmark the resulting address or use **Copy draft link** to reopen that editor. **Back to active settings** leaves the saved copy intact. Each subsequent save creates a distinct ID.
-2. Use **Copy draft ID** for the complete UUID. **Copy review link** points to Releases, which is accessible to staff with view permission even if they cannot open the editor. **Review in Releases** opens that page directly. Share links through your approved staff channel. Discovery sends no notifications.
+1. Save in **Fields & filters**, **Language rules**, **Vocabulary** or **Ranking**. Bookmark the resulting address or use **Copy draft link** to reopen that editor. **Back to active settings** leaves the saved copy intact. Each subsequent save creates a distinct ID.
+2. Use **Copy draft ID** for the complete UUID. **Copy review link** points to **Drafts & releases**, which is accessible to staff with view permission even if they cannot open the editor. **Review in Drafts & releases** opens that page directly. Share links through your approved staff channel. Discovery sends no notifications.
 3. Only the author with edit permission can submit. Submission freezes the draft for review and leaves public search unchanged. For analysis changes, have an operator build the preview index.
 4. Reviewers with view and judge permission can choose **Compare in Lab** on a compatible draft. In Search Lab, choose **Saved draft**, then a submitted or unsubmitted revision by changed settings, date and author, or paste its full UUID. The shorter codes on results identify search profiles. Use the relevant editor to check changes such as facet labels or excerpt length that a ranking comparison does not evaluate.
+
+When you enter a release reason or generation tag, switching drafts or refreshing the queue will ask you to confirm. **Keep editing** or **Escape** preserves your entry. **Discard changes** clears it and continues.
 
 If clipboard access is unavailable, copy the full ID from the notice or copy the address after opening the editor or review page. A link never grants permission. See [D27 / GitHub #2](https://github.com/waynegraham/strapi-plugin-discovery/issues/2).
 

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { keepEditing } from './navigation-browser.mjs';
 import { auditScreen } from './acceptance/accessibility.mjs';
 import { chromium } from 'playwright';
 import { readFile } from 'node:fs/promises';
@@ -24,6 +25,9 @@ export async function verifyHealth(origin, operator, viewer, documentId) {
       await page.goto(origin + '/admin/plugins/discovery?view=health');
       const panel = page.locator('.health');
       await panel.locator('.traffic table').waitFor();
+      await page.locator('.connection a[aria-current=page][href*="view=health"]').waitFor();
+      assert.equal(await page.locator('.connection a[href$="/settings/discovery"]').count(), token === viewer ? 0 : 1);
+      assert.equal(await page.locator('.sections a').count(), token === viewer ? 3 : 7);
       const trends = panel.locator('.trends table');
       await trends.waitFor();
       assert.ok(await trends.locator('tbody th[scope=row]').count() > 0);
@@ -76,6 +80,8 @@ export async function verifyHealth(origin, operator, viewer, documentId) {
           assert.ok(await panel.locator('.feedback').evaluate(el => el === document.activeElement));
           const input = panel.locator('.builds input');
           await input.fill('g23');
+          await keepEditing(page, locale, page.locator('.sections a').first());
+          assert.equal(await input.inputValue(), 'g23');
           await input.press('Tab');
           const staged = page.waitForResponse(origin + '/discovery/operations/rebuild');
           await page.keyboard.press('Enter');

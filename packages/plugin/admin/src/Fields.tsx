@@ -6,6 +6,7 @@ import type { Field, Path } from '../../server/src/search-core/facets';
 import type { Inspection, Sample } from '../../server/src/api/fields';
 import type { Editable } from '../../server/src/sync/revisions';
 import type { Label } from './Overview';
+import { useUnsavedChanges } from './useUnsavedChanges';
 import { acceptsBinding } from '../../shared/facet-binding';
 import { FacetBinding, bind, Presentation } from './FacetBinding';
 import { FieldSources } from './FieldSources';
@@ -70,8 +71,7 @@ function Editor({ label, locale, operate, info, draft, reload }: Props & {
   const [language, setLanguage] = useState(locale);
   const [sample, show] = useState<Sample>();
   const [failure, fail] = useState<Problem>();
-  const [saved, save] = useState(draft?.id);
-  const [submitted, submit] = useState(!!draft?.submitted_at);
+  const [submittedDraft, submit] = useState(!!draft?.submitted_at);
   const [busy, wait] = useState(false);
   const [attempt, retry] = useState(0);
   const [paths, setPaths] = useState(info.paths);
@@ -99,7 +99,10 @@ function Editor({ label, locale, operate, info, draft, reload }: Props & {
   const index = fields.findIndex(f => f.key === selected);
   const field = fields[index];
   const source = pathFor(field);
-  const dirty = fields !== info.facets && !saved;
+  const dirty = JSON.stringify(fields) !== JSON.stringify(draft?.config.facets ?? info.facets);
+  const { warning, proceed, requestDiscard } = useUnsavedChanges(dirty, label, locale);
+  const saved = !dirty && draft?.id;
+  const submitted = !dirty && submittedDraft;
   const blocked = fields.find(f => f.visible && pathFor(f).issue);
   const number = new Intl.NumberFormat(locale);
   const issue = (p: Path) => p.issue && <>{label(`discovery.path.${p.issue}`)} · <bdi dir="ltr">{p.problemPath}</bdi></>;
@@ -133,8 +136,6 @@ function Editor({ label, locale, operate, info, draft, reload }: Props & {
     setFields(next);
     setFind({});
     show(undefined);
-    save(undefined);
-    submit(false);
   }
   function edit(next: Field) {
     select(next.key);
@@ -180,13 +181,14 @@ function Editor({ label, locale, operate, info, draft, reload }: Props & {
         const { data } = await post<Saved>('/discovery/revisions', {
           ...info.draft, config: { ...info.draft.config, facets: fields },
         });
-        reload(data.id);
+        proceed(() => reload(data.id));
       }
     } catch (error) { report(error); }
     finally { wait(false); }
   }
 
   return <section className="editor fields">
+    {warning}
     <div className="hero row">
       <Ornament />
       <div>
@@ -196,10 +198,10 @@ function Editor({ label, locale, operate, info, draft, reload }: Props & {
         <p>{label(info.draft ? 'discovery.liveHint' : 'discovery.sandbox')}</p>
       </div>
       <div className="intro">
-        <button className="reset" disabled={busy || fields === info.facets} onClick={() => {
+        <button className="reset" disabled={busy || (!dirty && !draft)} onClick={() => requestDiscard(() => {
           if (draft) reload();
           else { change(info.facets); select(info.facets.find(f => f.visible)?.key ?? info.facets[0].key); }
-        }}>{label(draft ? 'discovery.activeSettings' : 'discovery.discard')}</button>
+        })}>{label(draft ? 'discovery.activeSettings' : 'discovery.discard')}</button>
         {info.draft && <button className="persist" disabled={busy || !sample || !!blocked || submitted || (!dirty && !saved)}
           onClick={persist}>{label(submitted ? 'discovery.submitted' : saved ? 'discovery.submitDraft' : 'discovery.save')}</button>}
       </div>
@@ -207,7 +209,7 @@ function Editor({ label, locale, operate, info, draft, reload }: Props & {
     {saved && <DraftNotice label={label} view="fields" id={saved} submitted={submitted} />}
     {(failure || blocked) && <div role="alert" className="notice warning">
       {blocked ? <>{issue(pathFor(blocked))} · {label('discovery.drift')}</> : failure && label(failure)}
-      <button className="link" onClick={() => failure === 'discovery.stale' || blocked ? reload() : retry(n => n + 1)}>
+      <button className="link" onClick={() => failure === 'discovery.stale' || blocked ? requestDiscard(() => reload()) : retry(n => n + 1)}>
         {label(failure === 'discovery.stale' || blocked ? 'discovery.reload' : 'discovery.retry')}</button>
     </div>}
     <div className="panels">

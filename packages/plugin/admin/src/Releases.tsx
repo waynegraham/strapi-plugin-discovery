@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuth, useFetchClient, useRBAC } from '@strapi/strapi/admin';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import styled from 'styled-components';
 import type { LanguageInfo } from '../../server/src/api/languages';
 import type { HealthReport } from '../../server/src/sync/health';
 import type { RevisionList } from '../../server/src/sync/revisions';
 import { areas, CopyDraft, type Config } from './Drafts';
 import type { Label } from './Overview';
+import { useUnsavedChanges } from './useUnsavedChanges';
 import { Ornament } from './Playground';
 
 type Props = { label: Label; locale: string };
@@ -57,6 +58,8 @@ export function Releases({ label, locale }: Props) {
   const [data, show] = useState<Data>();
   const [busy, wait] = useState(false);
   const [error, fail] = useState<Key>();
+  const [reviewText, type] = useState('');
+  const { warning, proceed, requestDiscard } = useUnsavedChanges(!!reviewText.trim(), label, locale);
   const [notice, announce] = useState<Key>();
   const feedback = useRef<HTMLDivElement>(null);
   const review = useRef<HTMLElement>(null);
@@ -65,6 +68,7 @@ export function Releases({ label, locale }: Props) {
 
   useEffect(() => {
     let ignore = false;
+    type('');
     show(undefined);
     fail(undefined);
     async function load() {
@@ -105,6 +109,13 @@ export function Releases({ label, locale }: Props) {
 
   function browse(query: Record<string, string> = {}, state = filter, number = 1, message?: Key) {
     if (busy) return;
+    const refresh = () => openQueue(query, state, number, message);
+    if (message) proceed(refresh);
+    else requestDiscard(refresh);
+  }
+
+  function openQueue(query: Record<string, string>, state: Filter, number: number, message?: Key) {
+    type('');
     show(undefined);
     fail(undefined);
     announce(message);
@@ -158,6 +169,7 @@ export function Releases({ label, locale }: Props) {
     JSON.stringify(active.config[key]) !== JSON.stringify(selected.config[key])) : [];
   const editor = selected && target && editorFor(selected.config, changed);
   return <Workspace className="releases editor" aria-busy={busy || (!data && !error)}>
+    {warning}
     <div className="hero row">
       <Ornament />
       <div>
@@ -212,7 +224,7 @@ export function Releases({ label, locale }: Props) {
         {canEdit && <form className="panel settings stack" onSubmit={event => {
           event.preventDefault();
           const file = event.currentTarget.querySelector('input')?.files?.[0];
-          void importDraft(file);
+          requestDiscard(() => { void importDraft(file); });
         }}>
           <h3>{label('discovery.releaseImport')}</h3>
           <p>{label('discovery.releaseImportHint')}</p>
@@ -231,8 +243,8 @@ export function Releases({ label, locale }: Props) {
             </div>
             {!rollback && <div className="intro">
               <CopyDraft label={label} view="releases" id={selected.id} />
-              {editor && (canEdit || editor === 'languages') && <a className="link" href={'?view=' + editor + '&draft=' + selected.id}>
-                {label('discovery.openDraft')} · {label(`discovery.${editor}`)}</a>}
+              {editor && (canEdit || editor === 'languages') && <Link className="link" to={'?view=' + editor + '&draft=' + selected.id}>
+                {label('discovery.openDraft')} · {label(`discovery.${editor}`)}</Link>}
               {canJudge && ready && <button className="link" onClick={() =>
                 open('?view=lab', { state: { revision: selected.id } })}>{label('discovery.openLab')}</button>}
             </div>}
@@ -263,7 +275,7 @@ export function Releases({ label, locale }: Props) {
                   const generation = new FormData(event.currentTarget).get('generation');
                   void act('releases/stage', { generation, revision: selected.id }, 'discovery.releaseReserved');
                 }}>
-                  <label>{label('discovery.healthTag')} <input required dir="ltr" name="generation" pattern="g[1-9][0-9]{0,15}"
+                  <label>{label('discovery.healthTag')} <input required dir="ltr" name="generation" value={reviewText} onChange={e => type(e.target.value)} pattern="g[1-9][0-9]{0,15}"
                     placeholder="g23" maxLength={17} disabled={locked} /></label>
                   <button className="secondary" disabled={locked}>{label('discovery.healthrebuild')}</button>
                 </form> : !build || !build.prepared || build.remaining || build.replay ?
@@ -273,7 +285,7 @@ export function Releases({ label, locale }: Props) {
             </>}
           </div>}
           {canPublish && (rollback ? list.reversible : submitted && ready && changed.length > 0) &&
-            <Decision label={label} local={!!active.localReleases} rollback={!!rollback} locked={locked} onConfirm={reason => rollback ?
+            <Decision reason={reviewText} type={type} label={label} local={!!active.localReleases} rollback={!!rollback} locked={locked} onConfirm={reason => rollback ?
               act('releases/rollback', { ...parent, generation: active.previous, reason },
                 active.localReleases ? 'discovery.localRestored' : 'discovery.releaseRestored') :
               act('releases/publish', { ...parent, revision: selected.id, reason,
@@ -295,10 +307,9 @@ function editorFor(config: Config, changed: (keyof Config)[]) {
   }
 }
 
-function Decision({ label, local, rollback, locked, onConfirm }: {
-  label: Label; local: boolean; rollback: boolean; locked: boolean; onConfirm: (reason: string) => void;
+function Decision({ reason, type, label, local, rollback, locked, onConfirm }: {
+  reason: string; type: (text: string) => void; label: Label; local: boolean; rollback: boolean; locked: boolean; onConfirm: (reason: string) => void;
 }) {
-  const [reason, type] = useState('');
   return <form className="decision settings stack" onSubmit={e => {
     e.preventDefault();
     if (!locked && reason.trim()) onConfirm(reason.trim());
@@ -383,7 +394,7 @@ function Changes({ active, draft, changed, rollback, label }: {
 
 const Workspace = styled.section`
   display:grid;gap:16px;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere;
-  .feedback {color:var(--teal)}
+  .feedback {color:var(--accent)}
   .feedback:empty {display:none}
   .feedback button {margin-inline-start:12px}
   .hero p {font-variant-numeric:tabular-nums}
@@ -396,18 +407,18 @@ const Workspace = styled.section`
   .queue li+li {border-top:1px solid var(--rule)}
   .queue li button {display:grid;gap:5px;text-align:start;color:var(--ink);width:100%;padding:12px;
     border:0;background:white;border-radius:6px;overflow-wrap:anywhere}
-  .queue button:hover:not(:disabled) {background:#f3f8f7}
-  .queue button[aria-pressed=true] {background:#eaf6f3;border-inline-start:4px solid var(--teal)}
+  .queue button:hover:not(:disabled) {background:var(--surface)}
+  .queue button[aria-pressed=true] {background:var(--tint);border-inline-start:4px solid var(--accent)}
   .queue li bdi {font-size:11px}
   .settings p,.impact p {color:var(--sub);font-size:13px;max-width:65ch}
-  textarea,select,input {font:inherit;background:white;color:var(--ink);border:1px solid #95aeb0;
+  textarea,select,input {font:inherit;background:white;color:var(--ink);border:1px solid var(--control-border);
     border-radius:6px;max-width:100%;padding:7px}
   textarea,input[type=file] {display:block;width:100%;margin-top:6px;font-weight:400}
   textarea {resize:vertical;line-height:1.5;font-size:14px}
-  .secondary,.activate,.rollback {border:1px solid #99bcb5;background:white;border-radius:6px;
-    padding:9px 14px;color:var(--teal);font-size:13px;font-weight:600;justify-self:start}
-  .secondary:hover:not(:disabled) {background:#eaf6f3}
-  .activate {background:var(--teal);color:white;border-color:var(--teal)}
+  .secondary,.activate,.rollback {border:1px solid var(--control-border);background:white;border-radius:6px;
+    padding:9px 14px;color:var(--accent);font-size:13px;font-weight:600;justify-self:start}
+  .secondary:hover:not(:disabled) {background:var(--tint)}
+  .activate {background:var(--accent);color:white;border-color:var(--accent)}
   .rollback {background:#8c3c24;color:white;border-color:#8c3c24}
   .decision {border-top:1px solid var(--rule)}
   .decision p {max-width:42ch}
@@ -416,8 +427,8 @@ const Workspace = styled.section`
   th,td {vertical-align:top;text-align:start;padding:11px 16px;border-top:1px solid var(--rule);overflow-wrap:anywhere}
   th {font-weight:600}
   th bdi {display:block;color:var(--sub);font-size:12px;font-weight:400}
-  thead th {background:#f3f6f6;color:var(--sub)}
-  tr>:last-child {background:#eaf6f3;color:#105952}
+  thead th {background:var(--surface);color:var(--sub)}
+  tr>:last-child {background:var(--tint);color:var(--accent)}
   td {font-variant-numeric:tabular-nums;white-space:pre-wrap}
   @media(max-width:960px) {
     .workspace {grid-template-columns:minmax(0,1fr)}

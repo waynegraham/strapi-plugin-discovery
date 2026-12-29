@@ -202,6 +202,8 @@ Add a read-only **Discovery → Search Playground** screen in Strapi Admin so ed
 - [x] Require authenticated `plugin::discovery.view` access on the server. Reuse D10 validation, filtering and visibility checks. Verify that withdrawn text, labels and counts stay hidden. Keep scores and timing in the admin preview and keep raw engine details out of the browser.
 - [x] Support the disposable example and the [D01b viewer](docs/D01b.md) on port 1339. Provide a separate D05-compatible index of the published snapshot for D09 and document setup, refresh and rollback. Preserve the viewer alias, local edits and read-only restore.
 - [x] Cover loading, no results, missing index and recoverable error states. Verify keyboard use, RTL layout and isolated Latin codes. Attach bilingual screenshots and synthetic integration, access and browser test results per AGENTS.md.
+- [x] [Verify](tests/browser.mjs) AlMadar blue (`#222D64`) on the playground banner and Apply filters button in [English](docs/images/playground-en.png) and [Arabic](docs/images/playground-ar.png).
+- [x] Group the permitted links in workflow order and move Health beside Search setup. [Check keyboard navigation](tests/navigation-browser.mjs), preserve draft links from [D27 / GitHub #2](https://github.com/waynegraham/strapi-plugin-discovery/issues/2) and warn before discarding edits in [English](docs/images/unsaved-en.png) and [Arabic](docs/images/unsaved-ar.png).
 
 See [setup, screenshots and verification](docs/D10a.md), [administrative workflows](docs/Technical-Specification.md#6-administrative-workflows) and the [roadmap](docs/Roadmap.md). D16 adds draft comparisons, judgments and evaluation.
 

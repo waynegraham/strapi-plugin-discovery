@@ -78,7 +78,7 @@ export async function verifyFusion(origin, token, provider) {
         assert.equal(await lab.locator('.lanes').count(), 0);
       } finally { provider.query = original; }
       console.log(locale, 'D20 Hybrid fallback, evaluation warning and Semantic outage passed');
-      await page.locator('.sections button').first().press('Enter');
+      await page.locator('.sections a').first().press('Enter');
       const selector = page.locator('.profileSelect');
       await selector.waitFor();
       const input = page.locator('input[type=search]');

@@ -85,7 +85,7 @@ function score() {
 }
 
 function accessibility() {
-  const screens = ['playground','languages','vocabulary','rule-help','group-help','profiles','lab',
+  const screens = ['playground','unsaved','languages','vocabulary','rule-help','group-help','profiles','lab',
     'lab-help','grading-help','evaluation-help','fields','fields-help','term-help','year-help','builder-help','facet-preview-help', 'field-sources', 'viewer-sources',
     'setup','authority','vocabulary-import','viewer-import','releases','fusion','paging','health','pilot','pilot-fallback'];
   const issue = z.strictObject({ id: z.string(), impact: z.string().nullable(), nodes: z.int().positive(), elements: z.array(z.string()) });

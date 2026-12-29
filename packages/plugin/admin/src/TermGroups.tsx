@@ -141,17 +141,17 @@ const Panel = styled.section`
   p {color:var(--sub);font-size:13px;line-height:1.55}
   .manage,.refreshGroups,.views button {display:inline-flex;align-items:center;gap:8px}
   .manage,.import {border-radius:7px;font-size:14px;font-weight:600;padding:10px 15px;line-height:1.4}
-  .manage {background:var(--teal);color:white;text-decoration:none}
-  .manage:hover {background:#0c4d4a}
+  .manage {background:var(--accent);color:white;text-decoration:none}
+  .manage:hover {background:var(--brand-deep)}
   .manage svg {fill:currentColor;width:16px;height:16px;flex-shrink:0}
   .controls {padding:0 20px;border-bottom:1px solid var(--rule);gap:4px 16px}
   .views {display:flex;gap:0 18px;flex-wrap:wrap}
   .views button {color:var(--sub);padding:9px 0;background:transparent;font-size:13px;font-weight:600;
     border:0;border-bottom:3px solid transparent}
-  .views button[aria-pressed=true] {color:var(--teal);border-color:currentColor}
-  .views bdi {background:#edf2f3;color:var(--ink);border-radius:5px;padding:1px 7px}
+  .views button[aria-pressed=true] {color:var(--accent);border-color:currentColor}
+  .views bdi {background:var(--tint);color:var(--ink);border-radius:5px;padding:1px 7px}
   [data-groups=pending]:enabled bdi {background:#fff0ce;color:#744410}
-  .views button[aria-pressed=true] bdi {background:var(--teal);color:white}
+  .views button[aria-pressed=true] bdi {background:var(--accent);color:white}
   .refreshGroups {padding:8px 0}
   .groupList,.waiting {padding:0 20px}
   .groupList p,.waiting,.pageGroups {padding-block:12px}
@@ -159,14 +159,14 @@ const Panel = styled.section`
     gap:6px 16px;padding:10px 0;font-size:14px}
   .groupRow+.groupRow,.pageGroups {border-top:1px solid var(--rule)}
   .groupTerms {display:flex;flex-wrap:wrap;gap:4px 8px;min-width:0}
-  .groupTerms bdi {background:#eef5f4;border-radius:5px;padding:3px 8px;max-width:100%}
-  [data-change] {font-size:13px;font-weight:600;color:var(--teal)}
+  .groupTerms bdi {background:var(--tint);border-radius:5px;padding:3px 8px;max-width:100%}
+  [data-change] {font-size:13px;font-weight:600;color:var(--accent)}
   [data-change=removed] {color:#993c28}
   [data-change=updated] {color:#77500e}
-  .transfer {background:#f4f8f8;padding:11px 20px;border-radius:0 0 12px 12px;border-top:1px solid var(--rule)}
+  .transfer {background:var(--surface);padding:11px 20px;border-radius:0 0 12px 12px;border-top:1px solid var(--rule)}
   .transfer p {flex:1 1 300px}
-  .import {background:white;border:1px solid #91b6b1;color:var(--teal);padding:7px 12px;font-size:13px}
-  .import:hover:enabled {background:#e8f5f1}
+  .import {background:white;border:1px solid var(--control-border);color:var(--accent);padding:7px 12px;font-size:13px}
+  .import:hover:enabled {background:var(--tint)}
   @media(max-width:660px) {
     .heading,.controls,.groupList,.transfer {padding-inline:14px}
     .groupRow {grid-template-columns:1fr auto}

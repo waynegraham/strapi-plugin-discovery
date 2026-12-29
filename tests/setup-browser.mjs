@@ -54,7 +54,7 @@ export async function verifySetup(browser, origin, app) {
     const page = await open(browser, origin, await login(app, origin, role), locale);
     try {
       await page.goto(origin + '/admin/plugins/discovery');
-      await page.locator('.connection a').press('Enter');
+      await page.locator('.connection a[href$="/settings/discovery"]').press('Enter');
       await page.waitForURL(origin + '/admin/settings/discovery');
       const setup = page.locator('.setup');
       const select = setup.locator('select');

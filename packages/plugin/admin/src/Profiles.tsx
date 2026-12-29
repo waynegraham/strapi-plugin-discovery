@@ -5,6 +5,7 @@ import { Search } from '@strapi/icons';
 import type { ProfileInfo, ProfilePreview } from '../../server/src/api/profiles';
 import type { Ranking } from '../../server/src/search-core/ranking';
 import type { Label } from './Overview';
+import { useUnsavedChanges } from './useUnsavedChanges';
 import { Ornament } from './Playground';
 import { DraftNotice } from './Drafts';
 import { ProfileBoosts, validBoost } from './ProfileBoosts';
@@ -65,6 +66,7 @@ function Editor({ info, label, locale, open, query, type, judge }: Props & {
   const [busy, wait] = useState(false);
   const [error, fail] = useState<Problem>();
   const dirty = profileKey(ranking) !== profileKey(info.ranking);
+  const { warning, proceed, requestDiscard } = useUnsavedChanges(dirty, label, locale);
   const saved = revision && !dirty;
   const unavailable = Object.keys(overrides ?? {}).some(key => !info.boostFields.some(field => field === key));
   const invalid = unavailable ? 'discovery.boostUnavailable'
@@ -93,7 +95,7 @@ function Editor({ info, label, locale, open, query, type, judge }: Props & {
       open(revision);
     } else {
       const { data } = await post<{ revision: string }>(endpoint + '/drafts', { parent, epoch, ranking });
-      open(data.revision);
+      proceed(() => open(data.revision));
     }
   });
   const preview = () => run(async () => {
@@ -104,8 +106,13 @@ function Editor({ info, label, locale, open, query, type, judge }: Props & {
     show(data);
   });
   const value = (n: number) => Number.isFinite(n) ? n : '';
+  const compare = () => requestDiscard(
+    () => navigate('?view=lab', { state: { query, ...(saved ? { revision } : { ranking }) } }),
+    { title: label('discovery.compareTitle'), hint: label('discovery.compareHint'), confirm: label('discovery.openLab') },
+  );
 
   return <div className="editor profiles" aria-busy={busy}>
+    {warning}
     <div className="hero row"><Ornament />
       <div>
         <div className="intro"><h2>{label('discovery.profileHeading')}</h2>
@@ -114,10 +121,9 @@ function Editor({ info, label, locale, open, query, type, judge }: Props & {
         <p>{label(parent ? 'discovery.profileHint' : 'discovery.profileSandbox')}</p>
       </div>
       <div className="intro">
-        {judge && <button className="reset" disabled={busy || !!invalid}
-          onClick={() => navigate('?view=lab', { state: { query, ...(saved ? { revision } : { ranking }) } })}>
+        {judge && <button className="reset" disabled={busy || !!invalid} onClick={compare}>
           {label('discovery.openLab')}</button>}
-        <button className="reset" disabled={busy} aria-describedby="defaults-hint" onClick={() => open()}>
+        <button className="reset" disabled={busy} aria-describedby="defaults-hint" onClick={() => requestDiscard(() => open())}>
           {label(revision ? 'discovery.activeSettings' : 'discovery.discard')}</button>
         {parent && <button className="persist" disabled={busy || !!invalid || (!dirty && (!revision || submitted))}
           onClick={save}>{label(saved ? submitted ? 'discovery.submitted' : 'discovery.submitDraft' : 'discovery.save')}</button>}
@@ -127,7 +133,8 @@ function Editor({ info, label, locale, open, query, type, judge }: Props & {
     {(invalid || error) && <div className="notice warning" role="alert">{label((invalid || error)!)}</div>}
     <div className="profileGrid">
       <section className="panel">
-        <ProfileBoosts info={info} ranking={ranking} update={update} label={label} locale={locale} busy={busy} />
+        <ProfileBoosts info={info} ranking={ranking} update={update} label={label} locale={locale} busy={busy}
+          requestDiscard={requestDiscard} />
         <div className="bar intro rankingSettings">
           <h3>{label('discovery.rankingSettings')}</h3>
           <RankingHelp label={label} locale={locale} hybridAvailable={info.hybridAvailable} />

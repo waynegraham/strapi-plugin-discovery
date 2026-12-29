@@ -9,12 +9,12 @@ Open **Discovery** in the Strapi sidebar. A **Work** is one catalog record. Disc
 | I want to… | Open |
 | --- | --- |
 | Find a Work or explain a result | [Search playground](#search-playground) |
-| Change a filter, label or year limit | [Fields & facets](#fields-and-facets) |
-| Understand why two spellings match | [Languages](#languages) |
+| Change a filter, label or year limit | [Fields & filters](#fields-and-filters) |
+| Understand why two spellings match | [Language rules](#language-rules) |
 | Add a synonym or an alternative name | [Vocabulary](#vocabulary) |
-| Change which results come first | [Relevance](#relevance) |
-| Keep my changes and request review | [Save and submit a draft](#save-and-submit-a-draft) |
+| Change which results come first | [Ranking](#ranking) |
 | Compare two searches and grade results | [Search Lab](#search-lab) |
+| Find a saved draft or review changes | [Drafts & releases](#save-and-submit-a-draft) |
 | Check for delays or failed updates | [Health](#health) |
 | Recover from an error or report a problem | [Getting help](#getting-help) |
 
@@ -26,11 +26,15 @@ Open **Discovery** in the Strapi sidebar. A **Work** is one catalog record. Disc
 - **Missing a screen?** Everyone needs **View Discovery** for the playground, language inspection and Health. Ask your Strapi administrator about adding **Edit search drafts** for settings or **Judge search results** for the Lab. Administrators can check these under **Settings → Administration Panel → Roles**. Publishing and operating search each require separate permission.
 - Change the **interface language** in your Strapi profile. The layout reads right to left in Arabic. Copy Latin codes as shown. Use Tab and Shift+Tab to move, Space to tick a box, arrow keys to change a selection and Enter to activate a button.
 
+The top row follows the search workflow from testing a query to configuring search, comparing results and reviewing drafts. The dark blue link marks the current screen. Find **Health** beside the connection status. Operators also see **Search setup** there.
+
+**Leaving with unsaved changes?** In the [warning](images/unsaved-en.png), choose **Keep editing** or press **Escape** to stay and keep your work. Choose **Discard changes** to continue and lose the unsaved edits. Saved drafts stay intact. The warning also covers unsaved Lab grades and release reasons. Your browser may show its own warning when you reload or close the tab.
+
 Screenshots use sample Works. Your records, available buttons and filters may differ.
 
 ## Search playground
 
-[See the search screen](images/d24-paging-en.png)
+[See the search screen](images/playground-en.png)
 
 1. Enter a full code with its separators, a title or words such as **gold**, **ذهب** or **gold حبر**. Choose **Search**. A matching full code takes priority. Filters still apply.
 2. Tick a filter and choose **Apply filters**. Two institutions mean either one. Add a theme and the Work must also match that theme. A number beside a choice counts Works for the current search. If two choices share a name, try each separately and check the Work codes.
@@ -48,9 +52,9 @@ Screenshots use sample Works. Your records, available buttons and filters may di
 
 Only available modes appear. **End of ranked results** means the shortlist is exhausted. If Hybrid warns that it switched to Keyword, the same filters apply to all keyword matches. Record this as a keyword test. If Semantic cannot run, choose Keyword to continue.
 
-## Fields and facets
+## Fields and filters
 
-[See Fields & facets](images/fields-en.png)
+[See Fields & filters](images/fields-en.png)
 
 A **field** holds information such as a theme. A **facet** lets someone filter results by that information. Try moving Theme above Institution.
 
@@ -64,7 +68,7 @@ Choose **Help** beside [Approved fields](images/fields-help-en.png), [Facet sett
 
 ### Add an approved field
 
-1. In [Fields & facets on 1339](http://127.0.0.1:1339/admin/plugins/discovery?view=fields) or your synchronized catalog, open [**Manage approved fields**](images/viewer-sources-en.png) above **Add facet**. Only operators with view and edit access see this button. If the source is already approved, skip to step 3.
+1. In [Fields & filters on 1339](http://127.0.0.1:1339/admin/plugins/discovery?view=fields) or your synchronized catalog, open [**Manage approved fields**](images/viewer-sources-en.png) above **Add facet**. Only operators with view and edit access see this button. If the source is already approved, skip to step 3.
 2. Select an available field such as Place of origin (`originEn`). Check the English and Arabic fields. Choose **Preview values** to see how many Works have a value and compare the most common labels. Select **Approve field**, then press **Esc**.
 3. Choose [**Add facet**](images/builder-en.png). The new filter starts with the source you just approved. Set both labels and the display options, check the preview and choose **Save draft**. The filter appears in search after a publisher activates the revision.
 
@@ -74,7 +78,7 @@ The local viewer offers only fields from its published snapshot. If a field is m
 
 If a field is missing, private or incompatible, ask the administrator to check the named source. Hide that filter only if the published layout should omit it.
 
-## Languages
+## Language rules
 
 [See the analyzer inspector](images/languages-en.png)
 
@@ -126,7 +130,7 @@ To propose new groups, select **Import term groups** and preview a [CSV or JSON 
 
 Manual rules stay separate. To include later edits, load the published groups again and save a new draft. Rules add at most eight alternatives. Added words cannot trigger another rule. For duplicate or cycle warnings, check for overlapping groups and rules that lead back to the starting word.
 
-## Relevance
+## Ranking
 
 [See the ranking controls](images/profiles-en.png)
 
@@ -134,7 +138,7 @@ Manual rules stay separate. To include later edits, load the published groups ag
 2. Change one **field boost** and preview again. A higher number (0.1–20) gives a match more influence. **Exact title** rewards the complete title. **Title** and **Description** reward words in each field. **Subject group** covers Theme, Medium and Work type. **Institution group** covers Institution, Gallery and Biennale edition.
 3. To favor gallery names alone, choose **Gallery** under **Individual boosts**, then **Add field boost**. Try 6 and search for a gallery name. Look for **Gallery ×6** under matching Works. Compare their positions by code. The score also depends on term frequency and field length. A full Work code takes priority.
 4. **Remove** makes Gallery follow the current group weight again. **Creator** and **Place of origin** start off. Adding them suggests 7 and 4 respectively. Removing either turns it off. The picker shows only eligible fields without an individual boost. A field in Content Manager may be absent from the search snapshot.
-5. Check Arabic, English and a known code. **Compare in Lab** carries the query and settings into a side-by-side comparison. **Save draft** keeps a copy where saving is enabled. **Reset** reloads active settings. **Use defaults** clears individual boosts and restores the visible settings to their starting values. Neither action changes active search.
+5. Check Arabic, English and a known code. **Compare in Lab** carries the query and settings into a side-by-side preview. Unsaved settings disappear from the editor when you leave. **Save draft** keeps a copy where saving is enabled. **Reset** reloads active settings. **Use defaults** clears individual boosts and restores the visible settings to their starting values. Neither action changes active search.
 
 Open **Help** beside [Field boosts](images/boost-help-en.png), [Ranking settings](images/ranking-help-en.png) or [Ranking preview](images/results-help-en.png). Press Escape to return to the control. [See a Gallery override and its matching results](images/profile-overrides-en.png).
 
@@ -146,13 +150,13 @@ This preview uses **Keyword**. **Fusion preset** and its two weights appear only
 
 1. **Save draft** creates a fixed copy and updates the browser address. Bookmark it or choose **Copy draft link**. **Copy draft ID** gives you the full identifier. Edits in different screens do not automatically combine.
 2. The author chooses **Submit for review**. Use **Copy review link** to share the change with a reviewer or publisher through your team’s usual channel. Include an example in each language and what should stay the same. Discovery sends no notification. An operator must build a preview for changes to language analysis.
-3. Open [Releases](Releases.md) to find submitted and unsubmitted drafts and compare them with current settings. **Saving, submitting and grading leave active search unchanged.** A publisher must confirm activation or rollback with a reason. Repeat the checks in Search playground after activation.
+3. Open [Drafts & releases](Releases.md) to find submitted and unsubmitted drafts and compare them with current settings. **Saving, submitting and grading leave active search unchanged.** A publisher must confirm activation or rollback with a reason. Repeat the checks in Search playground after activation.
 
 [See the draft handoff](images/handoff-en.png) · [See the publisher review](images/releases-en.png)
 
 Example handoff — “I moved Theme above Institution. Please check both labels in the linked draft. The same Works should appear when browsing in English and Arabic.”
 
-If the release changed, keep your notes, reload active settings and check what changed before creating a new draft. **Back to active settings** leaves the saved copy intact. Unsaved changes can disappear when you leave.
+If the release changed, keep your notes, reload active settings and check what changed before creating a new draft. **Back to active settings** leaves the saved copy intact.
 
 ## Search Lab
 
@@ -160,7 +164,7 @@ If the release changed, keep your notes, reload active settings and check what c
 
 Use **Help** beside [Search Lab](images/lab-help-en.png) to start a comparison, beside the [grading count](images/grading-help-en.png) to check the scale, and beside [Evaluation results](images/evaluation-help-en.png) to interpret the report. Press Enter or Space to open help and Escape to return to your place. Comparing and grading leave public results unchanged.
 
-1. Enter a search. **Active profile** uses current keyword settings. **Trial** deliberately favors descriptions. **Default weights** uses the starting settings. **From Relevance** carries your experiment. For **Saved draft**, pick a submitted or unsubmitted revision by change, date and author, or paste the full ID. Short codes on results identify the comparison settings.
+1. Enter a search. **Active profile** uses current keyword settings. **Trial** deliberately favors descriptions. **Default weights** uses the starting settings. **From Ranking** carries your experiment. For **Saved draft**, pick a submitted or unsubmitted revision by change, date and author, or paste the full ID. Short codes on results identify the comparison settings.
 2. Choose a draft search mode if available. On the local viewer, **Keyword only** replaces the selector. Tick **Shuffle & hide ranks** before **Compare** to judge without seeing order. Otherwise compare the first ten, or select **Top 20**. An up arrow means a Work rose. **New** means absent from the active top 20. In Hybrid, each line shows how much one method contributed. A dash for rank means that method missed the Work.
 3. Grade how well each Work answers the search. A grade applies to that Work in both lists. **0** irrelevant · **1** marginal · **2** relevant · **3** highly relevant. Leave it blank if undecided. Choose **Save grades** and wait for **Grades saved**. **Reset** discards unsaved grades.
 4. Choose **Evaluate**. For a batch, use **Download template** or request a prepared query file from the study organizer. **Import query set** accepts JSON files up to 900 KB. Compare and save each query using the same account. Evaluate includes all development queries, even ungraded ones. Reserved blind tests stay separate. **Export JSON** downloads a summary to share privately.

@@ -17,8 +17,8 @@ const Picker = styled.div`
   .records {display:grid;gap:6px;max-height:186px;overflow:auto;padding:5px;margin:-5px}
   .record {display:grid;gap:2px;padding:9px 12px;background:white;border:1px solid var(--rule);
     border-radius:7px;text-align:start;color:var(--ink);font-size:13px;min-width:0}
-  button.record:hover,button.record:focus-visible {border-color:var(--teal);background:#f3f9f8}
-  [data-selected] {background:#e8f5f1;border-color:#b6ddd4;color:#115954}
+  button.record:hover,button.record:focus-visible {border-color:var(--accent);background:var(--surface)}
+  [data-selected] {background:var(--tint);border-color:var(--accent-border);color:var(--accent)}
   .record bdi[dir=ltr] {font:12px/1.5 ui-monospace,monospace;color:var(--sub);justify-self:start}
   small {display:block;line-height:1.5}
   .problem {color:#933429}

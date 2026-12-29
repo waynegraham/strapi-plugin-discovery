@@ -142,31 +142,31 @@ export default function Setup() {
 
 const Panel = styled(Screen)`
   max-width:1040px; padding-inline:clamp(20px,3vw,48px);
-  header {border-bottom:2px solid var(--teal);padding-bottom:20px;margin-bottom:0}
+  header {border-bottom:2px solid var(--accent);padding-bottom:20px;margin-bottom:0}
   header bdi {color:var(--sub);font-weight:600}
   h1 {margin-top:6px}
   h2 {font-size:18px}
-  h2 bdi {font-size:14px;margin-inline-start:8px;color:var(--teal)}
-  a {color:var(--teal);font-weight:600}
+  h2 bdi {font-size:14px;margin-inline-start:8px;color:var(--accent)}
+  a {color:var(--accent);font-weight:600}
   p {color:var(--sub);max-width:78ch;margin:7px 0 0}
   [role=alert] {color:#8a3b0a}
-  section {padding:24px 0;border-bottom:1px solid #c7d6d7}
+  section {padding:24px 0;border-bottom:1px solid var(--rule)}
   .controls {display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:16px}
   .controls span {font-size:13px;color:var(--sub)}
-  select,input,button {padding:9px 14px;min-height:40px;background:white;border:1px solid #87999b;
+  select,input,button {padding:9px 14px;min-height:40px;background:white;border:1px solid var(--control-border);
     color:var(--ink);border-radius:5px;font:inherit;max-width:100%}
   select {min-width:min(220px,100%)}
   label {display:grid;gap:6px;font-size:13px;font-weight:600;max-width:100%}
   input {width:32ch;font-weight:400}
-  button {font-weight:600;background:var(--teal);border-color:var(--teal);color:white;align-self:end}
-  button:enabled:hover {background:#0d504d}
+  button {font-weight:600;background:var(--accent);border-color:var(--accent);color:white;align-self:end}
+  button:enabled:hover {background:var(--brand-deep)}
   dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin:20px 0 0;
     background:white;border:1px solid var(--rule);border-radius:7px}
   dl div {padding:16px 20px}
   dt {font-size:13px;color:var(--sub)}
   dd {font-size:16px;margin-top:4px;font-weight:600}
-  .connected,[role=status] {color:#166446}
+  .connected,[role=status] {color:var(--accent)}
   .unconfigured,.unavailable {color:#8a3b0a}
   bdi {overflow-wrap:anywhere}
-  .prefix {font-family:monospace;display:inline-block;margin-top:12px;background:#e1f0ef;padding:5px 10px;border-radius:4px}
+  .prefix {font-family:monospace;display:inline-block;margin-top:12px;background:var(--tint);padding:5px 10px;border-radius:4px}
 `;

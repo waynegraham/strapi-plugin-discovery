@@ -3,6 +3,7 @@ import { useFetchClient } from '@strapi/strapi/admin';
 import type { HealthReport, RecoveryReport } from '../../server/src/sync/health';
 import type { Traffic } from '../../server/src/api/telemetry';
 import type { Label } from './Overview';
+import { useUnsavedChanges } from './useUnsavedChanges';
 import { Ornament } from './Playground';
 
 type Result = { enabled: false } | ({ enabled: true; traffic: Traffic } & HealthReport);
@@ -15,6 +16,7 @@ export function Health({ operate, locale, label }: Props) {
   const [controls, authorize] = useState<RecoveryReport>();
   const [busy, wait] = useState(true);
   const [generation, type] = useState('');
+  const { warning } = useUnsavedChanges(!!generation.trim(), label, locale);
   const [revision, reload] = useState(0);
   const [message, announce] = useState<Message>();
   const feedback = useRef<HTMLDivElement>(null);
@@ -79,6 +81,7 @@ export function Health({ operate, locale, label }: Props) {
     ? <>{rate(empty, requests)} <small>· <bdi dir="ltr">{num(empty)} / {num(requests)}</bdi></small></> : '—';
 
   return <section className="health" aria-busy={busy}>
+    {warning}
     <div className="hero">
       <Ornament />
       <div className="row">

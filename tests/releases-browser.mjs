@@ -1,3 +1,4 @@
+import { keepEditing } from './navigation-browser.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -43,12 +44,17 @@ export async function verifyReleases(browser, origin, app) {
       if (view === 'languages') await form.locator('textarea[lang=ar]').fill('الرسائل');
       if (view === 'profiles') await form.locator('[name=title]').fill('11');
       if (view === 'vocabulary') await form.locator('.import').press('Enter');
+      await keepEditing(editor, locale, editor.locator('.sections a[href*="view=releases"]'));
       await form.locator(view === 'languages' ? '.apply:enabled' : '.persist:enabled').press('Enter');
       const notice = form.locator('.draftHandoff');
       const link = notice.locator('a');
       const draft = await link.textContent();
       assert.equal(await editor.locator('main > [lang]').getAttribute('lang'), locale);
       const address = origin + '/admin/plugins/discovery?view=' + view + '&draft=' + draft;
+      assert.equal(editor.url(), address);
+      const active = editor.locator('.sections a[aria-current=page]');
+      assert.equal(await active.evaluate(link => link.href), address);
+      await active.press('Enter');
       assert.equal(editor.url(), address);
       assert.equal(await link.locator('bdi').getAttribute('dir'), 'ltr');
       await link.press('Tab');
@@ -161,6 +167,9 @@ export async function verifyReleases(browser, origin, app) {
     await reason.fill('    ');
     assert.ok(await action.isDisabled());
     await reason.fill(locale === 'ar' ? 'مراجعة طول المقتطفات' : 'Reviewed shorter excerpts');
+    const text = await reason.inputValue();
+    await keepEditing(page, locale, panel.locator('.hero .reset').first());
+    assert.equal(await reason.inputValue(), text);
     await reason.press('Tab');
     assert.ok(await action.evaluate(el => el === document.activeElement));
     assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth));

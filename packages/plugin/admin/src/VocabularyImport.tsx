@@ -174,39 +174,39 @@ function Report({ label, locale, preview, created }: Props & { preview: ImportPr
 const Panel = styled.section`
   margin-top:20px;
   .toggleImport,.fileTools,.confirmation,.filtersImport,.pageImport {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-  .toggleImport {width:100%;padding:16px 20px;color:var(--teal);background:none;border:none;font-size:16px;font-weight:600;text-align:start}
+  .toggleImport {width:100%;padding:16px 20px;color:var(--accent);background:none;border:none;font-size:16px;font-weight:600;text-align:start}
   .toggleImport svg:last-child {margin-inline-start:auto}
   .toggleImport[aria-expanded=true] svg:last-child {transform:rotate(180deg)}
   .importBody {padding:0 20px 20px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;overflow-wrap:anywhere}
   p {font-size:14px;line-height:1.6;color:var(--sub);max-width:80ch}
-  .fileTools {background:#f5f8f8;padding:14px;border-radius:8px;gap:10px}
+  .fileTools {background:var(--surface);padding:14px;border-radius:8px;gap:10px}
   .fileName {min-width:0;max-width:100%}
   .previewFile {margin-inline-start:auto}
   .fileButton,.primary {border-radius:6px;padding:9px 15px;font-weight:600;font-size:14px}
-  .fileButton {position:relative;overflow:hidden;color:var(--teal);border:1px solid #94b7b2;background:white}
-  .fileButton:focus-within {outline:3px solid #3677ee;outline-offset:3px}
+  .fileButton {position:relative;overflow:hidden;color:var(--accent);border:1px solid var(--control-border);background:white}
+  .fileButton:focus-within {outline:3px solid var(--focus);outline-offset:3px}
   .fileButton .chooseFile {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-  .primary {color:white;background:var(--teal);border:1px solid var(--teal)}
-  .primary:hover:not(:disabled) {background:#094d48}
+  .primary {color:white;background:var(--accent);border:1px solid var(--accent)}
+  .primary:hover:not(:disabled) {background:var(--brand-deep)}
   .formats {font-size:13px}
-  .formats summary,.formats a,.creationResult a {font-weight:600;cursor:pointer;color:var(--teal)}
-  .formats pre {font-size:13px;white-space:pre-wrap;background:#f4f8f8;padding:12px;margin:8px 0;line-height:1.6}
+  .formats summary,.formats a,.creationResult a {font-weight:600;cursor:pointer;color:var(--accent)}
+  .formats pre {font-size:13px;white-space:pre-wrap;background:var(--surface);padding:12px;margin:8px 0;line-height:1.6}
   .formats p {margin-top:8px}
-  .creationResult {padding:14px;background:#e5f4ef;border-radius:8px;color:var(--teal)}
+  .creationResult {padding:14px;background:var(--tint);border-radius:8px;color:var(--accent)}
   .reportTitle {font-size:16px}
   .filtersImport {gap:3px}
   .filtersImport button {background:white;border:none;padding:7px 11px;border-radius:6px;font-size:13px;color:var(--sub);font-weight:600}
-  .filtersImport button[aria-pressed=true] {background:#e6f3ee;color:var(--teal)}
+  .filtersImport button[aria-pressed=true] {background:var(--tint);color:var(--accent)}
   table {table-layout:fixed;width:100%;border-collapse:collapse;text-align:start}
   th,td {padding:10px 12px;border-bottom:1px solid var(--rule);vertical-align:middle;text-align:start}
   th {font-weight:600}
-  thead th {font-size:13px;background:#f5f8f8;color:var(--sub)}
+  thead th {font-size:13px;background:var(--surface);color:var(--sub)}
   th:first-child {width:23%}
   th:last-child {width:32%}
   .term {display:inline-block;max-width:100%;padding:3px 8px;margin-block:2px;margin-inline-end:6px;
-    background:#eef4f3;border-radius:5px}
+    background:var(--tint);border-radius:5px}
   .term em,.skip {color:#81480f;font-style:normal;font-size:13px}
-  .eligible {color:var(--teal);font-size:13px;font-weight:600}
+  .eligible {color:var(--accent);font-size:13px;font-weight:600}
   .pageImport {justify-content:center;font-size:13px}
   .confirmation {justify-content:space-between}
   .confirmation p {flex:1 1 300px}

@@ -62,7 +62,7 @@ Leave the terminal running. The first start may take a few minutes to download i
 
 ## Try the admin workflows
 
-Open [Search setup](http://127.0.0.1:1337/admin/settings/discovery) and choose **Test connection**. The disposable example has already initialized the catalog. Use **Health** to inspect the worker and **Releases** to reopen saved drafts. For a practice import, use the synthetic CSV in [Import term groups](VocabularyImport.md#csv). Keep private files out of the disposable host. To configure a separate host, follow [Install Discovery](Setup.md).
+Open [Search setup](http://127.0.0.1:1337/admin/settings/discovery) and choose **Test connection**. The disposable example has already initialized the catalog. Use **Health** to inspect the worker and **Drafts & releases** to reopen saved drafts. For a practice import, use the synthetic CSV in [Import term groups](VocabularyImport.md#csv). Keep private files out of the disposable host. To configure a separate host, follow [Install Discovery](Setup.md).
 
 ## Stop, edit and rerun
 
@@ -86,11 +86,11 @@ Open [Vocabulary](http://127.0.0.1:1339/admin/plugins/discovery?view=vocabulary)
 
 ## Add a filter on port 1339
 
-With the local viewer running, open [Fields & facets](http://127.0.0.1:1339/admin/plugins/discovery?view=fields). As a local administrator, choose **Manage approved fields**, select a published source and choose **Preview values**. Choose **Approve field**, press **Esc**, then choose **Add facet**. Enter both labels, review the preview and choose **Save draft**. See [source permissions and local scope](D12.md#approve-a-field). Approvals and saved drafts survive a restart with the same snapshot.
+With the local viewer running, open [Fields & filters](http://127.0.0.1:1339/admin/plugins/discovery?view=fields). As a local administrator, choose **Manage approved fields**, select a published source and choose **Preview values**. Choose **Approve field**, press **Esc**, then choose **Add facet**. Enter both labels, review the preview and choose **Save draft**. See [source permissions and local scope](D12.md#approve-a-field). Approvals and saved drafts survive a restart with the same snapshot.
 
 ## Try field boosts on port 1339
 
-Back up the viewer before upgrading. Follow [the viewer upgrade steps](D01b.md#upgrade-and-rollback), then open [Relevance](http://127.0.0.1:1339/admin/plugins/discovery?view=profiles). Under **Individual boosts**, select an eligible field and choose **Add field boost**. Preview an example, then choose **Compare in Lab**. The [Relevance guide](D15.md) explains the controls and how to save a draft.
+Back up the viewer before upgrading. Follow [the viewer upgrade steps](D01b.md#upgrade-and-rollback), then open [Ranking](http://127.0.0.1:1339/admin/plugins/discovery?view=profiles). Under **Individual boosts**, select an eligible field and choose **Add field boost**. Preview an example, then choose **Compare in Lab**. The [Relevance guide](D15.md) explains the controls and how to save a draft.
 
 The expanded snapshot has its own search history when the indexed contents change. To reopen a draft from the previous snapshot, stop the viewer and run `DISCOVERY_VIEWER_LEGACY=1 npm run platform:start`. Content Manager records remain available in both modes.
 

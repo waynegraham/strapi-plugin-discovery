@@ -8,12 +8,12 @@ The harness creates a fresh Compose project with generated credentials, PostgreS
 
 | Task | Guide |
 |---|---|
-| Find a published Work, try an identifier or browse with no query | [Playground](D10a.md), [lexical ranking](D09.md), [public API](D10.md) |
-| Approve a source, build a filter and test counts | [Manage approved fields](D12.md#approve-a-field), [Fields and facets](D12.md#build-a-facet) |
-| Compare original words and analysis tokens | [Languages](D13.md) |
+| Find a published Work, try an identifier or browse with no query | [Search playground](D10a.md), [lexical ranking](D09.md), [public API](D10.md) |
+| Approve a source, build a filter and test counts | [Manage approved fields](D12.md#approve-a-field), [Fields & filters](D12.md#build-a-facet) |
+| Compare original words and analysis tokens | [Language rules](D13.md) |
 | Load equivalent terms or choose a published authority | [Vocabulary](D14.md), [file import](VocabularyImport.md), [authority lookup](AuthorityPicker.md) |
-| Compare boosts, grade and export a development baseline | [Relevance](D15.md), [Search Lab](D16.md), [synthetic baseline](lexical-baseline-v1.json) |
-| Submit drafts, compare releases and roll back | [Releases](Releases.md), [API](D11.md), [rebuilds](D08.md) |
+| Compare boosts, grade and export a development baseline | [Ranking](D15.md), [Search Lab](D16.md), [synthetic baseline](lexical-baseline-v1.json) |
+| Submit drafts, compare releases and roll back | [Drafts & releases](Releases.md), [API](D11.md), [rebuilds](D08.md) |
 | Check the worker, queue age, drift and public traffic | [Health](D23.md), [monitoring](Monitoring.md), [worker](D06.md) |
 
 The editor on [1337](http://127.0.0.1:1337/admin/plugins/discovery) supports saving drafts. The private viewers below are separate opt-in workflows. Both keep Work synchronization and the public API disabled. Port 1339 supports persistent synonym imports, field approvals and local releases.

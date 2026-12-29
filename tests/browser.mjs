@@ -1,3 +1,4 @@
+import { confirmDiscard, keepEditing, verifyLeavingFields, verifyNavigation } from './navigation-browser.mjs';
 import { verifyAuthority } from './authority-browser.mjs';
 import { verifyReleases } from './releases-browser.mjs';
 import { verifySetup } from './setup-browser.mjs';
@@ -102,7 +103,7 @@ async function verifyTokenHelp(page, locale, output) {
 }
 
 async function verifyFilterEditor(page, locale, output) {
-  await page.locator('.sections button').nth(1).press('Enter');
+  await page.locator('.sections a[href*="view=languages"]').press('Enter');
   const inspector = page.locator('.inspector');
   if (locale === 'en') await inspector.locator('.hero .languages button').last().press('Enter');
   await inspector.locator('.search input').press('Enter');
@@ -126,6 +127,8 @@ async function verifyFilterEditor(page, locale, output) {
   await dialog.waitFor({ state: 'detached' });
   await help.and(page.locator(':focus')).waitFor();
   assert.ok(!await toggle.isChecked() && await inspector.locator('.apply').isEnabled());
+  await keepEditing(page, locale, page.locator('.sections a').first());
+  assert.ok(!await toggle.isChecked());
   await toggle.press('Space');
   assert.ok(await toggle.isChecked() && await inspector.locator('.apply').isDisabled());
 }
@@ -264,7 +267,7 @@ export async function verifyEditor(origin, app) {
     await editor.getByRole('button', { name: 'Submitted for review' }).waitFor();
     assert.deepEqual(await config(), original);
     console.log('D12 live save, reopen, submit and public configuration isolation passed');
-    await page.locator('.sections button').nth(1).press('Enter');
+    await page.locator('.sections a[href*="view=languages"]').press('Enter');
     const inspect = page.locator('.inspector');
     const analyze = inspect.locator('.search button');
     await analyze.press('Enter');
@@ -310,7 +313,7 @@ export async function verifyEditor(origin, app) {
     assert.deepEqual(await folded.allTextContents(), ['Books', 'Musée', 'Qurān', 'مصحف']);
     assert.deepEqual(await config(), original);
     console.log('D13 live draft, preview block, submission, generation build and protected Arabic preview passed');
-    await page.locator('.sections button').nth(2).press('Enter');
+    await page.locator('.sections a[href*="view=vocabulary"]').press('Enter');
     const vocab = page.locator('.vocabulary');
     await vocab.getByText('No published groups yet.').waitFor();
     assert.ok(await vocab.getByRole('link', { name: /Manage term groups/ }).isVisible());
@@ -443,8 +446,13 @@ export async function verifyOverview(origin, app) {
         assert.equal(await main.locator('header bdi[dir=ltr]').textContent(), 'OpenSearch');
         await main.locator('.record').first().waitFor();
         assert.equal(await main.locator('.record').count(), 10);
+        for (const selector of ['.hero', '.filters .apply']) {
+          const background = await main.locator(selector).evaluate(el => getComputedStyle(el).backgroundColor);
+          assert.equal(background, 'rgb(34, 45, 100)', selector + ' uses AlMadar blue');
+        }
         await page.getByRole('link', { name, exact: true }).waitFor();
         await page.screenshot({ path: fileURLToPath(new URL(locale + '.png', output)), animations: 'disabled' });
+        await verifyNavigation(page, locale);
         for (let i = 0; i < 40 && !(await button.evaluate(el => el === document.activeElement)); i++) {
           await page.keyboard.press('Tab');
         }
@@ -504,7 +512,7 @@ export async function verifyOverview(origin, app) {
         await main.locator('.empty button').click();
         await main.locator('.record').first().waitFor();
         await page.setViewportSize({ width: 1280, height: 1170 });
-        await main.locator('.sections button').nth(1).press('Enter');
+        await main.locator('.sections a[href*="view=languages"]').press('Enter');
         const inspector = main.locator('.inspector');
         const input = inspector.locator('.search input');
         const languages = inspector.locator('.hero .languages button');
@@ -551,7 +559,7 @@ export async function verifyOverview(origin, app) {
         await auditScreen(page, 'languages-english', locale);
         console.log(locale, 'D13 keyboard navigation, RTL order, isolated field paths, Arabic and English tokens passed');
         await page.setViewportSize({ width: 1280, height: 980 });
-        await main.locator('.sections button').nth(2).press('Enter');
+        await main.locator('.sections a[href*="view=vocabulary"]').press('Enter');
         const vocab = main.locator('.vocabulary');
         await vocab.locator('.sources button.link').press('Enter');
         const from = vocab.locator('[name=from]');
@@ -589,11 +597,13 @@ export async function verifyOverview(origin, app) {
         await vocab.locator('.addition').waitFor();
         assert.equal(await vocab.locator('.addition .row bdi').first().textContent(), source);
         await page.setViewportSize({ width: 1280, height: 800 });
+        await keepEditing(page, locale, main.locator('.connection a[href*="view=health"]'));
+        assert.equal(await from.inputValue(), source);
         await vocab.locator('.remove').press('Enter');
         assert.equal(await vocab.locator('.addition').count(), 0);
         console.log(locale, 'D14 Tab, Space, Enter, bilingual expansion, RTL ordering, isolated weight and removal passed');
         await page.setViewportSize({ width: 1340, height: 1420 });
-        await main.locator('.sections button').nth(3).press('Enter');
+        await main.locator('.sections a[href*="view=profiles"]').press('Enter');
         const profile = main.locator('.profiles');
         await profile.locator('.modes').waitFor();
         assert.equal(await profile.locator('.modes button:disabled').count(), 2);
@@ -622,16 +632,28 @@ export async function verifyOverview(origin, app) {
         await page.setViewportSize({ width: 1340, height: 1010 });
         await profile.locator('[name=preference]').selectOption('equal');
         assert.equal(await profile.locator('.record').count(), 0);
+        await keepEditing(page, locale, main.locator('.connection a[href$="/settings/discovery"]'));
+        assert.equal(await profile.locator('[name=exactTitle]').inputValue(), '12');
         await profile.locator('.bar button.link').press('Enter');
+        await confirmDiscard(page, locale);
         assert.equal(await profile.locator('.removeBoost').count(), 0);
         assert.equal(await profile.locator('[name=candidateLimit]').inputValue(), '100');
         assert.equal(await profile.locator('[name=exactTitle]').inputValue(), '10');
         await page.setViewportSize({ width: 1280, height: 800 });
         console.log(locale, 'D15 keyboard, RTL, disabled modes, hidden fusion and explained ranking preview passed');
         await page.setViewportSize({ width: 1440, height: 1420 });
-        await main.locator('.sections button').nth(4).press('Enter');
+        await profile.locator('[name=exactTitle]').fill('11');
+        const comparisonQuery = locale === 'en' ? 'manuscript' : 'مصحف';
+        await previewInput.fill(comparisonQuery);
+        const compare = locale === 'ar' ? 'مقارنة في المختبر' : 'Compare in Lab';
+        await profile.getByRole('button', { name: compare }).press('Enter');
+        await page.getByRole('alertdialog').getByRole('button', { name: compare }).press('Enter');
         const lab = main.locator('.lab');
+        const mode = lab.locator('select.variant');
+        assert.equal(await mode.inputValue(), 'custom');
         const labQuery = lab.locator('.search input');
+        assert.equal(await labQuery.inputValue(), comparisonQuery);
+        await mode.selectOption('trial');
         await labQuery.fill(locale === 'ar' ? 'حبر' : 'gold');
         await labQuery.press('Tab');
         assert.ok(await lab.locator('.search button').evaluate(el => el === document.activeElement));
@@ -646,6 +668,8 @@ export async function verifyOverview(origin, app) {
         await lab.locator('.hero').getByText(locale === 'ar' ? /بالكلمات فقط/ : /Keyword only/).waitFor();
         assert.equal(await lab.locator('.retrieval').count(), 0);
         await firstGrade.press('3');
+        assert.equal(await firstGrade.inputValue(), '3');
+        await keepEditing(page, locale, main.locator('.sections a').first());
         assert.equal(await firstGrade.inputValue(), '3');
         await lab.locator('.actions .reset').first().press('Enter');
         await lab.locator('.feedback').filter({ hasText: locale === 'ar' ? 'تم حفظ' : 'Grades saved' }).waitFor();
@@ -683,7 +707,7 @@ export async function verifyOverview(origin, app) {
         await verifyLabGrades(page, locale, data);
         console.log(locale, 'D16 keyboard, mirrored columns, pool, grade, import and download passed');
         await page.setViewportSize({ width: 1280, height: 800 });
-        await main.locator('.sections button').nth(5).focus();
+        await main.locator('.sections a[href*="view=fields"]').focus();
         await page.keyboard.press('Enter');
         const editor = main.locator('.editor');
         await editor.locator('.exampleGroup').first().waitFor();
@@ -732,12 +756,14 @@ export async function verifyOverview(origin, app) {
         await editor.locator('.extent').waitFor();
         assert.deepEqual(await editor.locator('.extent bdi').allTextContents(), ['1490', '1550']);
         await editor.locator('.sample button[lang=' + locale + ']').press('Enter');
+        await keepEditing(page, locale, main.locator('.sections a[href*="view=languages"]'), true);
+        assert.equal(await editor.locator('.years input').last().inputValue(), '1550');
         await editor.locator('.reset').click();
+        await confirmDiscard(page, locale);
         await displayed.first().waitFor();
         assert.deepEqual(await displayed.allTextContents(), labels);
         console.log(locale, 'D12 keyboard order, labels, visibility, limits, range validation and reset passed');
-        await main.locator('.sections button').first().click();
-        await main.locator('.record').first().waitFor();
+        await verifyLeavingFields(page, locale);
         await submit('MS-1200');
         await main.locator('h4 a').first().click();
         await page.waitForURL('**/content-manager/collection-types/api::work.work/sample00**');

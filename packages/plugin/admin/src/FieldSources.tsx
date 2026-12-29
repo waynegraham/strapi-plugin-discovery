@@ -10,6 +10,7 @@ import { acceptsBinding } from '../../shared/facet-binding';
 import { bind, FacetBinding } from './FacetBinding';
 import type { HelpProps } from './HelpDialog';
 import type { Label } from './Overview';
+import { darkAccents, lightAccents } from './styles';
 
 type Props = HelpProps & {
   fields: Field[]; current: Choice[];
@@ -183,8 +184,7 @@ const Body = styled.div`
   --line:${({ theme }) => theme.colors.neutral200};
   --paper:${({ theme }) => theme.colors.neutral0};
   --muted:${({ theme }) => theme.colors.neutral600};
-  --accent:${({ theme }) => theme.colors.primary600};
-  --tint:${({ theme }) => theme.colors.primary100};
+  ${({ theme }) => theme.colorScheme === 'dark' ? darkAccents : lightAccents}
   color:var(--ink);font-size:14px;line-height:1.5;overflow:auto;overscroll-behavior:contain;
   overflow-wrap:anywhere;padding:20px;
   &, & * {box-sizing:border-box}
@@ -203,7 +203,7 @@ const Body = styled.div`
   .sourceList button[aria-pressed=true] {border-color:var(--accent);background:var(--tint)}
   .sourceList span,.value,.relationTarget {display:flex;align-items:baseline;gap:6px;justify-content:space-between;flex-wrap:wrap}
   .sourceList bdi,.relationTarget,fieldset p {font-size:13px;font-weight:400;color:var(--muted)}
-  .sourceList small[data-approved=true] {color:${({ theme }) => theme.colors.success700}}
+  .sourceList small[data-approved=true] {color:var(--accent)}
   fieldset,.bindingBuilder {display:grid;gap:12px;min-width:0}
   fieldset {border:0;background:var(--paper);border-inline-start:1px solid var(--line);padding:6px 0;padding-inline-start:20px}
   h3 {font-size:16px}
@@ -221,7 +221,7 @@ const Body = styled.div`
   .actions {display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:14px}
   .approveSource {background:var(--accent);color:var(--paper);border-color:var(--accent)}
   .removeSource {color:${({ theme }) => theme.colors.danger700}}
-  .sourceSaved {color:var(--ink);background:${({ theme }) => theme.colors.success100}}
+  .sourceSaved {color:var(--ink);background:var(--tint)}
   @media(max-width:720px) {
     padding:12px;
     .split {grid-template-columns:minmax(0,1fr);gap:12px}

@@ -8,7 +8,7 @@ The plugin projects published `api::work.work` records using [the Work adapter](
 
 For additional filters, review [the facet source policy](D12.md#source-policy). Add eligible fields to `facetSources` with `requiresApproval: true` and grant the operator [the three admin permissions](D03.md#strapi-admin-permissions) for **Manage approved fields**. Keep existing bindings in the policy when you extend it.
 
-To enable individual Creator or Place of origin boosts, review the [optional ranking sources](D04.md#optional-ranking-sources) before indexing. Set the same `rankingSources` policy on the web host and worker. These fields start off in [Relevance](D15.md#tune-one-field) even when indexed. An existing installation needs a fresh projection to change the policy.
+To enable individual Creator or Place of origin boosts, review the [optional ranking sources](D04.md#optional-ranking-sources) before indexing. Set the same `rankingSources` policy on the web host and worker. These fields start off in [Ranking](D15.md#tune-one-field) even when indexed. An existing installation needs a fresh projection to change the policy.
 
 ## Install the matching pair
 

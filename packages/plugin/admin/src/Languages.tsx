@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useFetchClient } from '@strapi/strapi/admin';
 import type { Analysis, LanguageInfo } from '../../server/src/api/languages';
 import type { Label } from './Overview';
+import { useUnsavedChanges } from './useUnsavedChanges';
 import { Ornament } from './Playground';
 import { DraftNotice } from './Drafts';
 import { TokenHelp } from './TokenHelp';
@@ -118,6 +119,7 @@ function Inspector({ info, open, label, locale, edit, operate, language, select,
   const [copied, count] = useState(0);
   const proposed = { ...settings, protected: { ar: split(words.ar), en: split(words.en) } };
   const dirty = JSON.stringify(proposed) !== JSON.stringify(analysis);
+  const { warning, proceed, requestDiscard } = useUnsavedChanges(dirty, label, locale);
   const canEdit = !!parent && edit && !revision;
   const blocked = !ready || dirty;
   const clear = () => { show(undefined); fail(undefined); };
@@ -136,7 +138,7 @@ function Inspector({ info, open, label, locale, edit, operate, language, select,
   });
   const save = () => run(async () => {
     const { data } = await post<{ revision: string }>('/discovery/languages/drafts', { parent, epoch, analysis: proposed });
-    open(data.revision);
+    proceed(() => open(data.revision));
   });
   const submit = () => run(async () => {
     await post('/discovery/revisions/submit', { revision });
@@ -154,6 +156,7 @@ function Inspector({ info, open, label, locale, edit, operate, language, select,
   });
 
   return <div className="editor inspector" aria-busy={busy}>
+    {warning}
     <div className="hero">
       <Ornament />
       <div className="row">
@@ -176,8 +179,8 @@ function Inspector({ info, open, label, locale, edit, operate, language, select,
       <p>{label('discovery.analyzeHint')}</p>
     </div>
     {error && <div role="alert" className="notice warning">{label(error)}
-      {error !== 'discovery.invalidWords' && <button className="link" onClick={() => open(error === 'discovery.stale'
-        ? undefined : revision)}>{label('discovery.reload')}</button>}</div>}
+      {error !== 'discovery.invalidWords' && <button className="link" onClick={() => requestDiscard(() => open(error === 'discovery.stale'
+        ? undefined : revision))}>{label('discovery.reload')}</button>}</div>}
     {revision && <DraftNotice label={label} view="languages" id={revision} submitted={submitted}
       needsBuild={!ready} back={() => open()} />}
     <div className="analysisLayout">
@@ -215,7 +218,7 @@ function Inspector({ info, open, label, locale, edit, operate, language, select,
       <section className="panel">
         <div className="bar row"><h3 id="filters-title">{label(language === 'ar'
           ? 'discovery.arabicFilters' : 'discovery.englishFilters')}</h3>
-          {canEdit ? <button className="link" disabled={busy} onClick={() => open()}>{label('discovery.discard')}</button>
+          {canEdit ? <button className="link" disabled={busy} onClick={() => requestDiscard(() => open())}>{label('discovery.discard')}</button>
             : <small>{label('discovery.previewOnly')}</small>}</div>
         <fieldset className="settings" disabled={!canEdit || busy} aria-labelledby="filters-title">
           <Filters label={label} language={language} settings={settings} update={value => { clear(); set(value); }} />

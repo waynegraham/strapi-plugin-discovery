@@ -30,7 +30,7 @@ Expect one result with identifier `TEST-001`. Press **Ctrl+C** to stop the stack
 
 With a [private restore](docs/D01b.md) already prepared, run `npm run build` and `npm run platform:start`. Open [Vocabulary on 1339](http://127.0.0.1:1339/admin/plugins/discovery?view=vocabulary) and choose **Manage term groups** to edit synonyms in Content Manager. For CSV or JSON files, use **Import term groups**. [Review synonym drafts and compare a local release](docs/D01b.md#try-synonyms-on-port-1339) against the frozen Works. Saved changes persist in the viewer. The source database and public site stay unchanged.
 
-For custom search filters, open [Fields & facets on 1339](http://127.0.0.1:1339/admin/plugins/discovery?view=fields). [Approve a source](docs/D12.md#approve-a-field) in **Manage approved fields**, then choose **Add facet**.
+For custom search filters, open [Fields & filters on 1339](http://127.0.0.1:1339/admin/plugins/discovery?view=fields). [Approve a source](docs/D12.md#approve-a-field) in **Manage approved fields**, then choose **Add facet**.
 
 ## Integrate with your application
 

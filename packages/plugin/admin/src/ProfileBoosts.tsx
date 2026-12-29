@@ -18,9 +18,10 @@ type Props = HelpProps & {
   ranking: Ranking;
   busy: boolean;
   update: (next: Ranking) => void;
+  requestDiscard: (action: () => void) => void;
 };
 
-export function ProfileBoosts({ info, ranking, busy, update, label, locale }: Props) {
+export function ProfileBoosts({ info, ranking, busy, update, label, locale, requestDiscard }: Props) {
   const { boosts, overrides = {} } = ranking;
   const [choice, choose] = useState<BoostField>();
   const controls = useRef<HTMLFieldSetElement>(null);
@@ -93,10 +94,10 @@ export function ProfileBoosts({ info, ranking, busy, update, label, locale }: Pr
     <div className="bar row">
       <div className="intro"><h3>{label('discovery.fieldBoosts')}</h3><BoostHelp label={label} locale={locale} /></div>
       <button className="link" type="button" disabled={busy} aria-describedby="defaults-hint"
-        onClick={() => {
+        onClick={() => requestDiscard(() => {
           choose(undefined);
           update(info.hybridAvailable ? info.defaults : { ...info.defaults, fusion: ranking.fusion });
-        }}>{label('discovery.useDefaults')}</button>
+        })}>{label('discovery.useDefaults')}</button>
     </div>
     <fieldset className="settings boostSettings" ref={controls} disabled={busy} aria-label={label('discovery.fieldBoosts')}>
       <p id="defaults-hint">{label(info.revision ? 'discovery.profileBack' : 'discovery.profileReset')} {label('discovery.profileDefaults')}</p>
