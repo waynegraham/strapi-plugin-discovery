@@ -535,6 +535,7 @@
   "discovery.hint": "Search by title, keyword or work code",
   "discovery.submit": "Search",
   "discovery.language": "Result language",
+  "discovery.pendingSearch": "Results and counts are from your previous search. Apply or discard changes to switch pages or languages.",
   "discovery.filters": "Filters",
   "discovery.clear": "Clear filters",
   "discovery.institutionIds": "Institution",

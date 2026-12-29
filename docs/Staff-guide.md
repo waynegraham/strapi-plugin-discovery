@@ -37,10 +37,12 @@ Screenshots use sample Works. Your records, available buttons and filters may di
 [See the search screen](images/playground-en.png)
 
 1. Enter a full code with its separators, a title or words such as **gold**, **ذهب** or **gold حبر**. Choose **Search**. A matching full code takes priority. Filters still apply.
-2. Tick a filter and choose **Apply filters**. Two institutions mean either one. Add a theme and the Work must also match that theme. A number beside a choice counts Works for the current search. If two choices share a name, try each separately and check the Work codes.
-3. For dates, enter **both** Gregorian years, earlier first. A Work dated 1490–1510 qualifies for 1500–1600 because the dates overlap. The endpoints count. Undated Works drop out. **Clear filters** keeps the words. **Clear search**, when offered, starts over.
-4. Run the search again after editing the form. **Next** and **Previous** follow the last search you ran. Changing the result language runs the current form immediately. It requests that language for display. A Work can appear in its other published language, shown beside the code.
-5. Choose a linked title to open it in Content Manager. A plain title can mean you lack permission to open that record.
+2. Tick a filter and choose **Apply filters**. If [two choices share a name](images/playground-edits-en.png), use the ID beneath each name to tell them apart. The number at the end of each row counts matching Works for that ID. Tick both institutions before applying to include either one. Add a theme and the Work must also match that theme. A selected option missing from the latest results shows only its ID. Untick it to remove it.
+3. For dates, enter **both** Gregorian years, earlier first. A Work dated 1490–1510 qualifies for 1500–1600 because the dates overlap. The endpoints count. Undated Works drop out.
+4. After you edit the words, mode, filters or years, the results, highlights and counts still belong to your previous search. Choose **Search** or **Apply filters** to run all changes from page one. **Discard changes** restores the previous settings and keeps your place. **Next**, **Previous** and the result language buttons wait for this choice.
+5. Choose **English** or **العربية** to restart on page one in that language. The interface stays the same. A Work can appear in its other published language, shown beside the code. If the results expire, choose **Try again** for a fresh first page.
+6. **Clear filters** removes the selections and years and runs the words and mode now in the form. **Clear search**, when offered, also clears the words and returns to Keyword. Both keep the result language.
+7. Choose a linked title to open it in Content Manager. A plain title can mean you lack permission to open that record.
 
 **Rank** is the position in the list. **Score** helps order this particular search. It is neither a percentage nor a staff grade. Compare positions across searches. Browsing has no score. **ms** measures search time in milliseconds. Highlights mark visible matching words. A match in a related name or another language may have no highlight.
 

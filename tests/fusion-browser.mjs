@@ -1,4 +1,5 @@
 import { chooseMode } from './select-mode.mjs';
+import { verifyRankedEdits } from './playground-browser.mjs';
 import assert from 'node:assert/strict';
 import { auditScreen } from './acceptance/accessibility.mjs';
 import { chromium } from 'playwright';
@@ -134,6 +135,7 @@ export async function verifyFusion(origin, token, provider) {
       assert.equal(body.snapshot, undefined);
       assert.equal(body.profile, 'hybrid');
       await matches.locator('.record').nth(9).waitFor();
+      await verifyRankedEdits(page, locale, origin);
       console.log(locale, 'D21 keyboard paging, count labels, RTL order, isolated codes, focus and restart passed');
       await page.close();
       console.log(locale, 'D20 keyboard mode, contributions, rank hiding, RTL order and isolated codes passed');

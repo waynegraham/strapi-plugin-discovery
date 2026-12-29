@@ -1,4 +1,5 @@
 import { checkDot } from './indicators-browser.mjs';
+import { verifyKeywordEdits } from './playground-browser.mjs';
 import { confirmDiscard, keepEditing, verifyLeavingFields, verifyNavigation } from './navigation-browser.mjs';
 import { verifyAuthority } from './authority-browser.mjs';
 import { verifyReleases } from './releases-browser.mjs';
@@ -495,6 +496,7 @@ export async function verifyOverview(origin, app) {
         await submit('nonsense99999');
         await main.locator('.empty h3').waitFor();
         await submit('');
+        await verifyKeywordEdits(page, locale, origin);
         await main.locator('.pager button').last().click();
         await page.waitForFunction(() => document.querySelectorAll('.record').length === 3);
         assert.equal(await main.locator('.rank').first().textContent(), new Intl.NumberFormat(locale).format(11));
